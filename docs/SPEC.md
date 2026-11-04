@@ -183,7 +183,7 @@ Status: ☐ planned · ◐ in progress · ☑ done and verified.
 | P3 | Browser frontend through the backend API only; loading, empty, error states | `frontend/` Streamlit; one HTTP module | ☐ |
 | P4 | Independent third service with Pydantic AI and a clear contract, called over HTTP | `ai-service/` recommendations and series suggestions | ☐ |
 | P5 | Only the backend touches storage | ai-service stateless; frontend has no DB code | ☐ |
-| P6 | Data survives the documented restart | Docker volume for SQLite | ☐ |
+| P6 | Data survives the documented restart | Docker volume for SQLite; restart test | ☑ |
 | P7 | Input validation, secret management, permissions | `extra="forbid"`, field limits, `.env` ignored, non-root containers | ☐ |
 | P8 | Repository in the EASS-PART-A-2026-X organization; graders can clone | `EASS-PART-A-2026-X/BookNest` (private: confirm grader access) | ◐ |
 
@@ -191,14 +191,14 @@ Status: ☐ planned · ◐ in progress · ☑ done and verified.
 
 | # | Requirement | Evidence | Status |
 |---|---|---|---|
-| E1.1 | Five CRUD routes plus `/health`, correct status codes | Tests for 201, 200, 204, 404, 409, 422 | ☐ |
-| E1.2 | Separate Create / Update / Public models, `extra="forbid"`, a limit on every field | `backend/app/schemas.py` | ☐ |
-| E1.3 | Tests assert status codes **and** bodies, fresh store per test, at least 8 | `uv run pytest` output | ☐ |
-| E1.4 | Persistence with `DATABASE_URL`; idempotent, validated seed; restart test | Test + `docker rm -f` / `docker run` with the same volume | ☐ |
-| E1.5 | Dockerfile; container runs as a non-root user (uid 10001) | `docker exec backend id` | ☐ |
-| E1.6 | `ruff check` and `ruff format --check` pass | Command output | ☐ |
-| E1.7 | No `.db` file or `data/` in Git | `git status` | ☐ |
-| E1.8 | README: setup, run, test (local and Docker), `DATABASE_URL` documented | README | ☐ |
+| E1.1 | Five CRUD routes plus `/health`, correct status codes | `tests/test_books.py` (201, 200, 204, 404, 409, 422); PR #4 | ☑ |
+| E1.2 | Separate Create / Update / Public models, `extra="forbid"`, a limit on every field | `backend/app/schemas.py`, `tests/test_schemas.py`; PR #3 | ☑ |
+| E1.3 | Tests assert status codes **and** bodies, fresh store per test, at least 8 | `66 passed`; in-memory DB per test; each rule broken on purpose in its PR | ☑ |
+| E1.4 | Persistence with `DATABASE_URL`; idempotent, validated seed; restart test | `test_restart.py`, `test_seed.py`; volume check in PR #8; PRs #5, #7 | ☑ |
+| E1.5 | Dockerfile; container runs as a non-root user (uid 10001) | `uid=10001(appuser)`; checked in CI; PR #8 | ☑ |
+| E1.6 | `ruff check` and `ruff format --check` pass | Local and CI on every PR | ☑ |
+| E1.7 | No `.db` file or `data/` in Git | `git check-ignore -v backend/data/booknest.db` → `.gitignore` rule | ☑ |
+| E1.8 | README: setup, run, test (local and Docker), `DATABASE_URL` documented | README, `.env.example`; followed from a clean clone | ☑ |
 
 ### EX2 — Frontend plus backend
 
@@ -226,7 +226,7 @@ Status: ☐ planned · ◐ in progress · ☑ done and verified.
 | E3.7 | ai-service port not published; data survives `down`/`up`; `down -v` resets to seed | `curl` error; two lists | ☐ |
 | E3.8 | `.env.example` lists every setting; `.env` ignored | `git check-ignore -v .env` | ☐ |
 | E3.9 | Evaluation: 8–10 cases, 3+ evaluators, dated results naming model and configuration | `evals/` + README table | ☐ |
-| E3.10 | CI runs every service's tests and a Compose smoke test, green on the tagged commit | `gh run list --commit` | ☐ |
+| E3.10 | CI runs every service's tests and a Compose smoke test, green on the tagged commit | `gh run list --commit` (backend tests + Docker build in CI since PR #6) | ◐ |
 | E3.11 | Runbook: setup, run, test, troubleshooting, restart vs reset vs restore | README | ☐ |
 | E3.12 | Real-model instructions separate and optional | README | ☐ |
 | E3.13 | Release tag `v1.0.0` | `git tag` | ☐ |
