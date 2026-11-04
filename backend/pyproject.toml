@@ -1,0 +1,26 @@
+[project]
+name = "booknest-backend"
+version = "0.1.0"
+description = "BookNest backend: FastAPI API for the personal reading library"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi[standard]>=0.162.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.16.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
