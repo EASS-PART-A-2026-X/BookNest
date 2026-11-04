@@ -35,3 +35,19 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+
+  docker:
+    name: docker build (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The image must still build, and must not run as root
+      - run: docker build -t ${{ matrix.service }} ${{ matrix.service }}
+      - run: test "$(docker run --rm ${{ matrix.service }} id -u)" = 10001
