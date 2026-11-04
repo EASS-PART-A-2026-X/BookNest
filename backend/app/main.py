@@ -1,59 +1,66 @@
-from dataclasses import dataclass, field
+from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
+from sqlmodel import Session, col, func, select
 
+from app import db
+from app.models import Book
 from app.schemas import BookCreate, BookPublic, BookStatus, BookUpdate
 
 
-@dataclass
-class BookStore:
-    """A dict standing in for a database. Restart the server: data is gone."""
-
-    rows: dict[int, BookPublic] = field(default_factory=dict)
-    last_id: int = 0
-
-
-store = BookStore()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db.create_db_and_tables()
+    yield
+    db.engine.dispose()
 
 
-def get_store() -> BookStore:
-    return store  # tests swap in a fresh store via app.dependency_overrides
+app = FastAPI(title="BookNest API", lifespan=lifespan)
 
 
-StoreDep = Annotated[BookStore, Depends(get_store)]
+def to_public(book: Book) -> BookPublic:
+    return BookPublic.model_validate(book.model_dump())
 
-app = FastAPI(title="BookNest API")
+
+def save(session: Session, book: Book) -> BookPublic:
+    session.add(book)
+    session.commit()
+    session.refresh(book)  # answer with what the database holds
+    return to_public(book)
 
 
-def get_or_404(store: BookStore, book_id: int) -> BookPublic:
-    if book_id not in store.rows:
+def get_or_404(session: Session, book_id: int) -> Book:
+    book = session.get(Book, book_id)
+    if book is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Book not found")
-    return store.rows[book_id]
+    return book
 
 
-def same_name(a: str | None, b: str | None) -> bool:
-    return a is not None and b is not None and a.casefold() == b.casefold()
+def same_name(column: Any, value: str) -> Any:
+    """Case-insensitive match, done by the database."""
+    return func.lower(column) == value.lower()
 
 
-def check_series_slot(store: BookStore, book: BookCreate, book_id: int | None) -> None:
+def check_series_slot(session: Session, book: BookCreate, book_id: int | None) -> None:
     """Two books cannot hold the same position in the same series."""
-    if book.series_position is None:
+    if book.series_name is None or book.series_position is None:
         return
-    for other in store.rows.values():
-        if (
-            other.id != book_id
-            and same_name(other.series_name, book.series_name)
-            and other.series_position == book.series_position
-        ):
-            raise HTTPException(
-                status.HTTP_409_CONFLICT,
-                detail=f"Position {book.series_position} in series "
-                f"'{other.series_name}' is already taken",
-            )
+    query = select(Book).where(
+        same_name(Book.series_name, book.series_name),
+        Book.series_position == book.series_position,
+        Book.id != book_id,
+    )
+    other = session.exec(query).first()
+    if other is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail=f"Position {book.series_position} in series "
+            f"'{other.series_name}' is already taken",
+        )
 
 
 def fill_dates(data: dict[str, Any], old_status: BookStatus | None) -> None:
@@ -92,60 +99,54 @@ def health() -> dict[str, str]:
 
 
 @app.post("/books", status_code=status.HTTP_201_CREATED)
-def create_book(body: BookCreate, store: StoreDep) -> BookPublic:
+def create_book(body: BookCreate, session: db.SessionDep) -> BookPublic:
     book = build_book(body.model_dump(), old_status=None)
-    check_series_slot(store, book, book_id=None)
+    check_series_slot(session, book, book_id=None)
     now = datetime.now(UTC)
-    store.last_id += 1
-    public = BookPublic(
-        **book.model_dump(), id=store.last_id, created_at=now, updated_at=now
+    row = Book.model_validate(
+        book.model_dump() | {"created_at": now, "updated_at": now}
     )
-    store.rows[public.id] = public
-    return public
+    return save(session, row)
 
 
 @app.get("/books")
 def list_books(
-    store: StoreDep,
+    session: db.SessionDep,
     book_status: Annotated[BookStatus | None, Query(alias="status")] = None,
     author: Annotated[str | None, Query(max_length=120)] = None,
     series_name: Annotated[str | None, Query(max_length=120)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[BookPublic]:
-    books = [
-        book
-        for book in store.rows.values()
-        if (book_status is None or book.status == book_status)
-        and (author is None or same_name(book.author, author))
-        and (series_name is None or same_name(book.series_name, series_name))
-    ]
-    return books[offset : offset + limit]
+    query = select(Book)
+    if book_status is not None:
+        query = query.where(Book.status == book_status)
+    if author is not None:
+        query = query.where(same_name(Book.author, author))
+    if series_name is not None:
+        query = query.where(same_name(Book.series_name, series_name))
+    query = query.order_by(col(Book.id)).offset(offset).limit(limit)
+    return [to_public(book) for book in session.exec(query).all()]
 
 
 @app.get("/books/{book_id}")
-def get_book(book_id: int, store: StoreDep) -> BookPublic:
-    return get_or_404(store, book_id)
+def get_book(book_id: int, session: db.SessionDep) -> BookPublic:
+    return to_public(get_or_404(session, book_id))
 
 
 @app.patch("/books/{book_id}")
-def update_book(book_id: int, body: BookUpdate, store: StoreDep) -> BookPublic:
-    current = get_or_404(store, book_id)
+def update_book(book_id: int, body: BookUpdate, session: db.SessionDep) -> BookPublic:
+    row = get_or_404(session, book_id)
     # Only fields the client sent; null on an optional field clears it.
     changes = body.model_dump(exclude_unset=True)
-    data = current.model_dump(include=set(BookCreate.model_fields)) | changes
-    book = build_book(data, old_status=current.status)
-    check_series_slot(store, book, book_id)
-    store.rows[book_id] = BookPublic(
-        **book.model_dump(),
-        id=book_id,
-        created_at=current.created_at,
-        updated_at=datetime.now(UTC),
-    )
-    return store.rows[book_id]
+    data = row.model_dump(include=set(BookCreate.model_fields)) | changes
+    book = build_book(data, old_status=BookStatus(row.status))
+    check_series_slot(session, book, book_id)
+    row.sqlmodel_update(book.model_dump() | {"updated_at": datetime.now(UTC)})
+    return save(session, row)
 
 
 @app.delete("/books/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_book(book_id: int, store: StoreDep) -> None:
-    get_or_404(store, book_id)
-    del store.rows[book_id]
+def delete_book(book_id: int, session: db.SessionDep) -> None:
+    session.delete(get_or_404(session, book_id))
+    session.commit()
