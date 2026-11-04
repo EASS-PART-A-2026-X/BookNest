@@ -1,25 +1,26 @@
 # BookNest
 
-A personal reading tracker: keep a library of the books you finished with star ratings
+A personal reading tracker: keep a library of the books you read with star ratings
 and reviews, follow your progress through each series, see which authors you love most,
 and get AI recommendations for real books you have not read yet.
 
 Built for the EASS course (HIT, Class X, 2026–2027) with FastAPI, Pydantic,
 Pydantic AI and Docker.
 
-> **Status:** planning. The full scope, API and requirement checklist are in
-> [docs/SPEC.md](docs/SPEC.md).
+> **Status:** EX1 (backend) complete — a validated, tested, persistent CRUD API for books,
+> with a Docker image. The frontend (EX2) and the AI service (EX3) come next.
+> Full scope, API and requirement checklist: [docs/SPEC.md](docs/SPEC.md).
 
 ## Features
 
 - **Library:** add, edit and delete books; mark a book as reading or finished, with
   start and finish dates that show how long it took; rate it 1–5 stars and write a review.
-- **Series tracking:** see where you are in each series, the next book, books you
+- **Series tracking** _(EX2)_: see where you are in each series, the next book, books you
   have not read yet and books not released yet.
-- **Favorite authors:** ranked automatically from the books you read and how you rated them.
-- **AI recommendations:** an agent suggests real, published books based on your authors,
+- **Favorite authors** _(EX2)_: ranked automatically from the books you read and how you rated them.
+- **AI recommendations** _(EX3)_: an agent suggests real, published books based on your authors,
   genres, ratings and reviews, each with a reason.
-- **AI series suggestions:** the agent proposes missing books in a series; you confirm
+- **AI series suggestions** _(EX3)_: the agent proposes missing books in a series; you confirm
   before anything is saved.
 
 ## Architecture
@@ -32,22 +33,161 @@ Browser ──> frontend (Streamlit, :8501) ──> backend (FastAPI, :8000) ─
 
 The frontend talks only to the backend. Only the backend reads and writes the database.
 The ai-service returns candidates; the backend validates them before saving.
+Only the backend exists so far.
 
-## Run
+## Prerequisites
 
-_Added with EX1._
+| Tool | Version used | Check |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | 0.13.7 | `uv --version` |
+| [Docker](https://docs.docker.com/get-docker/) | 29.9 | `docker --version` |
+
+uv installs Python 3.14 by itself (pinned in `backend/.python-version`). No accounts, keys or
+paid services are needed.
+
+## Quick start (Docker)
+
+From the repository root:
+
+```bash
+cp .env.example .env
+docker build -t booknest-backend backend
+docker run -d --name backend -p 127.0.0.1:8000:8000 \
+  -v booknest-data:/app/data --env-file .env booknest-backend
+curl -sS --retry 10 --retry-all-errors --retry-delay 1 localhost:8000/health
+```
+
+Expected: `{"status":"ok"}` (one or two `curl: (52)` lines while the server starts are normal).
+Open <http://localhost:8000/docs> to try every route in the browser; with
+`SEED_DEMO_DATA=1` the library starts with six demo books.
+
+Stop and remove the container (the data stays in the `booknest-data` volume):
+
+```bash
+docker rm -f backend
+```
+
+If `docker run` fails because the port is taken, something else (often `fastapi dev`) is
+already listening on port 8000: stop it first.
+
+## Run locally (without Docker)
+
+```bash
+cd backend
+uv sync
+SEED_DEMO_DATA=1 uv run fastapi dev
+```
+
+The server reloads on every code change. Without `SEED_DEMO_DATA=1` the library starts empty.
+Data is stored in `backend/data/booknest.db`. Stop with **Ctrl+C**.
 
 ## Test
 
-_Added with EX1._
+From `backend/`:
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Expected: `66 passed`, `All checks passed!`, `… files already formatted`. The tests need no
+network and no running server: each test gets its own in-memory database, and the
+restart and seed tests use a temporary file. CI runs the same commands, plus a Docker build,
+on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+## Configuration
+
+Every setting is listed in [.env.example](.env.example). `.env` is git-ignored.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./data/booknest.db` | Where the SQLite database lives, relative to the working directory (`backend/` locally, `/app` in Docker, which is the volume mount) |
+| `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts six demo books on startup, **only if the library is empty**. Off by default so demo books never mix into a real library |
+
+## API
+
+Base URL `http://localhost:8000`. Interactive docs at `/docs`.
+
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| GET | `/health` | 200 `{"status":"ok"}` | — |
+| POST | `/books` | 201, the book with its `id` | 409 series position taken, 422 invalid input |
+| GET | `/books` | 200, list (filters: `status`, `author`, `series_name`; paging: `offset`, `limit` ≤ 100) | 422 |
+| GET | `/books/{id}` | 200 | 404 |
+| PATCH | `/books/{id}` | 200, the updated book | 404, 409, 422 |
+| DELETE | `/books/{id}` | 204, no body | 404 |
+
+Rules the API enforces (details in [docs/SPEC.md](docs/SPEC.md#data-model)):
+
+- Status is one of `reading`, `finished`, `want_to_read`, `unreleased`.
+- Rating (1–5), review and finish date only for `finished` books; start date only for
+  `reading` or `finished` books; dates not in the future; finish not before start.
+- Two books cannot hold the same position in the same series (case-insensitive) → 409.
+- A new `reading` book starts today; a book changed to `finished` finishes today, unless dates are sent.
+- PATCH sends only what changes; `null` clears an optional field such as a review.
+  Every rule is checked on the merged book; if it fails, the book is unchanged.
+- Unknown fields are rejected (422).
+
+## Data and persistence
+
+| Where | Database file | Survives |
+|---|---|---|
+| Local | `backend/data/booknest.db` | server restarts |
+| Docker | `/app/data/booknest.db` in the `booknest-data` volume | `docker rm -f backend` and a new `docker run` with the same `-v` |
+
+The backend is the only process that opens the database. Tables are created on startup.
+Database files are git-ignored and never copied into the image.
+
+Reset to an empty library — **this deletes all data** (a volume is not a backup):
+
+```bash
+docker rm -f backend
+docker volume rm booknest-data
+```
+
+## Manual checks
+
+With the server running (Docker or local, on port 8000):
+
+| Check | Command | Expected |
+|---|---|---|
+| Invalid input | `curl -s --json '{"title":"","author":"A","rating":9}' localhost:8000/books` | 422; errors at `body.title` and `body.rating` |
+| Cross-field rule | `curl -s --json '{"title":"T","author":"A","status":"reading","rating":5}' localhost:8000/books` | 422 `rating is allowed only for finished books` |
+| Missing book | `curl -s localhost:8000/books/999` | 404 `{"detail":"Book not found"}` |
+| Series conflict | create two books with the same `series_name` and `series_position` | the second gets 409 |
+| Persistence | create a book, `docker rm -f backend`, `docker run …` again, `curl localhost:8000/books` | the book is still there; demo books are not doubled |
+| Non-root | `docker exec backend id` | `uid=10001(appuser) …` |
+
+## Project structure
+
+```
+.env.example           every setting, no secrets
+.github/workflows/     CI: lint, tests and Docker build on every PR
+backend/
+  app/main.py          routes, date rules, series check, startup
+  app/schemas.py       Pydantic models: every validation rule
+  app/models.py        the SQLite table
+  app/db.py            DATABASE_URL, engine, session
+  app/seed.py          demo books (validated, idempotent)
+  tests/               API, schema, restart and seed tests
+  Dockerfile           Python 3.14 + uv, non-root user, /app/data volume
+docs/SPEC.md           product specification and requirement checklist
+```
 
 ## AI-use note
 
 - **Tools:** Claude Code (Anthropic).
-- **Help received:** extracting the assignment requirements from the course site,
-  drafting the product specification and requirement checklist.
-- **Checks performed:** the requirement checklist in [docs/SPEC.md](docs/SPEC.md)
-  was compared against the course guide and each lecture's completion check.
+- **Help received:** extracting the assignment requirements from the course site; drafting
+  the specification; writing the backend code, tests, Dockerfile, CI workflow and this README
+  in small, pre-agreed steps, each in its own pull request with an explanation of every change.
+- **Checks performed:**
+  - every change was reviewed and merged by me through a pull request;
+  - each test was shown to fail by breaking the rule it protects on purpose
+    (recorded in each PR description), and CI was shown to go red on a broken commit;
+  - every step was also run by hand: the real server with `curl` and `/docs`,
+    a restart that keeps data, the Docker container recreated on the same volume;
+  - this README was followed from a clean clone before submission.
 
 ## Open-source contributions
 
