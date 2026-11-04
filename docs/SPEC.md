@@ -60,10 +60,15 @@ Browser ──> frontend (Streamlit, :8501) ──HTTP──> backend (FastAPI, 
 Domain rules:
 
 - **Reading dates are set automatically, and can be overridden:**
-  - status becomes `reading` and `started_at` is empty → `started_at` = today;
-  - status becomes `finished` and `finished_at` is empty → `finished_at` = today;
+  - a new `reading` book, or a book changed to `reading`, with no `started_at` → today;
+  - a book changed to `finished` with no `finished_at` → today;
+  - a new `finished` book gets no date: it is usually a past read, and today would be wrong;
   - a date sent explicitly wins, so books read in the past can be entered with their real dates;
   - `started_at` stays optional for `finished` books, because old reads often have no known start.
+- **PATCH** sends only the fields that change. `null` on an optional field clears it
+  (for example `"review": null`); `null` on `title`, `author` or `status` → `422`.
+  The update is merged into the stored book and every rule runs on the result; on failure
+  the book is unchanged. Rating and review can be edited any time while the book is `finished`.
 - `reading_days` (public output only, not stored): `finished_at − started_at + 1` when both
   dates exist, otherwise `null`. A book started and finished on the same day took 1 day.
 - The same `(series_name, series_position)` pair cannot appear twice → `409 Conflict`.
