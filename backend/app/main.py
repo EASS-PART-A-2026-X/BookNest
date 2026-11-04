@@ -95,7 +95,7 @@ def build_book(data: dict[str, Any], old_status: BookStatus | None) -> BookCreat
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "okay"}
+    return {"status": "ok"}
 
 
 @app.post("/books", status_code=status.HTTP_201_CREATED)
