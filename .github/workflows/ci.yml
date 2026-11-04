@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The workflow token can only read the repository
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false # show every failing service, not just the first
+      matrix:
+        service: [backend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+    steps:
+      # Actions are pinned by full commit SHA (a tag can be moved; a SHA cannot)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7" # pin the tool too, not just the libraries
+          enable-cache: true
+          working-directory: ${{ matrix.service }}
+      - run: uv sync --locked # fails if uv.lock is out of date
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
