@@ -12,7 +12,8 @@ Pydantic AI and Docker.
 
 ## Features
 
-- **Library:** add, edit and delete books; rate them 1–5 stars and write a review.
+- **Library:** add, edit and delete books; mark a book as reading or finished, with
+  start and finish dates that show how long it took; rate it 1–5 stars and write a review.
 - **Series tracking:** see where you are in each series, the next book, books you
   have not read yet and books not released yet.
 - **Favorite authors:** ranked automatically from the books you read and how you rated them.

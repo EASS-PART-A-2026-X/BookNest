@@ -11,7 +11,9 @@ Course rules: [EASS Class X course guide](https://eass-part-a-2026-x.github.io/l
 
 One user (the owner of the library). No accounts or login in scope.
 
-1. **Library:** add a finished book, give it 1–5 stars and a written review; edit or delete it.
+1. **Library:** add a book I started reading or already finished, give a finished book
+   1–5 stars and a written review; edit or delete it. Start and finish dates show how
+   long each book took to read.
 2. **Series:** mark a book as part of a series with its position; see how far I am in each
    series, the next book, and books I have not read yet or that are not released yet.
 3. **Favorite authors:** derived from my library — the more books I read by an author
@@ -46,16 +48,24 @@ Browser ──> frontend (Streamlit, :8501) ──HTTP──> backend (FastAPI, 
 | `title` | str | Required, 1–200 chars, trimmed |
 | `author` | str | Required, 1–120 chars, trimmed |
 | `genre` | str \| null | 1–50 chars |
-| `status` | enum | `finished`, `want_to_read`, `unreleased`; default `finished` |
+| `status` | enum | `reading`, `finished`, `want_to_read`, `unreleased`; default `finished` |
 | `rating` | int \| null | 1–5; allowed only when `status = finished` |
 | `review` | str \| null | Up to 5,000 chars; allowed only when `status = finished` |
-| `finished_at` | date \| null | Allowed only when `status = finished`; not in the future |
+| `started_at` | date \| null | Allowed only when `status` is `reading` or `finished`; not in the future |
+| `finished_at` | date \| null | Allowed only when `status = finished`; not in the future; not before `started_at` |
 | `series_name` | str \| null | 1–120 chars |
 | `series_position` | int \| null | 1–100; requires `series_name` |
 | `created_at`, `updated_at` | datetime | Set by the backend |
 
 Domain rules:
 
+- **Reading dates are set automatically, and can be overridden:**
+  - status becomes `reading` and `started_at` is empty → `started_at` = today;
+  - status becomes `finished` and `finished_at` is empty → `finished_at` = today;
+  - a date sent explicitly wins, so books read in the past can be entered with their real dates;
+  - `started_at` stays optional for `finished` books, because old reads often have no known start.
+- `reading_days` (public output only, not stored): `finished_at − started_at + 1` when both
+  dates exist, otherwise `null`. A book started and finished on the same day took 1 day.
 - The same `(series_name, series_position)` pair cannot appear twice → `409 Conflict`.
 - Separate Pydantic models for create, update (partial) and public output, all with
   `extra="forbid"`; violations → `422`.
@@ -67,7 +77,8 @@ Domain rules:
 Computed from books that share a `series_name`:
 
 - `read_count` / `known_count` — e.g. "3 of 5".
-- `next_to_read` — the lowest-position book that is not `finished`.
+- `next_to_read` — the lowest-position book that is not `finished` (a `reading` book counts
+  as the current one).
 - `missing` — known books with status `want_to_read`; `upcoming` — status `unreleased`.
 
 ### Favorite authors (derived, not stored)
