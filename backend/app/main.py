@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from typing import Annotated, Any
@@ -10,11 +11,16 @@ from sqlmodel import Session, col, func, select
 from app import db
 from app.models import Book
 from app.schemas import BookCreate, BookPublic, BookStatus, BookUpdate
+from app.seed import seed_if_empty
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.create_db_and_tables()
+    # Demo books only when asked for, so a real library never gets them mixed in
+    if os.getenv("SEED_DEMO_DATA") == "1":
+        with Session(db.engine) as session:
+            seed_if_empty(session)
     yield
     db.engine.dispose()
 
