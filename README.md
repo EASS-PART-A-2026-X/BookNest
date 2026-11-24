@@ -89,9 +89,12 @@ From `backend/`:
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
+uv run mypy app tests
 ```
 
-Expected: `100 passed`, `All checks passed!`, `… files already formatted`. The tests need no
+Expected: `100 passed`, `All checks passed!`, `… files already formatted`,
+`Success: no issues found`. ruff is the linter and formatter; mypy checks types (strict
+for `app/`, lighter for tests). The tests need no
 network and no running server: each test gets its own in-memory database, and the
 restart and seed tests use a temporary file. CI runs the same commands, plus a Docker build,
 on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
@@ -172,7 +175,7 @@ With the server running (Docker or local, on port 8000):
 
 ```
 .env.example           every setting, no secrets
-.github/workflows/     CI: lint, tests and Docker build on every PR
+.github/workflows/     CI: lint, format, types, tests and Docker build on every PR
 backend/
   app/main.py          routes, date rules, series check, startup
   app/series.py        the series view: progress, next book, gaps

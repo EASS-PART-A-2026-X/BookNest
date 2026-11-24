@@ -19,7 +19,8 @@ def build_series(books: list[BookPublic]) -> SeriesDetail:
     missing = with_status(BookStatus.WANT_TO_READ)
     upcoming = with_status(BookStatus.UNRELEASED)
     # An unreleased book can never be next: it cannot be read yet
-    next_to_read = (reading or missing or [None])[0]
+    candidates = reading + missing
+    next_to_read = candidates[0] if candidates else None
     known = {b.series_position for b in ordered if b.series_position is not None}
     gaps = [p for p in range(1, max(known, default=0)) if p not in known]
     return SeriesDetail(

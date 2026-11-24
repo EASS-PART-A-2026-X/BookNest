@@ -100,7 +100,7 @@ def test_unknown_status_is_rejected():
 
 def test_unknown_field_is_rejected():
     with pytest.raises(ValidationError) as exc:
-        BookCreate(title="T", author="A", ratting=5)
+        BookCreate(title="T", author="A", ratting=5)  # type: ignore[call-arg]  # on purpose
 
     assert error_fields(exc) == {"ratting"}
 
@@ -191,7 +191,7 @@ def test_update_rejects_null_on_required_field(field):
 
 def test_update_rejects_unknown_field():
     with pytest.raises(ValidationError) as exc:
-        BookUpdate(ratting=5)
+        BookUpdate(ratting=5)  # type: ignore[call-arg]  # on purpose
 
     assert error_fields(exc) == {"ratting"}
 
