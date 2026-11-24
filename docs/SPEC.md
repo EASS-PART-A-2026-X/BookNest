@@ -79,12 +79,18 @@ Domain rules:
 
 ### Series view (derived, not stored)
 
-Computed from books that share a `series_name`:
+Computed from books that share a `series_name`, compared case-insensitively. The series is
+shown under the name of its lowest-position book; books are in position order, books without
+a position last.
 
 - `read_count` / `known_count` — e.g. "3 of 5".
-- `next_to_read` — the lowest-position book that is not `finished` (a `reading` book counts
-  as the current one).
+- `next_to_read` — the `reading` book (the current one); else the lowest-position
+  `want_to_read` book; else none. An `unreleased` book is never next: it cannot be read yet.
 - `missing` — known books with status `want_to_read`; `upcoming` — status `unreleased`.
+- `missing_positions` — positions below the highest known one that have no book
+  (books 1 and 3 known → `[2]`).
+- `GET /series` returns the summary of every series (counts, next book, gaps);
+  `GET /series/{name}` adds the full `books`, `missing` and `upcoming` lists.
 
 ### Favorite authors (derived, not stored)
 
