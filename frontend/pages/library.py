@@ -1,92 +1,102 @@
-"""Library: every book, with a status filter and a search box."""
+"""Library: every book in the chosen language, with a status filter and a search box."""
 
 import streamlit as st
 
 import api
-from filters import STATUS_LABELS, filter_books, series_label, stars
+from filters import filter_books, series_label, stars
+from i18n import STATUS_LABELS, Lang, t
+
+lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
 
 
-@st.cache_data(ttl=30, show_spinner="Loading your books…")
-def load_books() -> list[api.Book]:
-    # Errors are not cached, so a reload after the server is back works at once
-    return api.list_books()
+@st.cache_data(ttl=30, show_spinner=False)
+def load_books(language: str) -> list[api.Book]:
+    # One cached list per language. Errors are not cached, so a reload after
+    # the server is back works at once
+    return api.list_books(language)
 
 
 title, refresh = st.columns([5, 1], vertical_alignment="bottom")
-title.title("My library")
-if refresh.button("Refresh", icon=":material/refresh:", width="stretch"):
+title.title(t("library.title", lang))
+if refresh.button(
+    t("library.refresh", lang), icon=":material/refresh:", width="stretch"
+):
     load_books.clear()
 
 try:
-    books = load_books()
+    with st.spinner(t("library.loading", lang)):
+        books = load_books(lang)
 except api.BackendUnavailable:
     st.error(
-        f"No reply from {api.backend_url()}. After a quiet spell the server sleeps "
-        "and needs up to a minute to wake up: wait a moment, then press "
-        "**Refresh**. Running it yourself? Check that the backend is running.",
-        title="Can't reach the BookNest server",
+        t("error.unavailable.body", lang, url=api.backend_url()),
+        title=t("error.unavailable.title", lang),
         icon=":material/cloud_off:",
     )
     st.stop()
 except api.ApiError:
     st.error(
-        "The server sent an answer this page could not use. Try **Refresh** in a "
-        "moment; if it keeps happening, check the backend log.",
-        title="Something went wrong on the server",
+        t("error.server.body", lang),
+        title=t("error.server.title", lang),
         icon=":material/error:",
     )
     st.stop()
 
 if not books:
     st.info(
-        "Your library is empty. To try BookNest with six demo books, start the "
-        "backend with `SEED_DEMO_DATA=1`.",
-        title="No books yet",
-        icon=":material/menu_book:",
+        t("empty.body", lang), title=t("empty.title", lang), icon=":material/menu_book:"
     )
     st.stop()
 
 # persist_state: the filters keep their values while an error hides them
+labels = STATUS_LABELS[lang]
 search, status_filter = st.columns([2, 3], vertical_alignment="bottom")
 text = search.text_input(
-    "Search", placeholder="Title, author or series", key="search", persist_state="page"
+    t("filter.search", lang),
+    placeholder=t("filter.search.placeholder", lang),
+    key="search",
+    persist_state="page",
 )
 statuses = status_filter.pills(
-    "Status",
-    options=list(STATUS_LABELS),
-    format_func=lambda status: STATUS_LABELS[status],
+    t("filter.status", lang),
+    options=list(labels),
+    format_func=labels.__getitem__,
     selection_mode="multi",
     key="statuses",
     persist_state="page",
 )
 
 shown = filter_books(books, statuses, text)
-st.caption(f"Showing {len(shown)} of {len(books)} books")
+st.caption(t("filter.count", lang, shown=len(shown), total=len(books)))
 
 if not shown:
     st.info(
-        "No book matches this search and status. Clear the search box or the "
-        "status buttons to see every book.",
-        title="No matches",
+        t("nomatch.body", lang),
+        title=t("nomatch.title", lang),
         icon=":material/search_off:",
     )
     st.stop()
 
+finished = t("column.finished", lang)
 rows = [
     {
-        "Title": book.title,
-        "Author": book.author,
-        "Status": STATUS_LABELS[book.status],
-        "Rating": stars(book.rating),
-        "Series": series_label(book),
-        "Finished": book.finished_at,
+        t("column.title", lang): book.title,
+        t("column.author", lang): book.author,
+        t("column.status", lang): labels[book.status],
+        t("column.rating", lang): stars(book.rating),
+        t("column.series", lang): series_label(book),
+        finished: book.finished_at,
     }
     for book in shown
 ]
+columns = list(rows[0])
 st.dataframe(
     rows,
     hide_index=True,
     width="stretch",
     placeholder="—",  # an empty cell, instead of "None"
-    column_config={"Finished": st.column_config.DateColumn(format="D MMM YYYY")},
+    # Hebrew reads from the right: the title column goes last, at the right edge
+    column_order=columns[::-1] if lang == "he" else columns,
+    column_config={
+        finished: st.column_config.DateColumn(format=t("date.format", lang))
+    },
 )

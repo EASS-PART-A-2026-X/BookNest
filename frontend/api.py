@@ -30,6 +30,11 @@ class BadResponse(ApiError):
     """A reply came, but not in the shape this frontend expects."""
 
 
+class Language(StrEnum):
+    EN = "en"
+    HE = "he"
+
+
 class Status(StrEnum):
     READING = "reading"
     FINISHED = "finished"
@@ -56,6 +61,7 @@ class Book(BaseModel):
     created_at: datetime
     updated_at: datetime
     reading_days: int | None = None
+    language: Language = Language.EN
 
 
 BOOK_LIST = TypeAdapter(list[Book])
@@ -84,11 +90,11 @@ def get_json(path: str, params: dict[str, Any] | None = None) -> Any:
         raise BadResponse(f"GET {path} did not return JSON") from exc
 
 
-def list_books() -> list[Book]:
-    """Every book in the library, page after page, in the order they were added."""
+def list_books(language: str) -> list[Book]:
+    """Every book in one language, page after page, in the order they were added."""
     books: list[Book] = []
     while True:
-        params = {"offset": len(books), "limit": PAGE_SIZE}
+        params = {"language": language, "offset": len(books), "limit": PAGE_SIZE}
         try:
             page = BOOK_LIST.validate_python(get_json("/books", params))
         except ValidationError as exc:
