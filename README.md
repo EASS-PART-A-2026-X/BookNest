@@ -91,7 +91,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `99 passed`, `All checks passed!`, `… files already formatted`. The tests need no
+Expected: `100 passed`, `All checks passed!`, `… files already formatted`. The tests need no
 network and no running server: each test gets its own in-memory database, and the
 restart and seed tests use a temporary file. CI runs the same commands, plus a Docker build,
 on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
@@ -136,7 +136,7 @@ Rules the API enforces (details in [docs/SPEC.md](docs/SPEC.md#data-model)):
   `want_to_read` book; an `unreleased` book is never next. `missing_positions` lists gaps,
   e.g. books 1 and 3 known → `[2]`.
 - **Favorite authors** are computed from finished books: ranked by books read, then average
-  rating (rated books only), then name. A favorite has read ≥ 2 and average ≥ 4.
+  rating (rated books only), then name. A favorite has ≥ 2 rated books and average ≥ 4.
 
 ## Data and persistence
 
