@@ -91,7 +91,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `66 passed`, `All checks passed!`, `… files already formatted`. The tests need no
+Expected: `83 passed`, `All checks passed!`, `… files already formatted`. The tests need no
 network and no running server: each test gets its own in-memory database, and the
 restart and seed tests use a temporary file. CI runs the same commands, plus a Docker build,
 on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
@@ -117,6 +117,8 @@ Base URL `http://localhost:8000`. Interactive docs at `/docs`.
 | GET | `/books/{id}` | 200 | 404 |
 | PATCH | `/books/{id}` | 200, the updated book | 404, 409, 422 |
 | DELETE | `/books/{id}` | 204, no body | 404 |
+| GET | `/series` | 200, every series with its progress, sorted by name | — |
+| GET | `/series/{name}` | 200, one series with its books in position order (any letter case) | 404 |
 
 Rules the API enforces (details in [docs/SPEC.md](docs/SPEC.md#data-model)):
 
@@ -128,6 +130,10 @@ Rules the API enforces (details in [docs/SPEC.md](docs/SPEC.md#data-model)):
 - PATCH sends only what changes; `null` clears an optional field such as a review.
   Every rule is checked on the merged book; if it fails, the book is unchanged.
 - Unknown fields are rejected (422).
+- **Series** are computed from the books, never stored. Books whose `series_name` differs only
+  in letter case form one series. `next_to_read` is the book being read, else the lowest
+  `want_to_read` book; an `unreleased` book is never next. `missing_positions` lists gaps,
+  e.g. books 1 and 3 known → `[2]`.
 
 ## Data and persistence
 
@@ -166,13 +172,15 @@ With the server running (Docker or local, on port 8000):
 .github/workflows/     CI: lint, tests and Docker build on every PR
 backend/
   app/main.py          routes, date rules, series check, startup
+  app/series.py        the series view: progress, next book, gaps
   app/schemas.py       Pydantic models: every validation rule
   app/models.py        the SQLite table
   app/db.py            DATABASE_URL, engine, session
   app/seed.py          demo books (validated, idempotent)
-  tests/               API, schema, restart and seed tests
+  tests/               API, series, schema, restart and seed tests
   Dockerfile           Python 3.14 + uv, non-root user, /app/data volume
 docs/SPEC.md           product specification and requirement checklist
+docs/EX2-PLAN.md       EX2 plan: requirements, extras and task list (Hebrew)
 ```
 
 ## AI-use note

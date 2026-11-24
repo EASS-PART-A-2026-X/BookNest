@@ -118,3 +118,21 @@ class BookPublic(BookCreate):
         if self.started_at is None or self.finished_at is None:
             return None
         return (self.finished_at - self.started_at).days + 1
+
+
+class SeriesSummary(BaseModel):
+    """Progress in one series, derived from the books in the library."""
+
+    name: str
+    read_count: int  # finished books
+    known_count: int  # every book of the series in the library
+    next_to_read: BookPublic | None  # the book being read, else the first unread
+    missing_count: int  # want_to_read books
+    upcoming_count: int  # unreleased books
+    missing_positions: list[int]  # gaps below the highest known position
+
+
+class SeriesDetail(SeriesSummary):
+    books: list[BookPublic]  # in position order; books without a position last
+    missing: list[BookPublic]
+    upcoming: list[BookPublic]

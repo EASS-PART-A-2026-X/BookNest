@@ -10,8 +10,16 @@ from sqlmodel import Session, col, func, select
 
 from app import db
 from app.models import Book
-from app.schemas import BookCreate, BookPublic, BookStatus, BookUpdate
+from app.schemas import (
+    BookCreate,
+    BookPublic,
+    BookStatus,
+    BookUpdate,
+    SeriesDetail,
+    SeriesSummary,
+)
 from app.seed import seed_if_empty
+from app.series import build_series
 
 
 @asynccontextmanager
@@ -156,3 +164,22 @@ def update_book(book_id: int, body: BookUpdate, session: db.SessionDep) -> BookP
 def delete_book(book_id: int, session: db.SessionDep) -> None:
     session.delete(get_or_404(session, book_id))
     session.commit()
+
+
+@app.get("/series")
+def list_series(session: db.SessionDep) -> list[SeriesSummary]:
+    rows = session.exec(select(Book).where(col(Book.series_name).is_not(None))).all()
+    groups: dict[str, list[BookPublic]] = {}
+    for row in rows:  # one series per name, in any letter case
+        groups.setdefault(row.series_name.lower(), []).append(to_public(row))
+    # The declared return type is the summary, so FastAPI sends only its fields
+    # and leaves out the full book lists of every series
+    return [build_series(books) for _, books in sorted(groups.items())]
+
+
+@app.get("/series/{name}")
+def get_series(name: str, session: db.SessionDep) -> SeriesDetail:
+    rows = session.exec(select(Book).where(same_name(Book.series_name, name))).all()
+    if not rows:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Series not found")
+    return build_series([to_public(row) for row in rows])
