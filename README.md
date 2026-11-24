@@ -151,7 +151,8 @@ site stores its data.
 
 ## Deployment
 
-**Live site:** _the link is added after the first deploy._
+**Live site:** <https://booknest-web-s36g.onrender.com> (free plan: the first visit after a
+quiet spell takes up to a minute).
 
 | Part | Where | Free plan |
 |---|---|---|
@@ -161,8 +162,11 @@ site stores its data.
 
 - **How it is set up:** everything is in [render.yaml](render.yaml), a Render Blueprint.
   In Render: **New → Blueprint**, pick this repository, and paste two values when asked:
-  `DATABASE_URL` (the Neon connection string) and `BACKEND_URL` (the API's public URL,
-  e.g. `https://booknest-api.onrender.com`). Secrets live only in the Render dashboard.
+  `DATABASE_URL` (the Neon connection string) and `BACKEND_URL` (the API's public URL).
+  Render may add a suffix to a service's address when the name is taken (ours became
+  `booknest-web-s36g`), so copy the API's exact URL from its Render page; if
+  `BACKEND_URL` is wrong, the Library page says it cannot reach the server.
+  Secrets live only in the Render dashboard.
 - **How a new version goes live:** merge a pull request to `main`. Render rebuilds a
   service when its folder changed, and only after CI passes (`autoDeployTrigger: checksPass`).
 - **Asleep:** the first visit after a quiet spell takes up to a minute. If the frontend
