@@ -1,5 +1,6 @@
 # Testing strategy for /authors and app/authors.py.
-#   rule:    is_favorite at its boundaries (books 2, average 4.0), no average
+#   rule:    is_favorite at its boundaries (2 rated books, average 4.0), no average
+#            | two books read but only one rated is not enough
 #   list:    empty | no finished book | only finished books count | letter case
 #   average: ignores unrated books | null when nothing is rated | rounded for display
 #            | the rule sees the exact average, not the rounded one
@@ -29,17 +30,27 @@ def authors(client):
 
 
 @pytest.mark.parametrize(
-    ("books_read", "average", "expected"),
+    ("rated_count", "average", "expected"),
     [
         (2, 4.0, True),  # both boundaries reached
         (5, 5.0, True),
-        (1, 5.0, False),  # one book is not enough
+        (1, 5.0, False),  # one rated book is not enough
         (3, 3.9, False),  # average just below
-        (2, None, False),  # read but never rated
+        (0, None, False),  # read but never rated
     ],
 )
-def test_favorite_rule_boundaries(books_read, average, expected):
-    assert is_favorite(books_read, average) is expected
+def test_favorite_rule_boundaries(rated_count, average, expected):
+    assert is_favorite(rated_count, average) is expected
+
+
+def test_two_books_read_but_one_rated_is_not_a_favorite(client):
+    create(client, rating=5)
+    create(client, rating=None)
+
+    [author] = authors(client)
+
+    assert (author["books_read"], author["rated_count"]) == (2, 1)
+    assert author["is_favorite"] is False
 
 
 # --- list ---

@@ -2,14 +2,17 @@
 
 from app.schemas import AuthorStats, BookPublic, BookStatus
 
-FAVORITE_MIN_BOOKS = 2
+FAVORITE_MIN_RATED = 2  # rated books; only finished books have a rating
 FAVORITE_MIN_AVERAGE = 4.0
 
 
-def is_favorite(books_read: int, average_rating: float | None) -> bool:
-    """The one place that decides who is a favorite author."""
+def is_favorite(rated_count: int, average_rating: float | None) -> bool:
+    """The one place that decides who is a favorite author.
+
+    At least 2 rated books, so one 5-star book alone is not enough.
+    """
     return (
-        books_read >= FAVORITE_MIN_BOOKS
+        rated_count >= FAVORITE_MIN_RATED
         and average_rating is not None
         and average_rating >= FAVORITE_MIN_AVERAGE
     )
@@ -37,7 +40,7 @@ def rank_authors(books: list[BookPublic]) -> list[AuthorStats]:
                 # rounded for display only; the rule sees the exact average
                 average_rating=None if average is None else round(average, 1),
                 rated_count=len(ratings),
-                is_favorite=is_favorite(len(group), average),
+                is_favorite=is_favorite(len(ratings), average),
             )
         )
     authors.sort(key=ranking_key)
