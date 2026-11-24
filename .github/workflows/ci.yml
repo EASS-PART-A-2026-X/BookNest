@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false # show every failing service, not just the first
       matrix:
-        service: [backend]
+        service: [backend, frontend]
     defaults:
       run:
         working-directory: ${{ matrix.service }}
@@ -34,8 +34,12 @@ jobs:
       - run: uv sync --locked # fails if uv.lock is out of date
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy app tests
+      - run: uv run mypy .
       - run: uv run pytest
+      # The UI must never touch the database or call HTTP itself: only api.py does
+      - name: no database or HTTP code in the pages
+        if: matrix.service == 'frontend'
+        run: "! grep -nE 'httpx|sqlmodel|sqlite|st\\.connection' streamlit_app.py pages/*.py"
 
   docker:
     name: docker build (${{ matrix.service }})
