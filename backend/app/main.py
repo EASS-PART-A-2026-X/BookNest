@@ -9,8 +9,10 @@ from pydantic import ValidationError
 from sqlmodel import Session, col, func, select
 
 from app import db
+from app.authors import rank_authors
 from app.models import Book
 from app.schemas import (
+    AuthorStats,
     BookCreate,
     BookPublic,
     BookStatus,
@@ -183,3 +185,9 @@ def get_series(name: str, session: db.SessionDep) -> SeriesDetail:
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Series not found")
     return build_series([to_public(row) for row in rows])
+
+
+@app.get("/authors")
+def list_authors(session: db.SessionDep) -> list[AuthorStats]:
+    books = session.exec(select(Book).where(Book.status == BookStatus.FINISHED)).all()
+    return rank_authors([to_public(book) for book in books])

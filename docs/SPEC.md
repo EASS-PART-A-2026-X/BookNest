@@ -94,10 +94,13 @@ a position last.
 
 ### Favorite authors (derived, not stored)
 
-For each author with at least one `finished` book: `books_read`, `average_rating`
-(rated books only) and a score. Authors are ranked by `books_read`, then
-`average_rating`. An author is a **favorite** when `books_read >= 2` and
-`average_rating >= 4`. The exact formula lives in one tested function.
+For each author with at least one `finished` book (names compared case-insensitively,
+shown as in the first book added): `rank`, `books_read`, `average_rating` (rated books
+only, rounded to one decimal; `null` when none is rated) and `rated_count`. Authors are
+ranked by `books_read`, then `average_rating` (no average last), then name. An author is a
+**favorite** when at least 2 books are rated (`rated_count >= 2`) and the exact (unrounded)
+`average_rating >= 4`; one 5-star book plus an unrated one is not enough. The
+rule lives in one tested function, `is_favorite` in `backend/app/authors.py`.
 
 ### Recommendation (stored)
 

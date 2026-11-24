@@ -136,3 +136,14 @@ class SeriesDetail(SeriesSummary):
     books: list[BookPublic]  # in position order; books without a position last
     missing: list[BookPublic]
     upcoming: list[BookPublic]
+
+
+class AuthorStats(BaseModel):
+    """How much I read and liked one author, derived from the library."""
+
+    rank: int  # 1 = the author I read most, then rated highest
+    name: str
+    books_read: int  # finished books
+    average_rating: float | None  # rated finished books only; None if none rated
+    rated_count: int  # how many ratings the average is based on
+    is_favorite: bool
