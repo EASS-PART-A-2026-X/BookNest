@@ -11,6 +11,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.16.0",
+    "mypy>=1.19.1",
     "pytest>=9.2.0",
     "ruff>=0.17.3",
 ]
@@ -25,3 +26,14 @@ entrypoint = "app.main:app"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+# Tests are checked too, but test functions need no annotations
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false

@@ -1,4 +1,5 @@
 import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from typing import Annotated, Any
@@ -25,7 +26,7 @@ from app.series import build_series
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     db.create_db_and_tables()
     # Demo books only when asked for, so a real library never gets them mixed in
     if os.getenv("SEED_DEMO_DATA") == "1":
@@ -173,6 +174,7 @@ def list_series(session: db.SessionDep) -> list[SeriesSummary]:
     rows = session.exec(select(Book).where(col(Book.series_name).is_not(None))).all()
     groups: dict[str, list[BookPublic]] = {}
     for row in rows:  # one series per name, in any letter case
+        assert row.series_name is not None  # the query keeps series books only
         groups.setdefault(row.series_name.lower(), []).append(to_public(row))
     # The declared return type is the summary, so FastAPI sends only its fields
     # and leaves out the full book lists of every series

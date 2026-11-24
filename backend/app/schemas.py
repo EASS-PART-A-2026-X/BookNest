@@ -111,7 +111,7 @@ class BookPublic(BookCreate):
     created_at: datetime
     updated_at: datetime
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]  # pydantic's documented pattern
     @property
     def reading_days(self) -> int | None:
         """Days spent reading, counting both ends: same day = 1."""

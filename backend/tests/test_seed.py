@@ -2,6 +2,8 @@
 #   rows:        each passes the POST rules | no two share a series position
 #   seed_if_empty: empty table | already seeded | holds a user's book
 #   startup:     SEED_DEMO_DATA=1 across two restarts | flag unset
+from typing import Any
+
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
@@ -38,12 +40,12 @@ def test_seed_skips_a_library_that_has_books(client, session):
     assert [book.title for book in session.exec(select(Book)).all()] == ["My own book"]
 
 
-def start_twice(tmp_path, monkeypatch) -> list[dict]:
+def start_twice(tmp_path, monkeypatch) -> list[dict[str, Any]]:
     url = f"sqlite:///{tmp_path / 'booknest.db'}"
     for _ in range(2):  # two "processes" on the same file
         monkeypatch.setattr(db, "engine", db.make_engine(url))
         with TestClient(app) as client:  # `with` runs the lifespan
-            books = client.get("/books").json()
+            books: list[dict[str, Any]] = client.get("/books").json()
     return books
 
 
