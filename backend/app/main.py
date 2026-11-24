@@ -15,6 +15,7 @@ from app.models import Book
 from app.schemas import (
     AuthorStats,
     BookCreate,
+    BookLanguage,
     BookPublic,
     BookStatus,
     BookUpdate,
@@ -63,12 +64,13 @@ def same_name(column: Any, value: str) -> Any:
 
 
 def check_series_slot(session: Session, book: BookCreate, book_id: int | None) -> None:
-    """Two books cannot hold the same position in the same series."""
+    """Two books cannot hold the same position in the same series and language."""
     if book.series_name is None or book.series_position is None:
         return
     query = select(Book).where(
         same_name(Book.series_name, book.series_name),
         Book.series_position == book.series_position,
+        Book.language == book.language,
         Book.id != book_id,
     )
     other = session.exec(query).first()
@@ -110,6 +112,14 @@ def build_book(data: dict[str, Any], old_status: BookStatus | None) -> BookCreat
         ) from exc
 
 
+# Optional on every list: ?language=he shows Hebrew books only; unset shows all
+LanguageQuery = Annotated[BookLanguage | None, Query()]
+
+
+def in_language(query: Any, language: BookLanguage | None) -> Any:
+    return query if language is None else query.where(Book.language == language)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -132,10 +142,11 @@ def list_books(
     book_status: Annotated[BookStatus | None, Query(alias="status")] = None,
     author: Annotated[str | None, Query(max_length=120)] = None,
     series_name: Annotated[str | None, Query(max_length=120)] = None,
+    language: LanguageQuery = None,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[BookPublic]:
-    query = select(Book)
+    query = in_language(select(Book), language)
     if book_status is not None:
         query = query.where(Book.status == book_status)
     if author is not None:
@@ -170,26 +181,36 @@ def delete_book(book_id: int, session: db.SessionDep) -> None:
 
 
 @app.get("/series")
-def list_series(session: db.SessionDep) -> list[SeriesSummary]:
-    rows = session.exec(select(Book).where(col(Book.series_name).is_not(None))).all()
-    groups: dict[str, list[BookPublic]] = {}
-    for row in rows:  # one series per name, in any letter case
+def list_series(
+    session: db.SessionDep, language: LanguageQuery = None
+) -> list[SeriesSummary]:
+    query = select(Book).where(col(Book.series_name).is_not(None))
+    rows = session.exec(in_language(query, language)).all()
+    groups: dict[tuple[str, str], list[BookPublic]] = {}
+    for row in rows:  # one series per name (any letter case) and language
         assert row.series_name is not None  # the query keeps series books only
-        groups.setdefault(row.series_name.lower(), []).append(to_public(row))
+        key = (row.series_name.lower(), row.language)
+        groups.setdefault(key, []).append(to_public(row))
     # The declared return type is the summary, so FastAPI sends only its fields
     # and leaves out the full book lists of every series
     return [build_series(books) for _, books in sorted(groups.items())]
 
 
 @app.get("/series/{name}")
-def get_series(name: str, session: db.SessionDep) -> SeriesDetail:
-    rows = session.exec(select(Book).where(same_name(Book.series_name, name))).all()
+def get_series(
+    name: str, session: db.SessionDep, language: LanguageQuery = None
+) -> SeriesDetail:
+    query = select(Book).where(same_name(Book.series_name, name))
+    rows = session.exec(in_language(query, language)).all()
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Series not found")
     return build_series([to_public(row) for row in rows])
 
 
 @app.get("/authors")
-def list_authors(session: db.SessionDep) -> list[AuthorStats]:
-    books = session.exec(select(Book).where(Book.status == BookStatus.FINISHED)).all()
+def list_authors(
+    session: db.SessionDep, language: LanguageQuery = None
+) -> list[AuthorStats]:
+    query = select(Book).where(Book.status == BookStatus.FINISHED)
+    books = session.exec(in_language(query, language)).all()
     return rank_authors([to_public(book) for book in books])
