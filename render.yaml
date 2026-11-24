@@ -1,0 +1,40 @@
+# Render Blueprint: the two BookNest services, both on Render's free plan.
+# Render reads this file when you create a Blueprint from the repository.
+# Secrets are never written here: `sync: false` makes Render ask for them once.
+services:
+  - type: web
+    name: booknest-api
+    runtime: docker
+    plan: free
+    region: frankfurt # next to the Neon database (AWS Frankfurt)
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # deploy a merge to main only after CI is green
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: DATABASE_URL # the Neon connection string; data outlives every deploy
+        sync: false
+      - key: SEED_DEMO_DATA # demo books, only while the library is empty
+        value: "1"
+
+  - type: web
+    name: booknest-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./frontend
+    dockerfilePath: ./frontend/Dockerfile
+    healthCheckPath: /_stcore/health # Streamlit's own health route
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - frontend/**
+    envVars:
+      # The API's public address, e.g. https://booknest-api.onrender.com.
+      # Free services cannot talk over Render's private network, so the
+      # frontend uses the public URL, like a browser would.
+      - key: BACKEND_URL
+        sync: false

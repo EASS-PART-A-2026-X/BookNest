@@ -13,7 +13,8 @@ import httpx
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 DEFAULT_BACKEND_URL = "http://localhost:8000"
-TIMEOUT = httpx.Timeout(10.0, connect=3.0)
+# Generous: a sleeping free server (Render) can take up to a minute to wake
+TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 PAGE_SIZE = 100  # the most books the backend sends in one reply
 
 

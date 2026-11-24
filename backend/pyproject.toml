@@ -5,6 +5,7 @@ description = "BookNest backend: FastAPI API for the personal reading library"
 requires-python = ">=3.14,<3.15"
 dependencies = [
     "fastapi[standard]>=0.162.0",
+    "psycopg[binary]>=3.3.9",
     "sqlmodel>=0.0.48",
 ]
 

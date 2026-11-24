@@ -1,21 +1,34 @@
+import os
 from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
-from app.db import get_session
+from app.db import get_session, make_engine
 from app.main import app
+
+# Unset: SQLite in memory. Set to a Postgres URL (CI does) to run every API test
+# against the database the deployed site uses
+TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
+
+
+def make_test_engine() -> Engine:
+    if TEST_DATABASE_URL is None:
+        # StaticPool keeps one connection, so every query sees the same database
+        return create_engine(
+            "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        )
+    return make_engine(TEST_DATABASE_URL)
 
 
 @pytest.fixture
 def session() -> Iterator[Session]:
-    # a fresh, empty in-memory database for every test;
-    # StaticPool keeps one connection, so every query sees the same database
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
+    # a fresh, empty database for every test
+    engine = make_test_engine()
+    SQLModel.metadata.drop_all(engine)  # Postgres keeps tables between tests
     SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         yield session

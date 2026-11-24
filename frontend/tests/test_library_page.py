@@ -111,6 +111,7 @@ def test_server_down_shows_a_next_step(fake_backend):
     [(title, body)] = callouts(at.error)
     assert title == "Can't reach the BookNest server"
     assert "Check that the backend is running" in body
+    assert "wake up" in body  # the deployed server may just be asleep
     assert len(at.dataframe) == 0
 
 
