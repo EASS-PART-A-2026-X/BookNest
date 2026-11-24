@@ -45,14 +45,18 @@ if not books:
     )
     st.stop()
 
+# persist_state: the filters keep their values while an error hides them
 search, status_filter = st.columns([2, 3], vertical_alignment="bottom")
-text = search.text_input("Search", placeholder="Title, author or series", key="search")
+text = search.text_input(
+    "Search", placeholder="Title, author or series", key="search", persist_state="page"
+)
 statuses = status_filter.pills(
     "Status",
     options=list(STATUS_LABELS),
     format_func=lambda status: STATUS_LABELS[status],
     selection_mode="multi",
     key="statuses",
+    persist_state="page",
 )
 
 shown = filter_books(books, statuses, text)
@@ -82,5 +86,6 @@ st.dataframe(
     rows,
     hide_index=True,
     width="stretch",
+    placeholder="—",  # an empty cell, instead of "None"
     column_config={"Finished": st.column_config.DateColumn(format="D MMM YYYY")},
 )

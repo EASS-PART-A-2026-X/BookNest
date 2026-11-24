@@ -109,7 +109,7 @@ uv run mypy .
 ```
 
 Expected: `100 passed`, `All checks passed!`, `… files already formatted`,
-`Success: no issues found` (frontend: `34 passed`). ruff is the linter and formatter; mypy
+`Success: no issues found` (frontend: `35 passed`). ruff is the linter and formatter; mypy
 checks types (strict for the code, lighter for tests). The backend tests need no
 network and no running server: each test gets its own in-memory database, and the
 restart and seed tests use a temporary file. The frontend tests need no server either:

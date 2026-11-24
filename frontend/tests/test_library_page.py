@@ -134,3 +134,22 @@ def test_refresh_after_the_server_is_back_shows_the_books(fake_backend):
 
     assert not at.error
     assert shown_titles(at) == ["The Final Empire", "The Name of the Wind"]
+
+
+def test_filters_survive_a_server_outage(fake_backend):
+    # The filters are hidden while the error shows; after Refresh they must come
+    # back with the same values the list is filtered by, not look empty
+    demo(fake_backend)
+    at = run_app()
+    at.text_input(key="search").input("rothfuss").run()
+    at.pills(key="statuses").set_value([Status.READING]).run()
+
+    fake_backend.fail = refuse
+    at.button[0].click().run()
+    assert at.error
+    fake_backend.fail = None
+    at.button[0].click().run()
+
+    assert at.text_input(key="search").value == "rothfuss"
+    assert at.pills(key="statuses").value == [Status.READING]
+    assert shown_titles(at) == ["The Name of the Wind"]
