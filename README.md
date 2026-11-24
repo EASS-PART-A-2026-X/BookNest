@@ -62,7 +62,8 @@ curl -sS --retry 10 --retry-all-errors --retry-delay 1 localhost:8000/health
 
 Expected: `{"status":"ok"}` (one or two `curl: (52)` lines while the server starts are normal).
 Open <http://localhost:8000/docs> to try every route in the browser; with
-`SEED_DEMO_DATA=1` the library starts with six demo books.
+`SEED_DEMO_DATA=1` the library starts with six demo books in English and the
+same six in Hebrew.
 
 Stop and remove the container (the data stays in the `booknest-data` volume):
 
@@ -142,7 +143,7 @@ Every setting is listed in [.env.example](.env.example). `.env` is git-ignored.
 | Variable | Default | Meaning |
 |---|---|---|
 | `DATABASE_URL` | `sqlite:///./data/booknest.db` | Where the SQLite database lives, relative to the working directory (`backend/` locally, `/app` in Docker, which is the volume mount) |
-| `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts six demo books on startup, **only if the library is empty**. Off by default so demo books never mix into a real library |
+| `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts the demo books on startup: six in English and the same six in Hebrew, each set **only into a language that has no books yet**. Off by default so demo books never mix into a real library |
 | `BACKEND_URL` | `http://localhost:8000` | Frontend only: where the Streamlit app finds the backend API |
 | `PORT` | `8000` (backend), `8501` (frontend) | The port each Docker image listens on; Render sets it |
 
@@ -173,7 +174,8 @@ quiet spell takes up to a minute).
   wakes first, the Library page says the server may be waking up and offers **Refresh**.
 - **Why Neon:** a free Render service has no lasting disk, so SQLite would lose every
   book on each restart. With Neon the data outlives every deploy and every sleep.
-  The demo books are added only while the library is empty.
+  Each language's demo books are added only while that language has no books, and
+  the `language` column is added to an older table on start, so no manual step is needed.
 
 ## API
 
@@ -183,13 +185,13 @@ Base URL `http://localhost:8000`. Interactive docs at `/docs`.
 |---|---|---|---|
 | GET | `/health` | 200 `{"status":"ok"}` | — |
 | POST | `/books` | 201, the book with its `id` | 409 series position taken, 422 invalid input |
-| GET | `/books` | 200, list (filters: `status`, `author`, `series_name`; paging: `offset`, `limit` ≤ 100) | 422 |
+| GET | `/books` | 200, list (filters: `status`, `author`, `series_name`, `language`; paging: `offset`, `limit` ≤ 100) | 422 |
 | GET | `/books/{id}` | 200 | 404 |
 | PATCH | `/books/{id}` | 200, the updated book | 404, 409, 422 |
 | DELETE | `/books/{id}` | 204, no body | 404 |
-| GET | `/series` | 200, every series with its progress, sorted by name | — |
-| GET | `/series/{name}` | 200, one series with its books in position order (any letter case) | 404 |
-| GET | `/authors` | 200, authors with a finished book, ranked, with `is_favorite` | — |
+| GET | `/series` | 200, every series with its progress, sorted by name (filter: `language`) | 422 |
+| GET | `/series/{name}` | 200, one series with its books in position order (any letter case; filter: `language`) | 404, 422 |
+| GET | `/authors` | 200, authors with a finished book, ranked, with `is_favorite` (filter: `language`) | 422 |
 
 Rules the API enforces (details in [docs/SPEC.md](docs/SPEC.md#data-model)):
 
