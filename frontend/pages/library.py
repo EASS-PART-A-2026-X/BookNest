@@ -21,8 +21,9 @@ try:
     books = load_books()
 except api.BackendUnavailable:
     st.error(
-        f"No reply from {api.backend_url()}. Check that the backend is running, "
-        "then press **Refresh**.",
+        f"No reply from {api.backend_url()}. After a quiet spell the server sleeps "
+        "and needs up to a minute to wake up: wait a moment, then press "
+        "**Refresh**. Running it yourself? Check that the backend is running.",
         title="Can't reach the BookNest server",
         icon=":material/cloud_off:",
     )

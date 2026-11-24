@@ -26,4 +26,6 @@ RUN useradd --create-home --uid 10001 appuser \
 USER appuser
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
-CMD ["fastapi", "run", "--host", "0.0.0.0", "--port", "8000"]
+# The port the host gives (Render sets PORT; locally it is 8000).
+# exec: uvicorn gets the stop signal and shuts down cleanly
+CMD ["sh", "-c", "exec fastapi run --host 0.0.0.0 --port ${PORT:-8000}"]
