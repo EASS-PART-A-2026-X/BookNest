@@ -91,7 +91,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Expected: `83 passed`, `All checks passed!`, `… files already formatted`. The tests need no
+Expected: `99 passed`, `All checks passed!`, `… files already formatted`. The tests need no
 network and no running server: each test gets its own in-memory database, and the
 restart and seed tests use a temporary file. CI runs the same commands, plus a Docker build,
 on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
@@ -119,6 +119,7 @@ Base URL `http://localhost:8000`. Interactive docs at `/docs`.
 | DELETE | `/books/{id}` | 204, no body | 404 |
 | GET | `/series` | 200, every series with its progress, sorted by name | — |
 | GET | `/series/{name}` | 200, one series with its books in position order (any letter case) | 404 |
+| GET | `/authors` | 200, authors with a finished book, ranked, with `is_favorite` | — |
 
 Rules the API enforces (details in [docs/SPEC.md](docs/SPEC.md#data-model)):
 
@@ -134,6 +135,8 @@ Rules the API enforces (details in [docs/SPEC.md](docs/SPEC.md#data-model)):
   in letter case form one series. `next_to_read` is the book being read, else the lowest
   `want_to_read` book; an `unreleased` book is never next. `missing_positions` lists gaps,
   e.g. books 1 and 3 known → `[2]`.
+- **Favorite authors** are computed from finished books: ranked by books read, then average
+  rating (rated books only), then name. A favorite has read ≥ 2 and average ≥ 4.
 
 ## Data and persistence
 
@@ -173,11 +176,12 @@ With the server running (Docker or local, on port 8000):
 backend/
   app/main.py          routes, date rules, series check, startup
   app/series.py        the series view: progress, next book, gaps
+  app/authors.py       the authors view: ranking and the favorite rule
   app/schemas.py       Pydantic models: every validation rule
   app/models.py        the SQLite table
   app/db.py            DATABASE_URL, engine, session
   app/seed.py          demo books (validated, idempotent)
-  tests/               API, series, schema, restart and seed tests
+  tests/               API, series, authors, schema, restart and seed tests
   Dockerfile           Python 3.14 + uv, non-root user, /app/data volume
 docs/SPEC.md           product specification and requirement checklist
 docs/EX2-PLAN.md       EX2 plan: requirements, extras and task list (Hebrew)
