@@ -20,5 +20,12 @@ class Book(SQLModel, table=True):
     finished_at: date | None = None
     series_name: str | None = Field(default=None, index=True)
     series_position: int | None = None
+    # "en" or "he". server_default: rows from before this column existed are English
+    language: str = Field(
+        default="en",
+        sa_type=String(2),
+        index=True,
+        sa_column_kwargs={"server_default": "en"},
+    )
     created_at: datetime
     updated_at: datetime

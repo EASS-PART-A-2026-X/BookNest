@@ -40,6 +40,13 @@ class BookStatus(StrEnum):
     UNRELEASED = "unreleased"
 
 
+class BookLanguage(StrEnum):
+    """The language a book is listed in; the site shows one language at a time."""
+
+    EN = "en"
+    HE = "he"
+
+
 class BookCreate(BaseModel):
     """A complete, valid book. Also used to re-check a book after a PATCH merge."""
 
@@ -55,6 +62,7 @@ class BookCreate(BaseModel):
     finished_at: date | None = None
     series_name: SeriesName | None = None
     series_position: SeriesPosition | None = None
+    language: BookLanguage = BookLanguage.EN
 
     @field_validator("started_at", "finished_at")
     @classmethod
@@ -96,8 +104,9 @@ class BookUpdate(BaseModel):
     finished_at: date | None = None
     series_name: SeriesName | None = None
     series_position: SeriesPosition | None = None
+    language: BookLanguage | None = None
 
-    @field_validator("title", "author", "status")
+    @field_validator("title", "author", "status", "language")
     @classmethod
     def not_null(cls, value: object) -> object:
         # runs only when the field is sent, so an explicit null is rejected
