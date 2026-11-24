@@ -9,7 +9,8 @@ Pydantic AI and Docker.
 
 > **Status:** EX1 (backend) complete — a validated, tested, persistent CRUD API for books,
 > with a Docker image. EX2 in progress: series and authors views in the API, and a
-> Streamlit frontend (the Library page so far). The AI service (EX3) comes next.
+> Streamlit frontend (the Library page so far), deployed for free on Render with a Neon
+> Postgres database (see [Deployment](#deployment)). The AI service (EX3) comes next.
 > Full scope, API and requirement checklist: [docs/SPEC.md](docs/SPEC.md).
 
 ## Features
@@ -34,7 +35,8 @@ Browser ──> frontend (Streamlit, :8501) ──> backend (FastAPI, :8000) ─
 
 The frontend talks only to the backend. Only the backend reads and writes the database.
 The ai-service returns candidates; the backend validates them before saving.
-The ai-service does not exist yet.
+The ai-service does not exist yet. Deployed, the database is Postgres (Neon) instead of
+SQLite; see [Deployment](#deployment).
 
 ## Prerequisites
 
@@ -120,6 +122,16 @@ Streamlit's `AppTest`. The pages contain no HTTP or database code — this print
 cd frontend && grep -nE 'httpx|sqlmodel|sqlite|st\.connection' streamlit_app.py pages/*.py
 ```
 
+To run the backend tests on Postgres too, as CI does, start a throwaway database
+(Docker) and point the tests at it:
+
+```bash
+docker run -d --rm --name booknest-pg-test -e POSTGRES_PASSWORD=test \
+  -e POSTGRES_DB=booknest_test -p 127.0.0.1:55432:5432 postgres:17-alpine
+TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/booknest_test uv run pytest
+docker rm -f booknest-pg-test
+```
+
 CI runs the same commands for both services, the grep check and a backend Docker build
 on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
@@ -132,6 +144,32 @@ Every setting is listed in [.env.example](.env.example). `.env` is git-ignored.
 | `DATABASE_URL` | `sqlite:///./data/booknest.db` | Where the SQLite database lives, relative to the working directory (`backend/` locally, `/app` in Docker, which is the volume mount) |
 | `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts six demo books on startup, **only if the library is empty**. Off by default so demo books never mix into a real library |
 | `BACKEND_URL` | `http://localhost:8000` | Frontend only: where the Streamlit app finds the backend API |
+| `PORT` | `8000` (backend), `8501` (frontend) | The port each Docker image listens on; Render sets it |
+
+`DATABASE_URL` also accepts a Postgres URL (`postgresql://…`), which is how the deployed
+site stores its data.
+
+## Deployment
+
+**Live site:** _the link is added after the first deploy._
+
+| Part | Where | Free plan |
+|---|---|---|
+| Frontend `booknest-web` | Render web service, built from `frontend/Dockerfile` | sleeps after 15 min without visits |
+| Backend `booknest-api` | Render web service, built from `backend/Dockerfile` | sleeps after 15 min; health check `/health` |
+| Database | Neon Postgres (AWS Frankfurt) | 1 GB, sleeps after 5 min without queries |
+
+- **How it is set up:** everything is in [render.yaml](render.yaml), a Render Blueprint.
+  In Render: **New → Blueprint**, pick this repository, and paste two values when asked:
+  `DATABASE_URL` (the Neon connection string) and `BACKEND_URL` (the API's public URL,
+  e.g. `https://booknest-api.onrender.com`). Secrets live only in the Render dashboard.
+- **How a new version goes live:** merge a pull request to `main`. Render rebuilds a
+  service when its folder changed, and only after CI passes (`autoDeployTrigger: checksPass`).
+- **Asleep:** the first visit after a quiet spell takes up to a minute. If the frontend
+  wakes first, the Library page says the server may be waking up and offers **Refresh**.
+- **Why Neon:** a free Render service has no lasting disk, so SQLite would lose every
+  book on each restart. With Neon the data outlives every deploy and every sleep.
+  The demo books are added only while the library is empty.
 
 ## API
 
@@ -200,7 +238,9 @@ With the server running (Docker or local, on port 8000):
 
 ```
 .env.example           every setting, no secrets
-.github/workflows/     CI: lint, format, types, tests and Docker build on every PR
+render.yaml            Render Blueprint: the two deployed services
+.github/workflows/     CI: lint, format, types, tests (also on Postgres), Docker builds,
+                       render.yaml check on every PR
 backend/
   app/main.py          routes, date rules, series check, startup
   app/series.py        the series view: progress, next book, gaps
@@ -218,6 +258,7 @@ frontend/
   filters.py           search, stars and labels (no Streamlit, no HTTP)
   tests/               api, filters and page (AppTest) tests against a fake backend
   .streamlit/          port 8501 and the BookNest colors
+  Dockerfile           Python 3.14 + uv, non-root user, listens on $PORT
 docs/SPEC.md           product specification and requirement checklist
 docs/EX2-PLAN.md       EX2 plan: requirements, extras and task list (Hebrew)
 ```

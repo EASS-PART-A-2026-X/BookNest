@@ -32,6 +32,10 @@ Browser ──> frontend (Streamlit, :8501) ──HTTP──> backend (FastAPI, 
 ```
 
 - The **backend** is the only service that reads or writes the database.
+- **Deployed** (required by the instructor, 24 Nov): backend and frontend run as two
+  free Render web services built from their Dockerfiles (`render.yaml`); the
+  database is Neon's free Postgres, because a free Render disk is wiped on every
+  restart. Locally, in tests and in Docker the database stays SQLite.
 - The **frontend** calls only the backend; never the database or the ai-service.
 - The **ai-service** is stateless: it returns candidates, the backend validates them
   before anything is saved. Its port is not published outside Compose.
