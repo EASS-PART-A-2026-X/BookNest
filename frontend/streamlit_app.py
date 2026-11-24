@@ -28,9 +28,9 @@ if lang == "he":
     st.html(RTL_STYLE)
 
 pages = [
-    st.Page("pages/library.py", title=t("nav.library", lang), icon="📚", default=True),
-    st.Page("pages/add_book.py", title=t("nav.add", lang), icon="➕"),
-    st.Page("pages/edit_book.py", title=t("nav.edit", lang), icon="✏️"),
+    st.Page("views/library.py", title=t("nav.library", lang), icon="📚", default=True),
+    st.Page("views/add_book.py", title=t("nav.add", lang), icon="➕"),
+    st.Page("views/edit_book.py", title=t("nav.edit", lang), icon="✏️"),
 ]
 page = st.navigation(pages)
 page.run()

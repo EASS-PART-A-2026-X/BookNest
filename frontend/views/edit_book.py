@@ -21,11 +21,11 @@ if not books:
     st.info(
         t("empty.body", lang), title=t("empty.title", lang), icon=":material/menu_book:"
     )
-    st.page_link("pages/add_book.py", label=t("empty.add", lang), icon=":material/add:")
+    st.page_link("views/add_book.py", label=t("empty.add", lang), icon=":material/add:")
     st.stop()
 
 if st.session_state.get("edit_book") not in books:  # deleted, or other language
-    st.session_state.pop("edit_book", None)
+    st.session_state["edit_book"] = None  # also clears the name shown in the box
 book_id = st.selectbox(
     t("edit.choose", lang),
     options=list(books),
@@ -78,7 +78,7 @@ if st.session_state.get(CONFIRM) == book.id:
             del st.session_state[CONFIRM]
             books_changed()
             flash(t("delete.done", lang, title=book.title))
-            st.switch_page("pages/library.py")
+            st.rerun()  # the book is no longer in the list: "Choose a book" again
         if no.button(t("delete.cancel", lang), key="delete-no"):
             del st.session_state[CONFIRM]
             st.rerun()

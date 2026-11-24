@@ -151,7 +151,7 @@ EX1 גמור: שרת FastAPI עם CRUD לספרים, בדיקות קלט, SQLite
 
 ## בדיקה מקצה לקצה (בסוף)
 - `backend/`: `uv run pytest`, ו-ruff check ו-ruff format --check.
-- `frontend/`: `uv run pytest`, ruff, ו-`grep -nE 'httpx|sqlmodel|sqlite|st\.connection' streamlit_app.py pages/*.py` שלא מדפיס כלום.
+- `frontend/`: `uv run pytest`, ruff, ו-`grep -nE 'httpx|sqlmodel|sqlite|st\.connection' streamlit_app.py views/*.py` שלא מדפיס כלום.
 - e2e מקומי: `uv run pytest e2e --base-url http://localhost:8501 --browser-channel chrome --tracing retain-on-failure`.
 - **באתר החי:**
   - להוסיף, לערוך ולמחוק ספר. אחרי שהשירות נרדם והתעורר, הספר עדיין שם, כי הוא נשמר ב-Neon.

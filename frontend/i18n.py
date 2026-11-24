@@ -154,6 +154,7 @@ TEXTS: dict[str, dict[Lang, str]] = {
     # --- add ---
     "add.title": {"he": "הוספת ספר", "en": "Add a book"},
     "add.save": {"he": "הוספה לספרייה", "en": "Add to library"},
+    "add.to_library": {"he": "לספרייה", "en": "Go to the library"},
     "add.done": {"he": "'{title}' נוסף לספרייה", "en": "'{title}' was added"},
     "add.language": {
         "he": "הספר יישמר בספרייה בעברית. לספר באנגלית, עברו ל-English למעלה.",

@@ -23,7 +23,7 @@ if not books:
     st.info(
         t("empty.body", lang), title=t("empty.title", lang), icon=":material/menu_book:"
     )
-    st.page_link("pages/add_book.py", label=t("empty.add", lang), icon=":material/add:")
+    st.page_link("views/add_book.py", label=t("empty.add", lang), icon=":material/add:")
     st.stop()
 
 # persist_state: the filters keep their values while an error hides them

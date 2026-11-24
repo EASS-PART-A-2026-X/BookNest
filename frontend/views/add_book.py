@@ -1,4 +1,7 @@
-"""Add a book: the form, then back to the library with a short message."""
+"""Add a book: the form, then a short message and an empty form for the next one.
+
+(No jump to the library: st.switch_page cannot keep the ?lang= that the language
+button binds to the address, so the page stays and links to the library instead.)"""
 
 import streamlit as st
 
@@ -11,9 +14,12 @@ from i18n import Lang, t
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
 show_flash()  # a message left by the last action, e.g. "'Dune' was added"
 
+ROUND = "add_round"  # session_state: a new number gives a new, empty form
+
 st.title(t("add.title", lang))
 st.caption(t("add.language", lang))
-values = book_form(lang, None, prefix="add")
+round_ = st.session_state.setdefault(ROUND, 0)
+values = book_form(lang, None, prefix=f"add-{round_}")
 
 if st.button(t("add.save", lang), type="primary", icon=":material/add:"):
     try:
@@ -23,4 +29,7 @@ if st.button(t("add.save", lang), type="primary", icon=":material/add:"):
     else:
         books_changed()
         flash(t("add.done", lang, title=book.title))
-        st.switch_page("pages/library.py")
+        st.session_state[ROUND] = round_ + 1
+        st.rerun()
+
+st.page_link("views/library.py", label=t("add.to_library", lang), icon="📚")

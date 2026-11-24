@@ -9,7 +9,7 @@ Pydantic AI and Docker.
 
 > **Status:** EX1 (backend) complete — a validated, tested, persistent CRUD API for books,
 > with a Docker image. EX2 in progress: series and authors views in the API, and a
-> Streamlit frontend in Hebrew and English (the Library page so far), deployed for free on Render with a Neon
+> Streamlit frontend in Hebrew and English (library, add, edit and delete), deployed for free on Render with a Neon
 > Postgres database (see [Deployment](#deployment)). The AI service (EX3) comes next.
 > Full scope, API and requirement checklist: [docs/SPEC.md](docs/SPEC.md).
 
@@ -100,6 +100,19 @@ Open <http://localhost:8501>. The **Library** page lists every book, with a sear
 `BACKEND_URL` (for example `BACKEND_URL=http://localhost:9000 uv run streamlit run streamlit_app.py`).
 If the backend is stopped, the page says so and offers **Refresh**; nothing crashes.
 
+**Add, edit, delete.** **Add a book** shows only the fields that fit the chosen status
+(a rating only for a finished book, for example) and saves the book in the chosen language.
+**Edit a book**: choose a book, change it, and only the changed fields are sent (PATCH).
+**Delete** asks first ("This can't be undone") and deletes only after **Yes, delete**.
+When a save fails, the form keeps what was typed and says why, in words:
+
+| Backend answer | What the page shows |
+|---|---|
+| 422 | every problem with its field name, e.g. "**Rating:** must be at most 5" |
+| 409 | "Number 1 in 'Mistborn' already belongs to another book. Choose another number…" |
+| 404 | "This book is gone. It may have been deleted in another window…" |
+| no reply | "No reply from …, so nothing was saved. What you typed is still here…" |
+
 **Hebrew and English.** The site opens in Hebrew, right to left. The **עברית | English**
 button at the top switches the words on the screen *and* the books: each book has a
 `language`, and the page asks the backend only for books in the chosen language. The choice
@@ -127,7 +140,7 @@ restart and seed tests use a temporary file. The frontend tests need no server e
 Streamlit's `AppTest`. The pages contain no HTTP or database code — this prints nothing:
 
 ```bash
-cd frontend && grep -nE 'httpx|sqlmodel|sqlite|st\.connection' streamlit_app.py pages/*.py
+cd frontend && grep -nE 'httpx|sqlmodel|sqlite|st\.connection' streamlit_app.py views/*.py
 ```
 
 To run the backend tests on Postgres too, as CI does, start a throwaway database
@@ -267,10 +280,14 @@ backend/
 frontend/
   streamlit_app.py     page setup, the language button and navigation
   i18n.py              every text in Hebrew and English, status labels, right-to-left style
-  pages/library.py     the Library page: list, search, status filter, empty and error states
+  views/library.py     the Library page: list, search, status filter, empty and error states
+  views/add_book.py    add a book; views/edit_book.py: edit (PATCH only changes) or delete
+  book_form.py         the form both pages share, and how a failed save is shown
+  forms.py             what is sent, and the 422 in words (no Streamlit, no HTTP)
+  books_data.py        the cached book list every page shares, and the after-save message
   api.py               the only module that calls the backend; checks replies, names failures
   filters.py           search, stars and series labels (no Streamlit, no HTTP)
-  tests/               api, filters, i18n and page (AppTest) tests against a fake backend
+  tests/               api, forms, filters, i18n and page (AppTest) tests against a fake backend
   .streamlit/          port 8501 and the BookNest colors
   Dockerfile           Python 3.14 + uv, non-root user, listens on $PORT
 docs/SPEC.md           product specification and requirement checklist
