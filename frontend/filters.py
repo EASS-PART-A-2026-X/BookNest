@@ -4,13 +4,6 @@ from collections.abc import Collection
 
 from api import Book, Status
 
-STATUS_LABELS = {
-    Status.READING: "Reading",
-    Status.FINISHED: "Finished",
-    Status.WANT_TO_READ: "Want to read",
-    Status.UNRELEASED: "Unreleased",
-}
-
 
 def stars(rating: int | None) -> str:
     """4 -> '★★★★☆'; no rating -> ''."""

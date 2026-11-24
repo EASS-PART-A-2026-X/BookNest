@@ -5,26 +5,38 @@
 #   filter:   search box | status buttons
 #   failures: server down -> next step, no traceback | bad reply -> clear message
 #             | Refresh after the server is back shows the books
+#   language: Hebrew by default, right to left, Hebrew books only | the button
+#             switches texts and books | English has no RTL style | the URL
+#             chooses English | errors in Hebrew
+# Most tests run in English (?lang=English); the language tests cover Hebrew.
 from pathlib import Path
 
 import httpx
 from streamlit.testing.v1 import AppTest
 
 from api import Status
+from i18n import RTL_STYLE
 from tests.conftest import book_json, refuse
 
 APP = str(Path(__file__).parent.parent / "streamlit_app.py")
 
 
-def run_app():
+def run_app(language="English"):
     # The first run imports pandas and friends, which can take a few seconds
-    at = AppTest.from_file(APP, default_timeout=30).run()
+    at = AppTest.from_file(APP, default_timeout=30)
+    if language is not None:  # None: no ?lang= in the URL, as on a first visit
+        at.query_params["lang"] = language
+    at.run()
     assert not at.exception, at.exception  # never a traceback on screen
     return at
 
 
-def shown_titles(at):
-    return list(at.dataframe[0].value["Title"])
+def shown_titles(at, column="Title"):
+    return list(at.dataframe[0].value[column])
+
+
+def has_rtl_style(at):
+    return any(element.value == RTL_STYLE for element in at.html)
 
 
 def callouts(elements):
@@ -37,6 +49,8 @@ def demo(fake_backend):
         book_json(
             2, "The Name of the Wind", author="Patrick Rothfuss", status="reading"
         ),
+        book_json(3, "האימפריה האחרונה", language="he", rating=4),
+        book_json(4, "שם הרוח", language="he", status="reading"),
     ]
 
 
@@ -154,3 +168,62 @@ def test_filters_survive_a_server_outage(fake_backend):
     assert at.text_input(key="search").value == "rothfuss"
     assert at.pills(key="statuses").value == [Status.READING]
     assert shown_titles(at) == ["The Name of the Wind"]
+
+
+# --- language ---
+
+
+def test_hebrew_is_the_default(fake_backend):
+    demo(fake_backend)
+
+    at = run_app(language=None)
+
+    assert at.title[0].value == "הספרייה שלי"
+    assert has_rtl_style(at)
+    assert shown_titles(at, "שם הספר") == ["האימפריה האחרונה", "שם הרוח"]
+    assert list(at.dataframe[0].value["סטטוס"]) == ["נקרא", "בקריאה"]
+    assert at.caption[0].value == "מוצגים 2 מתוך 2 ספרים"
+    assert fake_backend.requests[0].url.params["language"] == "he"
+
+
+def test_language_button_switches_texts_and_books(fake_backend):
+    demo(fake_backend)
+    at = run_app(language=None)
+
+    at.segmented_control(key="lang").set_value("en").run()
+
+    assert at.title[0].value == "My library"
+    # (AppTest lists st.html only on a first run, so the RTL style is checked in
+    # test_english_from_the_url_has_no_rtl_style and in the browser)
+    assert shown_titles(at) == ["The Final Empire", "The Name of the Wind"]
+    assert fake_backend.requests[-1].url.params["language"] == "en"
+
+
+def test_english_from_the_url_has_no_rtl_style(fake_backend):
+    demo(fake_backend)
+
+    at = run_app()
+
+    assert at.segmented_control(key="lang").value == "en"
+    assert at.title[0].value == "My library"
+    assert not has_rtl_style(at)
+
+
+def test_empty_hebrew_library_points_to_english(fake_backend):
+    fake_backend.books = [book_json(1, "Only English")]
+
+    at = run_app(language=None)
+
+    [(title, body)] = callouts(at.info)
+    assert title == "אין עדיין ספרים בעברית"
+    assert "English" in body
+
+
+def test_server_down_message_in_hebrew(fake_backend):
+    fake_backend.fail = refuse
+
+    at = run_app(language=None)
+
+    [(title, body)] = callouts(at.error)
+    assert title == "אין חיבור לשרת של BookNest"
+    assert "רענון" in body

@@ -34,6 +34,7 @@ def book_json(book_id: int, title: str = "A book", **fields: Any) -> dict[str, A
         "created_at": NOW,
         "updated_at": NOW,
         "reading_days": None,
+        "language": "en",
     }
     return book | fields
 
@@ -50,9 +51,12 @@ class FakeBackend:
         if self.fail is not None:
             return self.fail(request)
         if request.url.path == "/books":
+            # like the real backend: ?language= keeps one language
+            language = request.url.params.get("language")
+            books = [b for b in self.books if language in (None, b["language"])]
             offset = int(request.url.params.get("offset", 0))
             limit = int(request.url.params.get("limit", 50))
-            return httpx.Response(200, json=self.books[offset : offset + limit])
+            return httpx.Response(200, json=books[offset : offset + limit])
         return httpx.Response(404, json={"detail": "Not Found"})
 
 

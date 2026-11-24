@@ -9,7 +9,7 @@ Pydantic AI and Docker.
 
 > **Status:** EX1 (backend) complete — a validated, tested, persistent CRUD API for books,
 > with a Docker image. EX2 in progress: series and authors views in the API, and a
-> Streamlit frontend (the Library page so far), deployed for free on Render with a Neon
+> Streamlit frontend in Hebrew and English (the Library page so far), deployed for free on Render with a Neon
 > Postgres database (see [Deployment](#deployment)). The AI service (EX3) comes next.
 > Full scope, API and requirement checklist: [docs/SPEC.md](docs/SPEC.md).
 
@@ -99,6 +99,13 @@ Open <http://localhost:8501>. The **Library** page lists every book, with a sear
 (title, author or series) and status buttons. To point the frontend at another backend, set
 `BACKEND_URL` (for example `BACKEND_URL=http://localhost:9000 uv run streamlit run streamlit_app.py`).
 If the backend is stopped, the page says so and offers **Refresh**; nothing crashes.
+
+**Hebrew and English.** The site opens in Hebrew, right to left. The **עברית | English**
+button at the top switches the words on the screen *and* the books: each book has a
+`language`, and the page asks the backend only for books in the chosen language. The choice
+is kept in the address (`?lang=English`), so a reload or a shared link keeps it.
+Every text lives in `frontend/i18n.py`; to add one, add a key with both languages
+(`tests/test_i18n.py` fails if a language is missing).
 
 ## Test
 
@@ -258,11 +265,12 @@ backend/
   tests/               API, series, authors, schema, restart and seed tests
   Dockerfile           Python 3.14 + uv, non-root user, /app/data volume
 frontend/
-  streamlit_app.py     page setup and navigation
+  streamlit_app.py     page setup, the language button and navigation
+  i18n.py              every text in Hebrew and English, status labels, right-to-left style
   pages/library.py     the Library page: list, search, status filter, empty and error states
   api.py               the only module that calls the backend; checks replies, names failures
-  filters.py           search, stars and labels (no Streamlit, no HTTP)
-  tests/               api, filters and page (AppTest) tests against a fake backend
+  filters.py           search, stars and series labels (no Streamlit, no HTTP)
+  tests/               api, filters, i18n and page (AppTest) tests against a fake backend
   .streamlit/          port 8501 and the BookNest colors
   Dockerfile           Python 3.14 + uv, non-root user, listens on $PORT
 docs/SPEC.md           product specification and requirement checklist
