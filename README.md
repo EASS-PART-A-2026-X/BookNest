@@ -8,7 +8,8 @@ Built for the EASS course (HIT, Class X, 2026–2027) with FastAPI, Pydantic,
 Pydantic AI and Docker.
 
 > **Status:** EX1 (backend) complete — a validated, tested, persistent CRUD API for books,
-> with a Docker image. The frontend (EX2) and the AI service (EX3) come next.
+> with a Docker image. EX2 in progress: series and authors views in the API, and a
+> Streamlit frontend (the Library page so far). The AI service (EX3) comes next.
 > Full scope, API and requirement checklist: [docs/SPEC.md](docs/SPEC.md).
 
 ## Features
@@ -33,7 +34,7 @@ Browser ──> frontend (Streamlit, :8501) ──> backend (FastAPI, :8000) ─
 
 The frontend talks only to the backend. Only the backend reads and writes the database.
 The ai-service returns candidates; the backend validates them before saving.
-Only the backend exists so far.
+The ai-service does not exist yet.
 
 ## Prerequisites
 
@@ -81,22 +82,45 @@ SEED_DEMO_DATA=1 uv run fastapi dev
 The server reloads on every code change. Without `SEED_DEMO_DATA=1` the library starts empty.
 Data is stored in `backend/data/booknest.db`. Stop with **Ctrl+C**.
 
+### Frontend
+
+With the backend running on port 8000, in a second terminal:
+
+```bash
+cd frontend
+uv sync
+uv run streamlit run streamlit_app.py
+```
+
+Open <http://localhost:8501>. The **Library** page lists every book, with a search box
+(title, author or series) and status buttons. To point the frontend at another backend, set
+`BACKEND_URL` (for example `BACKEND_URL=http://localhost:9000 uv run streamlit run streamlit_app.py`).
+If the backend is stopped, the page says so and offers **Refresh**; nothing crashes.
+
 ## Test
 
-From `backend/`:
+From `backend/`, and the same four commands from `frontend/`:
 
 ```bash
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy app tests
+uv run mypy .
 ```
 
 Expected: `100 passed`, `All checks passed!`, `… files already formatted`,
-`Success: no issues found`. ruff is the linter and formatter; mypy checks types (strict
-for `app/`, lighter for tests). The tests need no
+`Success: no issues found` (frontend: `34 passed`). ruff is the linter and formatter; mypy
+checks types (strict for the code, lighter for tests). The backend tests need no
 network and no running server: each test gets its own in-memory database, and the
-restart and seed tests use a temporary file. CI runs the same commands, plus a Docker build,
+restart and seed tests use a temporary file. The frontend tests need no server either:
+`api.py` talks to a fake backend (httpx `MockTransport`), and the pages run in-process with
+Streamlit's `AppTest`. The pages contain no HTTP or database code — this prints nothing:
+
+```bash
+cd frontend && grep -nE 'httpx|sqlmodel|sqlite|st\.connection' streamlit_app.py pages/*.py
+```
+
+CI runs the same commands for both services, the grep check and a backend Docker build
 on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 ## Configuration
@@ -107,6 +131,7 @@ Every setting is listed in [.env.example](.env.example). `.env` is git-ignored.
 |---|---|---|
 | `DATABASE_URL` | `sqlite:///./data/booknest.db` | Where the SQLite database lives, relative to the working directory (`backend/` locally, `/app` in Docker, which is the volume mount) |
 | `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts six demo books on startup, **only if the library is empty**. Off by default so demo books never mix into a real library |
+| `BACKEND_URL` | `http://localhost:8000` | Frontend only: where the Streamlit app finds the backend API |
 
 ## API
 
@@ -186,6 +211,13 @@ backend/
   app/seed.py          demo books (validated, idempotent)
   tests/               API, series, authors, schema, restart and seed tests
   Dockerfile           Python 3.14 + uv, non-root user, /app/data volume
+frontend/
+  streamlit_app.py     page setup and navigation
+  pages/library.py     the Library page: list, search, status filter, empty and error states
+  api.py               the only module that calls the backend; checks replies, names failures
+  filters.py           search, stars and labels (no Streamlit, no HTTP)
+  tests/               api, filters and page (AppTest) tests against a fake backend
+  .streamlit/          port 8501 and the BookNest colors
 docs/SPEC.md           product specification and requirement checklist
 docs/EX2-PLAN.md       EX2 plan: requirements, extras and task list (Hebrew)
 ```
