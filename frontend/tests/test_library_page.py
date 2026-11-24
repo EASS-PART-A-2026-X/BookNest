@@ -193,7 +193,8 @@ def test_language_button_switches_texts_and_books(fake_backend):
     at.segmented_control(key="lang").set_value("en").run()
 
     assert at.title[0].value == "My library"
-    assert not has_rtl_style(at)
+    # (AppTest lists st.html only on a first run, so the RTL style is checked in
+    # test_english_from_the_url_has_no_rtl_style and in the browser)
     assert shown_titles(at) == ["The Final Empire", "The Name of the Wind"]
     assert fake_backend.requests[-1].url.params["language"] == "en"
 
