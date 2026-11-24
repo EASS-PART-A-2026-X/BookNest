@@ -4,6 +4,7 @@ Tests choose what the backend holds (`fake_backend.books`) or how it fails
 (`fake_backend.fail`), and api.py talks to it through httpx's MockTransport.
 """
 
+import json
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -50,14 +51,39 @@ class FakeBackend:
         self.requests.append(request)
         if self.fail is not None:
             return self.fail(request)
-        if request.url.path == "/books":
+        path = request.url.path
+        if path == "/books" and request.method == "GET":
             # like the real backend: ?language= keeps one language
             language = request.url.params.get("language")
             books = [b for b in self.books if language in (None, b["language"])]
             offset = int(request.url.params.get("offset", 0))
             limit = int(request.url.params.get("limit", 50))
             return httpx.Response(200, json=books[offset : offset + limit])
+        if path == "/books" and request.method == "POST":
+            new_id = max((b["id"] for b in self.books), default=0) + 1
+            book = book_json(new_id, **json.loads(request.content))
+            self.books.append(book)
+            return httpx.Response(201, json=book)
+        if path.startswith("/books/"):
+            book_id = int(path.rsplit("/", 1)[1])
+            found = [b for b in self.books if b["id"] == book_id]
+            if not found:
+                return httpx.Response(404, json={"detail": "Book not found"})
+            if request.method == "PATCH":
+                found[0].update(json.loads(request.content))
+                return httpx.Response(200, json=found[0])
+            if request.method == "DELETE":
+                self.books.remove(found[0])
+                return httpx.Response(204)
         return httpx.Response(404, json={"detail": "Not Found"})
+
+    def sent(self, method: str) -> list[dict[str, Any]]:
+        """The JSON bodies of every request with this method, in order."""
+        return [
+            json.loads(r.content) if r.content else {}
+            for r in self.requests
+            if r.method == method
+        ]
 
 
 @pytest.fixture
@@ -72,6 +98,11 @@ def fake_backend(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeBackend]:
     st.cache_data.clear()  # a cached list from another test must not leak in
     yield backend
     st.cache_data.clear()
+
+
+def answer(status: int, body: Any) -> Callable[[httpx.Request], httpx.Response]:
+    """A backend that gives this one reply to everything."""
+    return lambda request: httpx.Response(status, json=body)
 
 
 def refuse(request: httpx.Request) -> httpx.Response:

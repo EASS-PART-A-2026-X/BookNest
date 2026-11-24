@@ -27,8 +27,10 @@ lang = language_row.segmented_control(
 if lang == "he":
     st.html(RTL_STYLE)
 
-library = st.Page(
-    "pages/library.py", title=t("nav.library", lang), icon="📚", default=True
-)
-page = st.navigation([library])
+pages = [
+    st.Page("pages/library.py", title=t("nav.library", lang), icon="📚", default=True),
+    st.Page("pages/add_book.py", title=t("nav.add", lang), icon="➕"),
+    st.Page("pages/edit_book.py", title=t("nav.edit", lang), icon="✏️"),
+]
+page = st.navigation(pages)
 page.run()

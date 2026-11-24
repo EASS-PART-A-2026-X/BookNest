@@ -50,10 +50,10 @@ TEXTS: dict[str, dict[Lang, str]] = {
     },
     "empty.title": {"he": "אין עדיין ספרים בעברית", "en": "No books yet"},
     "empty.body": {
-        "he": "הספרייה בעברית ריקה. אפשר לעבור ל-**English** למעלה, או להפעיל את "
-        "השרת עם `SEED_DEMO_DATA=1` כדי לנסות את BookNest עם שישה ספרי דוגמה.",
-        "en": "Your library is empty. To try BookNest with six demo books, start "
-        "the backend with `SEED_DEMO_DATA=1`.",
+        "he": "הספרייה בעברית ריקה. הוסיפו את הספר הראשון, או עברו ל-**English** "
+        "למעלה. (מריצים בעצמכם? `SEED_DEMO_DATA=1` בשרת מוסיף שישה ספרי דוגמה.)",
+        "en": "Your library is empty. Add your first book. (Running it yourself? "
+        "Start the backend with `SEED_DEMO_DATA=1` for six demo books.)",
     },
     "filter.search": {"he": "חיפוש", "en": "Search"},
     "filter.search.placeholder": {
@@ -79,6 +79,106 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "column.series": {"he": "סדרה", "en": "Series"},
     "column.finished": {"he": "סיום", "en": "Finished"},
     "date.format": {"he": "DD/MM/YYYY", "en": "D MMM YYYY"},
+    "empty.add": {"he": "הוספת הספר הראשון", "en": "Add your first book"},
+    # --- navigation ---
+    "nav.add": {"he": "הוספת ספר", "en": "Add a book"},
+    "nav.edit": {"he": "עריכת ספר", "en": "Edit a book"},
+    # --- form fields (also the names used in 422 messages) ---
+    "field.title": {"he": "שם הספר", "en": "Title"},
+    "field.author": {"he": "סופר", "en": "Author"},
+    "field.genre": {"he": "ז'אנר", "en": "Genre"},
+    "field.status": {"he": "סטטוס", "en": "Status"},
+    "field.rating": {"he": "דירוג", "en": "Rating"},
+    "field.review": {"he": "ביקורת", "en": "Review"},
+    "field.started_at": {"he": "תאריך התחלה", "en": "Started"},
+    "field.finished_at": {"he": "תאריך סיום", "en": "Finished"},
+    "field.series_name": {"he": "סדרה", "en": "Series"},
+    "field.series_position": {"he": "מקום בסדרה", "en": "Number in series"},
+    "field.language": {"he": "שפה", "en": "Language"},
+    "form.optional": {"he": "לא חובה", "en": "Optional"},
+    # --- 422 in words ---
+    "error.missing": {"he": "שדה חובה", "en": "is required"},
+    "error.empty": {"he": "לא יכול להיות ריק", "en": "can't be empty"},
+    "error.too_long": {
+        "he": "ארוך מדי (עד {max_length} תווים)",
+        "en": "is too long (at most {max_length} characters)",
+    },
+    "error.at_most": {"he": "חייב להיות לכל היותר {le}", "en": "must be at most {le}"},
+    "error.at_least": {
+        "he": "חייב להיות לפחות {ge}",
+        "en": "must be at least {ge}",
+    },
+    "error.whole_number": {"he": "חייב להיות מספר שלם", "en": "must be a whole number"},
+    "error.unknown_choice": {"he": "ערך לא מוכר", "en": "is not one of the choices"},
+    "rule.finished_only": {
+        "he": "{field}: אפשר רק לספר שכבר נקרא",
+        "en": "{field}: only for a book you have finished",
+    },
+    "rule.started_only": {
+        "he": "תאריך התחלה: אפשר רק לספר בקריאה או שכבר נקרא",
+        "en": "Started: only for a book you are reading or have finished",
+    },
+    "rule.date_order": {
+        "he": "תאריך הסיום לא יכול להיות לפני תאריך ההתחלה",
+        "en": "The finish date can't be before the start date",
+    },
+    "rule.position_needs_series": {
+        "he": "מקום בסדרה צריך גם שם של סדרה",
+        "en": "A number in a series needs the series name too",
+    },
+    "rule.not_in_future": {"he": "לא יכול להיות בעתיד", "en": "can't be in the future"},
+    # --- saving ---
+    "save.invalid.title": {
+        "he": "צריך לתקן כמה דברים",
+        "en": "A few things need fixing",
+    },
+    "save.conflict.title": {"he": "המקום בסדרה תפוס", "en": "That place is taken"},
+    "save.conflict.body": {
+        "he": "המקום {position} בסדרה '{series}' כבר תפוס על ידי ספר אחר. בחרו מקום "
+        "אחר, או ערכו קודם את הספר השני.",
+        "en": "Number {position} in '{series}' already belongs to another book. "
+        "Choose another number, or edit the other book first.",
+    },
+    "save.gone.title": {"he": "הספר כבר לא קיים", "en": "This book is gone"},
+    "save.gone.body": {
+        "he": "אולי הוא נמחק בחלון אחר. הרשימה רועננה, בחרו ספר אחר.",
+        "en": "It may have been deleted in another window. The list is refreshed: "
+        "choose another book.",
+    },
+    "save.unavailable.body": {
+        "he": "אין תשובה מ-{url}, אז שום דבר לא נשמר. מה שהקלדתם נשאר בטופס: חכו "
+        "רגע (שרת ישן מתעורר תוך דקה) ונסו לשמור שוב.",
+        "en": "No reply from {url}, so nothing was saved. What you typed is still "
+        "here: wait a moment (a sleeping server needs up to a minute) and save again.",
+    },
+    # --- add ---
+    "add.title": {"he": "הוספת ספר", "en": "Add a book"},
+    "add.save": {"he": "הוספה לספרייה", "en": "Add to library"},
+    "add.done": {"he": "'{title}' נוסף לספרייה", "en": "'{title}' was added"},
+    "add.language": {
+        "he": "הספר יישמר בספרייה בעברית. לספר באנגלית, עברו ל-English למעלה.",
+        "en": "The book is saved in the English library. For a Hebrew book, "
+        "switch to עברית at the top.",
+    },
+    # --- edit ---
+    "edit.title": {"he": "עריכת ספר", "en": "Edit a book"},
+    "edit.choose": {"he": "איזה ספר?", "en": "Which book?"},
+    "edit.choose.placeholder": {"he": "בחרו ספר", "en": "Choose a book"},
+    "edit.save": {"he": "שמירת השינויים", "en": "Save changes"},
+    "edit.nothing": {"he": "אין שינויים לשמירה", "en": "Nothing changed"},
+    "edit.done": {"he": "'{title}' נשמר", "en": "'{title}' was saved"},
+    "edit.finished": {
+        "he": "כל הכבוד! סיימת את '{title}' 🎉",
+        "en": "Well done! You finished '{title}' 🎉",
+    },
+    "delete.button": {"he": "מחיקה", "en": "Delete"},
+    "delete.confirm": {
+        "he": "למחוק את '{title}'? אי אפשר לבטל את זה.",
+        "en": "Delete '{title}'? This can't be undone.",
+    },
+    "delete.yes": {"he": "כן, למחוק", "en": "Yes, delete"},
+    "delete.cancel": {"he": "ביטול", "en": "Cancel"},
+    "delete.done": {"he": "'{title}' נמחק", "en": "'{title}' was deleted"},
 }
 
 STATUS_LABELS: dict[Lang, dict[Status, str]] = {

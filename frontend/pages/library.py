@@ -2,18 +2,12 @@
 
 import streamlit as st
 
-import api
+from books_data import books_changed, load_or_stop, show_flash
 from filters import filter_books, series_label, stars
 from i18n import STATUS_LABELS, Lang, t
 
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
-
-
-@st.cache_data(ttl=30, show_spinner=False)
-def load_books(language: str) -> list[api.Book]:
-    # One cached list per language. Errors are not cached, so a reload after
-    # the server is back works at once
-    return api.list_books(language)
+show_flash()  # a message left by the last action, e.g. "'Dune' was added"
 
 
 title, refresh = st.columns([5, 1], vertical_alignment="bottom")
@@ -21,30 +15,15 @@ title.title(t("library.title", lang))
 if refresh.button(
     t("library.refresh", lang), icon=":material/refresh:", width="stretch"
 ):
-    load_books.clear()
+    books_changed()
 
-try:
-    with st.spinner(t("library.loading", lang)):
-        books = load_books(lang)
-except api.BackendUnavailable:
-    st.error(
-        t("error.unavailable.body", lang, url=api.backend_url()),
-        title=t("error.unavailable.title", lang),
-        icon=":material/cloud_off:",
-    )
-    st.stop()
-except api.ApiError:
-    st.error(
-        t("error.server.body", lang),
-        title=t("error.server.title", lang),
-        icon=":material/error:",
-    )
-    st.stop()
+books = load_or_stop(lang)
 
 if not books:
     st.info(
         t("empty.body", lang), title=t("empty.title", lang), icon=":material/menu_book:"
     )
+    st.page_link("pages/add_book.py", label=t("empty.add", lang), icon=":material/add:")
     st.stop()
 
 # persist_state: the filters keep their values while an error hides them
