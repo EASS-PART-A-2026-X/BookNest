@@ -6,6 +6,7 @@ button binds to the address, so the page stays and links to the library instead.
 import streamlit as st
 
 import api
+from analytics import track
 from book_form import book_form, show_save_error
 from books_data import books_changed, flash, show_flash
 from forms import book_payload
@@ -28,6 +29,7 @@ if st.button(t("add.save", lang), type="primary", icon=":material/add:"):
         show_save_error(exc, lang, values)
     else:
         books_changed()
+        track("book_added", source="form", status=book.status, lang=lang)
         flash(t("add.done", lang, title=book.title))
         st.session_state[ROUND] = round_ + 1
         st.rerun()

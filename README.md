@@ -183,9 +183,36 @@ Every setting is listed in [.env.example](.env.example). `.env` is git-ignored.
 | `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts the demo books on startup: six in English and the same six in Hebrew, each set **only into a language that has no books yet**. Off by default so demo books never mix into a real library |
 | `BACKEND_URL` | `http://localhost:8000` | Frontend only: where the Streamlit app finds the backend API |
 | `PORT` | `8000` (backend), `8501` (frontend) | The port each Docker image listens on; Render sets it |
+| `POSTHOG_API_KEY` | unset (analytics off) | Frontend only: the PostHog project key (`phc_…`). Without it nothing is sent, which is how tests and CI run |
+| `POSTHOG_HOST` | `https://eu.i.posthog.com` | Frontend only: PostHog's EU cloud |
 
 `DATABASE_URL` also accepts a Postgres URL (`postgresql://…`), which is how the deployed
 site stores its data.
+
+## Analytics
+
+The live site counts how BookNest is used with [PostHog](https://posthog.com), from the
+Streamlit server (`frontend/analytics.py`). No JavaScript and no cookies.
+
+- **Off without a key.** No `POSTHOG_API_KEY` means no PostHog client and no network
+  call. Tests remove the key, so they never send anything.
+- **No personal data.** Only an event name and the properties below. Each event has a
+  closed list of allowed properties; anything else, like a book title, is dropped
+  before sending. No titles, authors, reviews or field values.
+- **Anonymous.** The visitor is a random id per browser session. GeoIP is off, and the
+  data is stored in PostHog's EU cloud.
+- **Never in the way.** If PostHog fails, the page carries on; the failure is only logged.
+
+| Event | When | Properties |
+|---|---|---|
+| `page_viewed` | Moving to a page (once, not on every click) | `page`, `lang` |
+| `gold_book_clicked` | A gold book on the bookcase | `target` |
+| `book_added` | A new book is saved | `source` (`form` / `quick`), `status`, `lang` |
+| `book_started` | "Start reading" on a wanted book | `lang` |
+| `book_finished` | "I finished it" is saved | `rating`, `first_time`, `lang` |
+| `book_updated` | An edit is saved | `fields` (names of the changed fields only), `lang` |
+| `book_deleted` | A book is deleted | `lang` |
+| `error_shown` | Any error message | `kind` (e.g. `unavailable`, `waking`, `invalid`), `page` |
 
 ## Deployment
 

@@ -9,6 +9,7 @@ from typing import Any
 import streamlit as st
 
 import api
+from analytics import current_page, track
 from api import Book, Status
 from books_data import books_changed, show_load_error
 from forms import allowed_fields, error_lines
@@ -104,8 +105,21 @@ def book_form(lang: Lang, book: Book | None, prefix: str) -> dict[str, Any]:
     return values
 
 
+# The kind of save error sent to analytics (no field names, no values)
+SAVE_ERROR_KINDS: dict[type[api.ApiError], str] = {
+    api.InvalidInput: "invalid",
+    api.Conflict: "conflict",
+    api.NotFound: "gone",
+    api.OutcomeUnknown: "unknown_outcome",
+    api.BackendUnavailable: "unavailable",
+}
+
+
 def show_save_error(exc: api.ApiError, lang: Lang, values: dict[str, Any]) -> None:
     """What went wrong, in words, with a next step. The form keeps its values."""
+    kind = SAVE_ERROR_KINDS.get(type(exc))
+    if kind is not None:  # other kinds are counted by show_load_error
+        track("error_shown", kind=kind, page=current_page())
     if isinstance(exc, api.InvalidInput):
         lines = "\n".join(f"- {line}" for line in error_lines(exc.errors, lang))
         st.error(

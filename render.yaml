@@ -38,3 +38,9 @@ services:
       # frontend uses the public URL, like a browser would.
       - key: BACKEND_URL
         sync: false
+      # PostHog (product analytics). The key is set only in the dashboard; without
+      # it the site sends nothing. The EU host keeps the data in Europe.
+      - key: POSTHOG_API_KEY
+        sync: false
+      - key: POSTHOG_HOST
+        value: https://eu.i.posthog.com

@@ -7,6 +7,7 @@ import html
 
 import streamlit as st
 
+from analytics import page_viewed
 from api import wake_url
 from design import SITE_STYLE
 from i18n import DEFAULT_LANG, LANGUAGE_NAMES, LANGUAGES, RTL_STYLE, t
@@ -51,4 +52,5 @@ pages = [
 pages.append(st.Page("views/shelf.py", url_path="shelf", visibility="hidden"))
 pages.append(st.Page("views/book.py", url_path="book", visibility="hidden"))
 page = st.navigation(pages)
+page_viewed(page.url_path or "home", lang)
 page.run()

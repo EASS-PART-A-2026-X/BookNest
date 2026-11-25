@@ -4,6 +4,7 @@ after a confirmation."""
 import streamlit as st
 
 import api
+from analytics import track
 from api import Status
 from book_form import book_form, show_save_error
 from books_data import books_changed, flash, load_books, load_or_stop, show_flash
@@ -52,6 +53,7 @@ if save.button(t("edit.save", lang), type="primary", icon=":material/save:"):
             show_save_error(exc, lang, values)
         else:
             books_changed()
+            track("book_updated", fields=sorted(changes), lang=lang)
             finished_now = saved.status == Status.FINISHED != book.status
             key = "edit.finished" if finished_now else "edit.done"
             flash(t(key, lang, title=saved.title), celebrate=finished_now)
@@ -77,6 +79,7 @@ if st.session_state.get(CONFIRM) == book.id:
                 st.stop()
             del st.session_state[CONFIRM]
             books_changed()
+            track("book_deleted", lang=lang)
             flash(t("delete.done", lang, title=book.title))
             st.rerun()  # the book is no longer in the list: "Choose a book" again
         if no.button(t("delete.cancel", lang), key="delete-no"):

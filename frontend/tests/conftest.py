@@ -13,6 +13,7 @@ import httpx
 import pytest
 import streamlit as st
 
+import analytics
 import api
 
 NOW = "2026-11-24T10:00:00Z"
@@ -175,3 +176,51 @@ def replies(
 def lose_reply(request: httpx.Request) -> httpx.Response:
     """The request reached the server, but the reply never came back."""
     raise httpx.ReadTimeout("timed out waiting for the reply", request=request)
+
+
+# --- analytics ---
+
+
+@pytest.fixture(autouse=True)
+def no_analytics(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Every test runs with PostHog off, even if the machine has a key set."""
+    monkeypatch.delenv("POSTHOG_API_KEY", raising=False)
+    monkeypatch.delenv("POSTHOG_HOST", raising=False)
+    analytics._client.cache_clear()
+    yield
+    analytics._client.cache_clear()
+
+
+@dataclass
+class FakePosthog:
+    """Stands in for posthog.Posthog: records what would be sent."""
+
+    made: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    events: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
+    fail: bool = False
+
+    def __call__(self, key: str, **options: Any) -> FakePosthog:
+        self.made.append((key, options))
+        return self
+
+    def capture(
+        self, event: str, *, distinct_id: str, properties: dict[str, Any]
+    ) -> None:
+        if self.fail:
+            raise RuntimeError("PostHog is down")
+        self.events.append((event, distinct_id, properties))
+
+    def names(self) -> list[str]:
+        return [event for event, _, _ in self.events]
+
+    def last(self, name: str) -> dict[str, Any]:
+        return [props for event, _, props in self.events if event == name][-1]
+
+
+@pytest.fixture
+def posthog(monkeypatch: pytest.MonkeyPatch) -> FakePosthog:
+    """Analytics on, with a fake PostHog: no network."""
+    fake = FakePosthog()
+    monkeypatch.setenv("POSTHOG_API_KEY", "phc_test")
+    monkeypatch.setattr(analytics, "Posthog", fake)
+    return fake

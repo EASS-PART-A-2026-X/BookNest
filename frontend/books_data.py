@@ -8,6 +8,7 @@ from collections.abc import Callable
 import streamlit as st
 
 import api
+from analytics import current_page, track
 from i18n import Lang, t
 
 FLASH = "flash"  # session_state key: a message for the next run
@@ -58,6 +59,7 @@ def show_load_error(exc: api.ApiError, lang: Lang) -> None:
         key, icon = "error.bug", ":material/bug_report:"
     else:  # a reply in a shape we can't use
         key, icon = "error.server", ":material/error:"
+    track("error_shown", kind=key.removeprefix("error."), page=current_page())
     st.error(
         t(f"{key}.body", lang, url=api.backend_url()),
         title=t(f"{key}.title", lang),
