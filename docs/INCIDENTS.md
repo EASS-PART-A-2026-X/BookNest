@@ -8,7 +8,8 @@ a short section below it. Times are Israel time.
 | Date | What users saw | How long | Cause | Fixed by |
 |---|---|---|---|---|
 | 2026-11-25 12:25 | Library and Add page: "Something went wrong on the server" | 10+ min, until the API was woken from outside | The site can't wake a sleeping API (see below) | API woke after a direct request; PR #19 added retries and logging |
-| 2026-11-25 13:44 | Planned re-check: spinner, then "The server is still waking up" | 75 s, then the message stays | Same: Render answers the site `502`, `x-render-routing: no-deploy` | PR #20 (merged 25 Nov): the visitor's browser wakes the API. Live check still to do |
+| 2026-11-25 13:44 | Planned re-check: spinner, then "The server is still waking up" | 75 s, then the message stays | Same: Render answers the site `502`, `x-render-routing: no-deploy` | PR #20 (merged 25 Nov): the visitor's browser wakes the API |
+| 2026-11-25 16:21 | Live check of PR #20 after the API slept: spinner, then the books | about 25 s | API asleep, as expected | Worked: no error, books shown by themselves |
 
 ## 2026-11-25: the site could not wake the sleeping API
 
@@ -117,9 +118,23 @@ request straight from the browser to the API, so step 2 is no longer the only on
 | 13:08 | One read-only probe from a laptop to the sleeping API | 200 in 22.5 s: from outside it wakes |
 | 13:19 | PR #19 live: retries for 75 s, a message per failure, logging of odd replies | |
 | 13:44 | One visit after 20 quiet minutes | 7 tries, all `502 no-deploy`; API never woke. Cause found |
-| afternoon | PR #20 merged: every page has the browser load `BACKEND_URL/health` | Tests pass; works locally. Not yet checked live |
+| 16:13 | PR #20 merged: every page has the browser load `BACKEND_URL/health` | Tests pass; works locally |
+| 16:21 | Live check, one visit (the API had not been woken since the morning) | Books shown after about 25 s, no error. See below |
 
-**Open: Ron isn't sure she likes the PR #20 fix**
+**Live check of PR #20, 16:21**
+- One visit to the live site, 8 minutes after the PR #20 deploy started. Nothing had
+  woken the API since the 13:08 probe, so it was asleep.
+- Measured in the browser: the wake request to `/health` started 3 s after the page
+  opened and took **22 s** to answer, which is the API waking up. Without a spinner
+  error, the library showed "Showing 6 of 6 books" about 25 s after opening.
+- So a request from the visitor's browser wakes the API, and the site's retries then
+  get the books. The fix works.
+- Not checked this time: the Render logs (I didn't open the Render dashboard). They
+  would show the `502` tries from booknest-web before the API was up.
+
+**Decision:** Ron chose to keep PR #20 (25 Nov). The "why" below is still open.
+
+**Was open: Ron wasn't sure she liked the PR #20 fix**
 It works around something we can't explain. The options, to decide on:
 - **Keep PR #20** and check it live. Small, free, within Render's rules.
 - **Ask Render** (community forum or support) why requests from another service don't
