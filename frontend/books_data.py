@@ -3,6 +3,8 @@
 Streamlit only: the HTTP calls stay in api.py.
 """
 
+from collections.abc import Callable
+
 import streamlit as st
 
 import api
@@ -18,16 +20,29 @@ def load_books(language: str) -> list[api.Book]:
     return api.list_books(language)
 
 
+@st.cache_data(ttl=30, show_spinner=False)
+def load_series(language: str) -> list[api.SeriesSummary]:
+    return api.list_series(language)
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def load_authors(language: str) -> list[api.AuthorStats]:
+    return api.list_authors(language)
+
+
 def books_changed() -> None:
-    """After any add, edit or delete: every page reads the list fresh."""
+    """After any add, edit or delete: every page reads its data fresh, since a
+    change to one book can change a series and the statistics too."""
     load_books.clear()
+    load_series.clear()
+    load_authors.clear()
 
 
-def load_or_stop(lang: Lang) -> list[api.Book]:
-    """The books, or a clear message and the end of this page run."""
+def load_or_stop[T](lang: Lang, loader: Callable[[str], T]) -> T:
+    """What `loader` reads, or a clear message and the end of this page run."""
     try:
         with st.spinner(t("library.loading", lang)):
-            return load_books(lang)
+            return loader(lang)
     except api.ApiError as exc:
         show_load_error(exc, lang)
     st.stop()
