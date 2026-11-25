@@ -40,9 +40,41 @@ def book_json(book_id: int, title: str = "A book", **fields: Any) -> dict[str, A
     return book | fields
 
 
+def series_json(name: str, read: int, known: int, **fields: Any) -> dict[str, Any]:
+    """A series summary as GET /series sends it (plus "language" for the fake)."""
+    summary = {
+        "name": name,
+        "read_count": read,
+        "known_count": known,
+        "next_to_read": None,
+        "missing_count": 0,
+        "upcoming_count": 0,
+        "missing_positions": [],
+        "language": "en",
+    }
+    return summary | fields
+
+
+def author_json(rank: int, name: str, **fields: Any) -> dict[str, Any]:
+    """An author as GET /authors sends it (plus "language" for the fake)."""
+    author = {
+        "rank": rank,
+        "name": name,
+        "books_read": 1,
+        "average_rating": None,
+        "rated_count": 0,
+        "is_favorite": False,
+        "language": "en",
+    }
+    return author | fields
+
+
 @dataclass
 class FakeBackend:
     books: list[dict[str, Any]] = field(default_factory=list)
+    # GET /series and GET /authors answer from these, filtered by "language"
+    series: list[dict[str, Any]] = field(default_factory=list)
+    authors: list[dict[str, Any]] = field(default_factory=list)
     # When set, called first: raise, return a response, or None for the normal answer
     fail: Callable[[httpx.Request], httpx.Response | None] | None = None
     requests: list[httpx.Request] = field(default_factory=list)
@@ -62,6 +94,12 @@ class FakeBackend:
             offset = int(request.url.params.get("offset", 0))
             limit = int(request.url.params.get("limit", 50))
             return httpx.Response(200, json=books[offset : offset + limit])
+        if path in ("/series", "/authors") and request.method == "GET":
+            language = request.url.params.get("language")
+            items = self.series if path == "/series" else self.authors
+            return httpx.Response(
+                200, json=[i for i in items if language in (None, i["language"])]
+            )
         if path == "/books" and request.method == "POST":
             new_id = max((b["id"] for b in self.books), default=0) + 1
             book = book_json(new_id, **json.loads(request.content))

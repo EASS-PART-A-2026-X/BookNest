@@ -1,0 +1,59 @@
+"""Series: one card per series in the chosen language, with progress and what's next."""
+
+import streamlit as st
+
+from books_data import load_books, load_or_stop, load_series, show_flash
+from filters import stars
+from i18n import STATUS_LABELS, Lang, t
+from stats import series_books
+
+lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
+show_flash()
+
+st.title(t("series.title", lang))
+
+all_series = load_or_stop(lang, load_series)
+if not all_series:
+    st.info(
+        t("series.empty.body", lang),
+        title=t("series.empty.title", lang),
+        icon=":material/auto_stories:",
+    )
+    st.page_link("views/add_book.py", label=t("nav.add", lang), icon=":material/add:")
+    st.stop()
+
+books = load_or_stop(lang, load_books)
+labels = STATUS_LABELS[lang]
+
+for series in all_series:
+    with st.container(border=True):
+        st.subheader(series.name)
+        progress = series.read_count / series.known_count if series.known_count else 0
+        st.progress(
+            progress,
+            text=t(
+                "series.progress",
+                lang,
+                read=series.read_count,
+                known=series.known_count,
+            ),
+        )
+        if series.next_to_read is not None:
+            st.markdown(t("series.next", lang, title=series.next_to_read.title))
+        elif series.read_count == series.known_count:
+            st.markdown(t("series.done", lang))
+        notes = []
+        if series.missing_positions:
+            positions = ", ".join(
+                t("series.position", lang, n=n) for n in series.missing_positions
+            )
+            notes.append(t("series.missing", lang, positions=positions))
+        if series.upcoming_count:
+            notes.append(t("series.upcoming", lang, count=series.upcoming_count))
+        if notes:
+            st.caption(" · ".join(notes))
+        with st.expander(t("series.books", lang)):
+            for book in series_books(books, series.name):
+                number = f"{book.series_position}. " if book.series_position else ""
+                rating = f" {stars(book.rating)}" if book.rating else ""
+                st.markdown(f"{number}{book.title} · {labels[book.status]}{rating}")

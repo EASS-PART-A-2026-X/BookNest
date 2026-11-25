@@ -5,6 +5,7 @@
 #             | wrong shape -> BadResponse | 500 -> ServerError, not retried
 #   waking:   502/503 then 200 -> books, after short pauses | still 503 after the
 #             wake window -> ServerWaking | odd replies are logged with their code
+#   series/authors: parsed, one language asked for | wrong shape -> BadResponse
 #   config:   BACKEND_URL from the environment, trailing slash removed
 #   writes:   create, update, delete succeed | dates sent as text | 422 -> InvalidInput
 #             with fields | rule about the whole book has no field | 409 -> Conflict
@@ -18,7 +19,15 @@ import httpx
 import pytest
 
 import api
-from tests.conftest import answer, book_json, lose_reply, refuse, replies
+from tests.conftest import (
+    answer,
+    author_json,
+    book_json,
+    lose_reply,
+    refuse,
+    replies,
+    series_json,
+)
 
 # --- list ---
 
@@ -160,6 +169,38 @@ def test_odd_reply_is_logged_with_its_code(fake_backend, caplog):
     assert "GET /books -> 503" in line
     assert "hibernate-wake-error" in line
     assert "asleep" in line
+
+
+# --- series and authors ---
+
+
+def test_list_series_parses_and_asks_for_one_language(fake_backend):
+    fake_backend.series = [
+        series_json("Mistborn", 1, 3, next_to_read=book_json(2, "Two")),
+        series_json("הערפילאים", 1, 3, language="he"),
+    ]
+
+    [series] = api.list_series("en")
+
+    assert series.name == "Mistborn"
+    assert series.next_to_read is not None
+    assert series.next_to_read.title == "Two"
+    assert fake_backend.requests[0].url.params["language"] == "en"
+
+
+def test_list_authors_parses(fake_backend):
+    fake_backend.authors = [author_json(1, "Brandon Sanderson", is_favorite=True)]
+
+    [author] = api.list_authors("en")
+
+    assert author.is_favorite
+
+
+def test_series_in_the_wrong_shape_is_bad_response(fake_backend):
+    fake_backend.fail = lambda request: httpx.Response(200, json={"series": []})
+
+    with pytest.raises(api.BadResponse):
+        api.list_series("en")
 
 
 # --- config ---

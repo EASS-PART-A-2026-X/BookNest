@@ -104,6 +104,51 @@ TEXTS: dict[str, dict[Lang, str]] = {
     # --- navigation ---
     "nav.add": {"he": "הוספת ספר", "en": "Add a book"},
     "nav.edit": {"he": "עריכת ספר", "en": "Edit a book"},
+    "nav.series": {"he": "סדרות", "en": "Series"},
+    "nav.stats": {"he": "סטטיסטיקה", "en": "Statistics"},
+    # --- series ---
+    "series.title": {"he": "הסדרות שלי", "en": "My series"},
+    "series.progress": {
+        "he": "נקראו {read} מתוך {known}",
+        "en": "{read} of {known} read",
+    },
+    "series.next": {"he": "הבא בתור: **{title}**", "en": "Next up: **{title}**"},
+    "series.done": {"he": "כל הספרים בסדרה נקראו 🎉", "en": "Every book read 🎉"},
+    "series.missing": {
+        "he": "חסרים בספרייה: {positions}",
+        "en": "Not in your library yet: {positions}",
+    },
+    "series.position": {"he": "ספר {n}", "en": "book {n}"},
+    "series.upcoming": {"he": "עוד לא יצאו: {count}", "en": "Not out yet: {count}"},
+    "series.books": {"he": "הספרים בסדרה", "en": "The books"},
+    "series.empty.title": {"he": "אין עדיין סדרות", "en": "No series yet"},
+    "series.empty.body": {
+        "he": "כשמוסיפים או עורכים ספר, אפשר לרשום לו סדרה ומקום בה, והסדרה "
+        "תופיע כאן עם ההתקדמות שלה.",
+        "en": "When you add or edit a book, give it a series and its number in "
+        "it, and the series shows up here with your progress.",
+    },
+    # --- statistics ---
+    "stats.title": {"he": "סטטיסטיקה", "en": "Statistics"},
+    "stats.this_year": {"he": "נקראו השנה", "en": "Read this year"},
+    "stats.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
+    "stats.average": {"he": "ממוצע דירוגים", "en": "Average rating"},
+    "stats.active_series": {"he": "סדרות פעילות", "en": "Series in progress"},
+    "stats.authors": {"he": "הסופרים שלי", "en": "My authors"},
+    "stats.favorite_rule": {
+        "he": "⭐ סופר אהוב: לפחות 2 ספרים מדורגים, בממוצע 4 ומעלה.",
+        "en": "⭐ Favorite: at least 2 rated books, averaging 4 or more.",
+    },
+    "column.rank": {"he": "מקום", "en": "Rank"},
+    "column.books_read": {"he": "נקראו", "en": "Books read"},
+    "column.average": {"he": "ממוצע", "en": "Average"},
+    "column.favorite": {"he": "אהוב", "en": "Favorite"},
+    "stats.empty.title": {"he": "עוד אין ספרים שנקראו", "en": "No finished books yet"},
+    "stats.empty.body": {
+        "he": "כשמסמנים ספר כ'נקרא', הוא נספר כאן, והסופר שלו מופיע בטבלה.",
+        "en": "Mark a book as finished and it counts here, with its author in "
+        "the table.",
+    },
     # --- form fields (also the names used in 422 messages) ---
     "field.title": {"he": "שם הספר", "en": "Title"},
     "field.author": {"he": "סופר", "en": "Author"},

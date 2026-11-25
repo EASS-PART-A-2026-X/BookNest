@@ -116,7 +116,36 @@ class Book(BaseModel):
     language: Language = Language.EN
 
 
+class SeriesSummary(BaseModel):
+    """Progress in one series, as GET /series sends it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    read_count: int
+    known_count: int
+    next_to_read: Book | None = None
+    missing_count: int = 0
+    upcoming_count: int = 0
+    missing_positions: list[int] = []
+
+
+class AuthorStats(BaseModel):
+    """One author's reading and ratings, as GET /authors sends it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    rank: int
+    name: str
+    books_read: int
+    average_rating: float | None = None
+    rated_count: int = 0
+    is_favorite: bool = False
+
+
 BOOK_LIST = TypeAdapter(list[Book])
+SERIES_LIST = TypeAdapter(list[SeriesSummary])
+AUTHOR_LIST = TypeAdapter(list[AuthorStats])
 
 
 def backend_url() -> str:
@@ -266,6 +295,25 @@ def list_books(language: str) -> list[Book]:
         books += page
         if len(page) < PAGE_SIZE:  # a short page is the last one
             return books
+
+
+def get_list(path: str, adapter: TypeAdapter[Any], language: str) -> Any:
+    try:
+        return adapter.validate_python(get_json(path, {"language": language}))
+    except ValidationError as exc:
+        raise BadResponse(f"GET {path} sent an unexpected shape: {exc}") from exc
+
+
+def list_series(language: str) -> list[SeriesSummary]:
+    """Every series in one language, with its progress, by name."""
+    series: list[SeriesSummary] = get_list("/series", SERIES_LIST, language)
+    return series
+
+
+def list_authors(language: str) -> list[AuthorStats]:
+    """Authors of finished books in one language, best first."""
+    authors: list[AuthorStats] = get_list("/authors", AUTHOR_LIST, language)
+    return authors
 
 
 def create_book(book: dict[str, Any]) -> Book:

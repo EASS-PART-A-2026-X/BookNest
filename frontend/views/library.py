@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from books_data import books_changed, load_or_stop, show_flash
+from books_data import books_changed, load_books, load_or_stop, show_flash
 from filters import filter_books, series_label, stars
 from i18n import STATUS_LABELS, Lang, t
 
@@ -17,7 +17,7 @@ if refresh.button(
 ):
     books_changed()
 
-books = load_or_stop(lang)
+books = load_or_stop(lang, load_books)
 
 if not books:
     st.info(

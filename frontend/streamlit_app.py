@@ -39,6 +39,8 @@ if lang == "he":
 
 pages = [
     st.Page("views/library.py", title=t("nav.library", lang), icon="📚", default=True),
+    st.Page("views/series.py", title=t("nav.series", lang), icon="📖"),
+    st.Page("views/statistics.py", title=t("nav.stats", lang), icon="📊"),
     st.Page("views/add_book.py", title=t("nav.add", lang), icon="➕"),
     st.Page("views/edit_book.py", title=t("nav.edit", lang), icon="✏️"),
 ]

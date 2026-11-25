@@ -6,7 +6,7 @@ import streamlit as st
 import api
 from api import Status
 from book_form import book_form, show_save_error
-from books_data import books_changed, flash, load_or_stop, show_flash
+from books_data import books_changed, flash, load_books, load_or_stop, show_flash
 from forms import changed_fields
 from i18n import Lang, t
 
@@ -15,7 +15,7 @@ CONFIRM = "confirm_delete"  # session_state: the id of the book waiting for "Yes
 show_flash()  # a message left by the last action, e.g. "'Dune' was added"
 
 st.title(t("edit.title", lang))
-books = {book.id: book for book in load_or_stop(lang)}
+books = {book.id: book for book in load_or_stop(lang, load_books)}
 
 if not books:
     st.info(
