@@ -5,6 +5,7 @@
 #   filter:   search box | status buttons
 #   failures: server down -> next step, no traceback | bad reply -> clear message
 #             | asleep (503 the whole wake window) -> "waking up" | 500 -> a bug
+#             | the browser is asked to wake the API (BACKEND_URL/health)
 #             | Refresh after the server is back shows the books
 #   language: Hebrew by default, right to left, Hebrew books only | the button
 #             switches texts and books | English has no RTL style | the URL
@@ -168,6 +169,25 @@ def test_server_bug_500_has_its_own_message(fake_backend):
     [(title, body)] = callouts(at.error)
     assert title == "The server hit an error"
     assert "bug" in body
+
+
+def wake_images(at):
+    return [element.value for element in at.html if "<img" in element.value]
+
+
+def test_browser_is_asked_to_wake_the_api(fake_backend, monkeypatch):
+    # On Render only a request from outside wakes the sleeping API, so the page
+    # makes the visitor's browser load BACKEND_URL/health, even while the
+    # server-side requests fail
+    monkeypatch.setenv("BACKEND_URL", "https://api.example.test/")
+    fake_backend.fail = lambda request: httpx.Response(502, text="<h1>502</h1>")
+
+    at = run_app()
+
+    wake = '<img src="https://api.example.test/health" alt="" hidden>'
+    assert wake_images(at) == [wake]
+    [(title, _)] = callouts(at.error)  # and the page still says why it waits
+    assert title == "The server is still waking up"
 
 
 def test_refresh_after_the_server_is_back_shows_the_books(fake_backend):

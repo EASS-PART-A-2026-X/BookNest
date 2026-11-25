@@ -3,11 +3,21 @@
 Run from frontend/:  uv run streamlit run streamlit_app.py
 """
 
+import html
+
 import streamlit as st
 
+from api import wake_url
 from i18n import DEFAULT_LANG, LANGUAGE_NAMES, LANGUAGES, RTL_STYLE, t
 
 st.set_page_config(page_title="BookNest", page_icon="📚", layout="wide")
+
+# Wake the API from the visitor's browser. On Render's free plan a sleeping API
+# is woken only by requests from outside Render; requests from this site (inside
+# Render) get a 502 and never wake it (docs/INCIDENTS.md, 25 Nov). So the browser
+# asks for /health once, and the page's own retries (api.py) then find the API
+# up, about 20 s later. The answer is ignored; the API address is public anyway.
+st.html(f'<img src="{html.escape(wake_url())}" alt="" hidden>')
 
 # The language button sits above every page. bind: the choice lives in the URL
 # (?lang=English), so a reload or a shared link keeps it; Hebrew needs no param.

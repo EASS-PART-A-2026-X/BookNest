@@ -208,8 +208,10 @@ quiet spell takes up to a minute).
 - **How a new version goes live:** merge a pull request to `main`. Render rebuilds a
   service when its folder changed, and only after CI passes (`autoDeployTrigger: checksPass`).
 - **Asleep:** after 15 minutes without visits each service sleeps, and the first visit
-  wakes it (up to a minute). While the API wakes, Render answers for it with 502/503, so
-  the frontend keeps asking for about 75 s before it shows "still waking up". Before a
+  wakes it (up to a minute). Only a request from outside Render wakes the API: the
+  site's own requests (inside Render) get a 502 and don't. So every page has the
+  visitor's browser load `BACKEND_URL/health` once, which wakes it in about 20 s, while
+  the site keeps asking for up to 75 s before it shows "still waking up". Before a
   demo, open the site a minute early. We don't keep the services awake with a timer:
   Render asks free users not to, and two services awake all month would need about
   1,488 hours, more than the 750 free ones.
