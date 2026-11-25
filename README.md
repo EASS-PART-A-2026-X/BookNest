@@ -213,6 +213,8 @@ quiet spell takes up to a minute).
   demo, open the site a minute early. We don't keep the services awake with a timer:
   Render asks free users not to, and two services awake all month would need about
   1,488 hours, more than the 750 free ones.
+- **Incidents:** every problem on the live site is recorded in
+  [docs/INCIDENTS.md](docs/INCIDENTS.md), with what was seen, the cause and the fix.
 - **Why Neon:** a free Render service has no lasting disk, so SQLite would lose every
   book on each restart. With Neon the data outlives every deploy and every sleep.
   Each language's demo books are added only while that language has no books, and
