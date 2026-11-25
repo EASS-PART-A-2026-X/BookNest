@@ -5,6 +5,7 @@ the backend (backend/app/schemas.py), which stays the one that decides.
 """
 
 import re
+from datetime import date
 from typing import Any
 
 from api import Book, FieldError, Status
@@ -126,3 +127,36 @@ def error_lines(errors: list[FieldError], lang: Lang) -> list[str]:
         else:
             lines.append(f"**{field_label(error.field, lang)}:** {text}")
     return lines
+
+
+# --- the quick buttons of the book card and the "Reading now" shelf ---
+
+
+def start_payload(values: dict[str, Any], language: str, today: date) -> dict[str, Any]:
+    """ "I started a new book": a POST body for a book I'm reading since today.
+    A position without a series is dropped (the backend would refuse it)."""
+    book = {name: clean(values.get(name)) for name in ("title", "author", "genre")}
+    series = clean(values.get("series_name"))
+    if series is not None:
+        book["series_name"] = series
+        book["series_position"] = values.get("series_position")
+    book |= {"status": Status.READING, "started_at": today, "language": language}
+    return {name: value for name, value in book.items() if value is not None}
+
+
+def start_changes(today: date) -> dict[str, Any]:
+    """ "Start reading" on a book I wanted to read: a PATCH body."""
+    return {"status": Status.READING, "started_at": today}
+
+
+def finish_changes(
+    book: Book, rating: int, review: str | None, today: date
+) -> dict[str, Any]:
+    """ "I finished it" (or a new rating and review for a finished book): a PATCH
+    body. A finish date already there is kept; an empty review is removed."""
+    changes: dict[str, Any] = {"rating": rating, "review": clean(review)}
+    if book.status != Status.FINISHED:
+        changes["status"] = Status.FINISHED
+    if book.finished_at is None:
+        changes["finished_at"] = today
+    return changes

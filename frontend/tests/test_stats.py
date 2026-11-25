@@ -8,6 +8,9 @@
 #   top lists: finished books only, most first, a tie keeps the first seen
 #   days:      average of reading_days, books without them skipped | None
 #   per year / ratings / statuses: counted, in a fixed order, zeros kept
+#   shelf_of:  every status has a shelf
+#   reading time: finished with both dates | reading (today minus start)
+#              | finished without a start | not started
 from datetime import date
 
 from api import Book, SeriesSummary, Status
@@ -22,8 +25,10 @@ from stats import (
     rating_counts,
     read_this_year,
     reading_now,
+    reading_time,
     series_books,
     shelf_books,
+    shelf_of,
     status_counts,
     top,
 )
@@ -186,3 +191,36 @@ def test_status_counts_every_status_in_order():
         (Status.WANT_TO_READ, 0),
         (Status.UNRELEASED, 0),
     ]
+
+
+def test_every_status_has_a_shelf():
+    assert shelf_of(Status.FINISHED) == "finished"
+    assert shelf_of(Status.READING) == "reading"
+    assert shelf_of(Status.WANT_TO_READ) == "want"
+    assert shelf_of(Status.UNRELEASED) == "want"
+
+
+# --- the book card ---
+
+
+def test_reading_time_of_a_finished_book():
+    done = book(1, started_at="2026-01-03", finished_at="2026-01-17")
+
+    spent = reading_time(done, TODAY)
+
+    assert (spent.kind, spent.days) == ("done", 14)  # finish minus start
+    assert spent.start == date(2026, 1, 3) and spent.end == date(2026, 1, 17)
+
+
+def test_reading_time_so_far_counts_to_today():
+    reading = book(1, status="reading", started_at="2026-11-20")
+
+    spent = reading_time(reading, TODAY)
+
+    assert (spent.kind, spent.days, spent.end) == ("so_far", 5, TODAY)
+
+
+def test_reading_time_without_dates():
+    assert reading_time(book(1, finished_at="2026-01-17"), TODAY).kind == "no_start"
+    assert reading_time(book(1, status="want_to_read"), TODAY).kind == "not_yet"
+    assert reading_time(book(1, status="reading"), TODAY).kind == "not_yet"

@@ -195,6 +195,76 @@ def bars(rows: list[tuple[str, int]], empty: str, star_labels: bool = False) -> 
     return f'<div class="hrows">{lines}</div>'
 
 
+# --- the book card (a page from a reading journal) ---
+
+
+def big_cover(book: Book) -> str:
+    """The cover that floats at the top of the book card."""
+    colour = cover_colour(book)
+    light = " lt" if colour in LIGHT else ""
+    return (
+        f'<div class="photo"><div class="bigcover{light}" style="--c:{SPINES[colour]}">'
+        f"<b>{escape(book.title)}</b><span>✦</span><span>{escape(book.author)}</span>"
+        "</div></div>"
+    )
+
+
+def journal_heading(text: str) -> str:
+    return f'<h2 class="jh">{escape(text)}</h2>'
+
+
+def journal_fields(rows: list[tuple[str, str]], raw: tuple[str, ...] = ()) -> str:
+    """Label and value boxes. Values are escaped, except labels listed in `raw`
+    (HTML this module made, like a status chip)."""
+    return "".join(
+        f'<div class="fld"><span class="lab">{escape(label)}</span>'
+        f'<span class="val">{value if label in raw else escape(value)}</span></div>'
+        for label, value in rows
+    )
+
+
+def chip(text: str, status: Status) -> str:
+    dashed = " dashed" if status == Status.UNRELEASED else ""
+    return (
+        f'<span class="chip{dashed}" style="--c:{STATUS_COLOURS[status]}">'
+        f"{escape(text)}</span>"
+    )
+
+
+def day_sum(later: str, earlier: str, days: int, unit: str, note: str) -> str:
+    """'17.01.2026 − 03.01.2026 = 14 days', with a note under it. Always left to
+    right, so the sum reads the same way in Hebrew."""
+    return (
+        f'<div class="calc"><div class="eq"><span>{escape(later)}</span>'
+        f'<span class="op">−</span><span>{escape(earlier)}</span>'
+        f'<span class="op">=</span><b>{days}</b><span>{escape(unit)}</span></div>'
+        f'<div class="note">{escape(note)}</div></div>'
+    )
+
+
+def day_note(note: str) -> str:
+    return f'<div class="calc"><div class="note">{escape(note)}</div></div>'
+
+
+def rating_stars(rating: int | None, label: str) -> str:
+    """Five big stars, the first `rating` of them gold. Text stars, not SVG:
+    st.html removes SVG."""
+    stars = "".join(
+        f'<span class="{"on" if rating and n <= rating else ""}" style="--i:{n}">'
+        "★</span>"
+        for n in range(1, 6)
+    )
+    return f'<div class="rate" role="img" aria-label="{escape(label)}">{stars}</div>'
+
+
+def review_paper(review: str | None, placeholder: str) -> str:
+    """The review on lined paper, or a grey hint when there is none."""
+    text = (
+        escape(review) if review else f'<span class="hint">{escape(placeholder)}</span>'
+    )
+    return f'<div class="paper">{text}</div>'
+
+
 def nav_style() -> str:
     """Each gold book's spine colour, by the key of its button."""
     rules = "".join(
@@ -347,6 +417,52 @@ SITE_STYLE = """<style>
 .mote{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--spark);
  box-shadow:0 0 6px 2px rgba(246,217,143,.7);opacity:0;
  animation:drift var(--t) linear infinite;animation-delay:var(--dl)}
+
+/* the book card */
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}
+50%{transform:translateY(-8px) rotate(-1deg)}}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.9)}}
+.stMain .st-key-journal{background:#F3ECE2;border-radius:22px;
+ padding:clamp(18px,3vw,36px)}
+.st-key-journal h1{color:var(--accent)}
+.photo{background:#F8F1EA;border:1px solid var(--line);border-radius:20px;height:300px;
+ display:grid;place-items:center;overflow:hidden}
+.bigcover{width:170px;height:250px;border-radius:3px 10px 10px 3px;color:#fff7e6;
+ background:linear-gradient(90deg,rgba(0,0,0,.3) 0 9px,rgba(255,255,255,.15) 9px 11px,
+ transparent 11px),var(--c);box-shadow:6px 10px 18px rgba(40,20,8,.35);
+ padding:22px 16px 18px 24px;display:flex;flex-direction:column;
+ justify-content:space-between;text-align:center;position:relative;
+ animation:float 5s ease-in-out infinite}
+.bigcover.lt{color:#2B2118}
+.bigcover b{font-size:19px;line-height:1.2}
+.bigcover span{font-size:13px;opacity:.85}
+.jh{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 8px;
+ padding:0;font-size:17px;font-weight:700;color:var(--accent)}
+.jh::before,.jh::after{content:"✦";font-size:11px;color:var(--gold)}
+.fld{background:#F8F1EA;border:1px solid var(--line);border-radius:14px;
+ padding:9px 16px;
+ display:flex;gap:10px;align-items:baseline;justify-content:space-between;
+ flex-wrap:wrap;margin-bottom:10px}
+.fld .lab{color:var(--accent);font-size:14px;font-weight:700}
+.fld .val{font-weight:600;text-align:end}
+.calc{background:#F8F1EA;border:1px solid var(--line);border-radius:14px;
+ padding:14px 16px;text-align:center}
+.eq{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;font-size:17px;
+ display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;align-items:baseline}
+.eq .op{color:var(--gold);font-weight:800}
+.eq b{font-size:30px;color:var(--accent)}
+.note{font-size:14px;color:var(--muted);margin-top:4px}
+.rate{display:flex;justify-content:center;gap:clamp(4px,1.2vw,12px);direction:ltr}
+.rate span{font-size:clamp(40px,6vw,54px);line-height:1;
+ color:color-mix(in srgb,#2B2118 18%,transparent)}
+.rate span.on{color:var(--gold);text-shadow:0 2px 6px rgba(211,154,47,.45);
+ display:inline-block;animation:pop .4s both;animation-delay:calc(var(--i) * 90ms)}
+.paper{background:repeating-linear-gradient(to bottom,transparent 0 35px,
+ var(--line) 35px 36px)
+ 0 16px/100% calc(100% - 32px) no-repeat,#F8F1EA;border:1px solid var(--line);
+ border-radius:20px;padding:16px 28px;line-height:36px;min-height:calc(36px * 9 + 32px);
+ font-size:17px;white-space:pre-wrap}
+.paper .hint{color:var(--muted)}
 
 @media (max-width:600px){.sp.x,.stack,.plant,.bookend{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;

@@ -5,10 +5,23 @@
 #             is dashed
 #   bars:     the largest count is the full bar | empty -> the "none" text
 #             | labels escaped
+#   journal:  stars: the first N gold | review escaped, a hint when none
+#             | field values escaped, except HTML this module made
 import re
 
-from api import Book
-from design import NAV_BOOKS, NavSlot, bars, book_card, bookcase, sparkles
+from api import Book, Status
+from design import (
+    NAV_BOOKS,
+    NavSlot,
+    bars,
+    book_card,
+    bookcase,
+    chip,
+    journal_fields,
+    rating_stars,
+    review_paper,
+    sparkles,
+)
 from tests.conftest import book_json
 
 
@@ -70,3 +83,23 @@ def test_bars_escape_labels_and_survive_all_zeros():
 
     assert "&lt;i&gt;x&lt;/i&gt;" in chart
     assert "--p:0%" in chart
+
+
+def test_rating_stars_lights_the_first_ones():
+    assert rating_stars(3, "3 of 5").count('class="on"') == 3
+    assert rating_stars(None, "Not rated").count('class="on"') == 0
+
+
+def test_review_is_escaped_or_a_hint():
+    assert "&lt;script&gt;" in review_paper("<script>", "hint")
+    assert 'class="hint">No review' in review_paper(None, "No review")
+
+
+def test_journal_fields_escape_values_but_keep_chips():
+    html = journal_fields(
+        [("Title", "<b>Dune</b>"), ("Status", chip("Reading", Status.READING))],
+        raw=("Status",),
+    )
+
+    assert "&lt;b&gt;Dune" in html
+    assert '<span class="chip"' in html

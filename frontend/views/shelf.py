@@ -8,6 +8,7 @@ from books_data import load_books, load_or_stop, show_flash
 from design import book_card
 from filters import series_label, stars
 from i18n import STATUS_LABELS, Lang, t
+from quick import start_new_book
 from stats import SHELVES, shelf_books
 
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
@@ -24,6 +25,10 @@ st.page_link(
 )
 st.title(t(f"gold.{shelf}", lang))
 st.caption(t(f"shelf.sub.{shelf}", lang))
+if shelf == "reading" and st.button(
+    t("quick.start.button", lang), type="primary", icon=":material/add:"
+):
+    start_new_book(lang)
 
 books = shelf_books(load_or_stop(lang, load_books), shelf)
 if not books:
@@ -41,4 +46,10 @@ for book in books:
     with grid.container(key=f"card_{book.id}", width=340):
         st.html(
             book_card(book, labels[book.status], series_label(book), stars(book.rating))
+        )
+        st.page_link(
+            "views/book.py",
+            label=t("shelf.open", lang),
+            icon=":material/menu_book:",
+            query_params={"id": str(book.id)},
         )
