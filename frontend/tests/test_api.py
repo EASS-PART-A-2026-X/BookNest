@@ -299,3 +299,4 @@ def test_write_that_never_connected_saved_nothing(fake_backend):
         api.update_book(1, {"rating": 5})
 
     assert not isinstance(caught.value, api.OutcomeUnknown)
+    assert len(fake_backend.requests) == 1  # a write is never sent twice
