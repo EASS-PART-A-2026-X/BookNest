@@ -1,5 +1,6 @@
-"""The numbers on the Statistics and Series pages. No Streamlit, no HTTP."""
+"""The numbers on the home, Statistics and Series pages. No Streamlit, no HTTP."""
 
+from collections import Counter
 from datetime import date
 
 from api import Book, SeriesSummary, Status
@@ -45,3 +46,77 @@ def series_books(books: list[Book], name: str) -> list[Book]:
         in_series,
         key=lambda book: (book.series_position is None, book.series_position or 0),
     )
+
+
+# --- the bookcase and the shelf pages ---
+
+SHELVES: dict[str, tuple[Status, ...]] = {
+    "finished": (Status.FINISHED,),
+    "reading": (Status.READING,),
+    # what is still ahead, including books that are not out yet
+    "want": (Status.WANT_TO_READ, Status.UNRELEASED),
+}
+
+
+def shelf_books(books: list[Book], shelf: str) -> list[Book]:
+    """The books on one shelf of the bookcase (a key of SHELVES)."""
+    return [book for book in books if book.status in SHELVES[shelf]]
+
+
+def current_series(series: list[SeriesSummary]) -> SeriesSummary | None:
+    """The first series I'm in the middle of: one book read and a next one."""
+    return next((s for s in series if s.read_count > 0 and s.next_to_read), None)
+
+
+# --- the Statistics page ---
+
+
+def _finished(books: list[Book]) -> list[Book]:
+    return [book for book in books if book.status == Status.FINISHED]
+
+
+def _most_first(counts: Counter[str]) -> list[tuple[str, int]]:
+    """Largest count first; a tie keeps the order in which they first appeared."""
+    return counts.most_common()
+
+
+def finished_by_genre(books: list[Book]) -> list[tuple[str, int]]:
+    return _most_first(Counter(b.genre for b in _finished(books) if b.genre))
+
+
+def finished_by_author(books: list[Book]) -> list[tuple[str, int]]:
+    return _most_first(Counter(b.author for b in _finished(books)))
+
+
+def top(rows: list[tuple[str, int]]) -> tuple[str, int] | None:
+    """The first row of a most-first list, or None when it is empty."""
+    return rows[0] if rows else None
+
+
+def average_days(books: list[Book]) -> int | None:
+    """How many days a finished book took on average (from its start and finish
+    dates, which the backend turns into reading_days). None when no book has both."""
+    days = [b.reading_days for b in _finished(books) if b.reading_days is not None]
+    if not days:
+        return None
+    return round(sum(days) / len(days))
+
+
+def finished_per_year(books: list[Book]) -> list[tuple[str, int]]:
+    """Finished books per year of their finish date, oldest year first."""
+    years = Counter(
+        str(b.finished_at.year) for b in _finished(books) if b.finished_at is not None
+    )
+    return sorted(years.items())
+
+
+def rating_counts(books: list[Book]) -> list[tuple[int, int]]:
+    """How many finished books got each rating, from 5 stars down to 1."""
+    ratings = Counter(b.rating for b in _finished(books) if b.rating is not None)
+    return [(stars, ratings[stars]) for stars in range(5, 0, -1)]
+
+
+def status_counts(books: list[Book]) -> list[tuple[Status, int]]:
+    """How many books have each status, in the order of the status buttons."""
+    counts = Counter(book.status for book in books)
+    return [(status, counts[status]) for status in Status]

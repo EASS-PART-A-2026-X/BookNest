@@ -25,8 +25,8 @@ RTL_STYLE = """<style>
 
 TEXTS: dict[str, dict[Lang, str]] = {
     "language.label": {"he": "שפה", "en": "Language"},
-    "nav.library": {"he": "הספרייה", "en": "Library"},
-    "library.title": {"he": "הספרייה שלי", "en": "My library"},
+    "nav.library": {"he": "כל הספרים", "en": "All books"},
+    "library.title": {"he": "כל הספרים", "en": "All books"},
     "library.loading": {
         "he": "טוען את הספרים שלך… (אם השרת ישן, זה יכול לקחת עד דקה)",
         "en": "Loading your books… (if the server is asleep, this can take a minute)",
@@ -132,12 +132,74 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "it, and the series shows up here with your progress.",
     },
     # --- statistics ---
+    # --- home: the bookcase ---
+    "nav.home": {"he": "הספרייה שלי", "en": "My library"},
+    "home.title": {"he": "הספרייה שלי", "en": "My library"},
+    "home.sub": {
+        "he": "רק הספרים עם תווית הזהב נפתחים. רחפו מעל אחד מהם והוא יישלף מהמדף.",
+        "en": "Only the gold-labelled books open. Point at one and it slides off "
+        "the shelf.",
+    },
+    "home.hint": {
+        "he": "כל שאר הספרים הם קישוט.",
+        "en": "The other books are decoration.",
+    },
+    "home.series": {"he": "סדרה פעילה", "en": "Active series"},
+    "home.series.none": {"he": "אין סדרה באמצע", "en": "No series in progress"},
+    "home.empty": {
+        "he": "המדפים עוד ריקים. כשתוסיפו ספר, הוא יופיע במדף שלו.",
+        "en": "The shelves are still empty. Add a book and it appears on its shelf.",
+    },
+    "gold.finished": {"he": "ספרים שקראתי", "en": "Books I read"},
+    "gold.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
+    "gold.want": {"he": "רוצה לקרוא", "en": "Want to read"},
+    "gold.series": {"he": "הסדרות שלי", "en": "My series"},
+    "gold.stats": {"he": "סטטיסטיקה", "en": "Statistics"},
+    "gold.label": {"he": "{name} · {count}", "en": "{name} · {count}"},
+    "gold.help": {"he": "לחצו לפתיחה", "en": "Click to open"},
+    # --- a shelf page ---
+    "shelf.back": {"he": "חזרה לארון", "en": "Back to the bookcase"},
+    "shelf.sub.finished": {
+        "he": "כל מה שסיימת לקרוא.",
+        "en": "Everything you finished.",
+    },
+    "shelf.sub.reading": {
+        "he": "מה שפתוח עכשיו על השולחן.",
+        "en": "What is open on the desk right now.",
+    },
+    "shelf.sub.want": {
+        "he": "הרשימה לפעם הבאה, כולל ספרים שעוד לא יצאו.",
+        "en": "The list for next time, including books not out yet.",
+    },
+    "shelf.empty.title": {"he": "אין כאן ספרים כרגע", "en": "No books here yet"},
+    "shelf.empty.body": {
+        "he": "כשתוסיפו ספר עם הסטטוס הזה, הוא יופיע במדף.",
+        "en": "Add a book with this status and it appears on this shelf.",
+    },
     "stats.title": {"he": "סטטיסטיקה", "en": "Statistics"},
     "stats.this_year": {"he": "נקראו השנה", "en": "Read this year"},
     "stats.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
     "stats.average": {"he": "ממוצע דירוגים", "en": "Average rating"},
     "stats.active_series": {"he": "סדרות פעילות", "en": "Series in progress"},
     "stats.authors": {"he": "הסופרים שלי", "en": "My authors"},
+    "stats.top_genre": {"he": "הז'אנר שקראתי הכי הרבה", "en": "Genre I read most"},
+    "stats.top_author": {"he": "הסופר שקראתי הכי הרבה", "en": "Author I read most"},
+    "stats.avg_days": {"he": "זמן ממוצע לסיים ספר", "en": "Average time to finish"},
+    "stats.days": {"he": "{n} ימים", "en": "{n} days"},
+    "stats.total": {"he": "סך הכול בספרייה", "en": "Books in the library"},
+    "stats.read_n": {"he": "{n} נקראו", "en": "{n} read"},
+    "stats.none": {"he": "עוד אין", "en": "None yet"},
+    "stats.by_genre": {
+        "he": "ספרים שסיימתי לפי ז'אנר",
+        "en": "Finished books by genre",
+    },
+    "stats.by_author": {
+        "he": "ספרים שסיימתי לפי סופר",
+        "en": "Finished books by author",
+    },
+    "stats.by_year": {"he": "ספרים שסיימתי בכל שנה", "en": "Books finished per year"},
+    "stats.by_rating": {"he": "איך דירגתי", "en": "How I rated"},
+    "stats.by_status": {"he": "הספרייה לפי סטטוס", "en": "Library by status"},
     "stats.favorite_rule": {
         "he": "⭐ סופר אהוב: לפחות 2 ספרים מדורגים, בממוצע 4 ומעלה.",
         "en": "⭐ Favorite: at least 2 rated books, averaging 4 or more.",
