@@ -8,6 +8,7 @@ import html
 import streamlit as st
 
 from api import wake_url
+from design import SITE_STYLE
 from i18n import DEFAULT_LANG, LANGUAGE_NAMES, LANGUAGES, RTL_STYLE, t
 
 st.set_page_config(page_title="BookNest", page_icon="📚", layout="wide")
@@ -34,15 +35,19 @@ lang = language_row.segmented_control(
     bind="query-params",
     label_visibility="collapsed",
 )
+st.html(SITE_STYLE)
 if lang == "he":
     st.html(RTL_STYLE)
 
 pages = [
-    st.Page("views/library.py", title=t("nav.library", lang), icon="📚", default=True),
+    st.Page("views/home.py", title=t("nav.home", lang), icon="🏠", default=True),
+    st.Page("views/library.py", title=t("nav.library", lang), icon="📚"),
     st.Page("views/series.py", title=t("nav.series", lang), icon="📖"),
     st.Page("views/statistics.py", title=t("nav.stats", lang), icon="📊"),
     st.Page("views/add_book.py", title=t("nav.add", lang), icon="➕"),
     st.Page("views/edit_book.py", title=t("nav.edit", lang), icon="✏️"),
 ]
+# Reached from the gold books on the home page, not from the menu
+pages.append(st.Page("views/shelf.py", url_path="shelf", visibility="hidden"))
 page = st.navigation(pages)
 page.run()

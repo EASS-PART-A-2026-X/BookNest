@@ -75,7 +75,11 @@ st.dataframe(
     placeholder="—",  # an empty cell, instead of "None"
     # Hebrew reads from the right: the title column goes last, at the right edge
     column_order=columns[::-1] if lang == "he" else columns,
+    # The short columns stay narrow, so the title fits in a small window too
     column_config={
-        finished: st.column_config.DateColumn(format=t("date.format", lang))
+        t("column.status", lang): st.column_config.TextColumn(width="small"),
+        t("column.rating", lang): st.column_config.TextColumn(width="small"),
+        t("column.series", lang): st.column_config.TextColumn(width="small"),
+        finished: st.column_config.DateColumn(format=t("date.format", lang)),
     },
 )

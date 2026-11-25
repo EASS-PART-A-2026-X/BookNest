@@ -3,15 +3,29 @@
 #   average:   only rated books | None when nothing is rated
 #   active:    started with a next book counts | finished series, not started, no
 #   series:    any letter case | position order, no position last
+#   shelves:   each shelf has its statuses; "want" includes unreleased
+#   current:   the first started series with a next book | None
+#   top lists: finished books only, most first, a tie keeps the first seen
+#   days:      average of reading_days, books without them skipped | None
+#   per year / ratings / statuses: counted, in a fixed order, zeros kept
 from datetime import date
 
-from api import Book, SeriesSummary
+from api import Book, SeriesSummary, Status
 from stats import (
     active_series,
+    average_days,
     average_rating,
+    current_series,
+    finished_by_author,
+    finished_by_genre,
+    finished_per_year,
+    rating_counts,
     read_this_year,
     reading_now,
     series_books,
+    shelf_books,
+    status_counts,
+    top,
 )
 from tests.conftest import book_json, series_json
 
@@ -77,3 +91,98 @@ def test_series_books_any_letter_case_in_position_order():
     titles = [b.title for b in series_books(books, "Mistborn")]
 
     assert titles == ["One", "Three", "No number"]
+
+
+# --- shelves and the home page ---
+
+
+def test_each_shelf_holds_its_statuses():
+    books = [
+        book(1, status="finished"),
+        book(2, status="reading"),
+        book(3, status="want_to_read"),
+        book(4, status="unreleased"),
+    ]
+
+    assert [b.id for b in shelf_books(books, "finished")] == [1]
+    assert [b.id for b in shelf_books(books, "reading")] == [2]
+    assert [b.id for b in shelf_books(books, "want")] == [3, 4]  # still ahead
+
+
+def test_current_series_is_the_first_one_in_progress():
+    next_book = book_json(9, "Next")
+    all_series = [
+        series("Not started", 0, 3, next_to_read=next_book),
+        series("All read", 2, 2),
+        series("Mistborn", 1, 3, next_to_read=next_book),
+        series("Kingkiller", 1, 3, next_to_read=next_book),
+    ]
+
+    found = current_series(all_series)
+
+    assert found is not None and found.name == "Mistborn"
+    assert current_series(all_series[:2]) is None
+
+
+# --- the Statistics page ---
+
+
+def test_top_genre_counts_finished_books_most_first():
+    books = [
+        book(1, genre="Thriller"),
+        book(2, genre="Fantasy"),
+        book(3, genre="Fantasy"),
+        book(4, genre="Romance", status="reading"),  # not finished
+        book(5, genre="Romance", status="reading"),
+        book(6, genre=None),  # no genre: not counted
+    ]
+
+    assert finished_by_genre(books) == [("Fantasy", 2), ("Thriller", 1)]
+    assert top(finished_by_genre(books)) == ("Fantasy", 2)
+
+
+def test_a_tie_keeps_the_first_author_seen():
+    books = [book(1, author="Le Guin"), book(2, author="Rothfuss")]
+
+    assert top(finished_by_author(books)) == ("Le Guin", 1)
+    assert top([]) is None
+
+
+def test_average_days_skips_books_without_dates():
+    books = [
+        book(1, reading_days=10),
+        book(2, reading_days=15),
+        book(3, reading_days=None),  # no start date
+        book(4, status="reading", reading_days=99),  # not finished
+    ]
+
+    assert average_days(books) == 12  # 12.5 rounds to the even 12
+    assert average_days([book(1)]) is None
+
+
+def test_finished_per_year_oldest_first():
+    books = [
+        book(1, finished_at="2026-01-17"),
+        book(2, finished_at="2025-03-20"),
+        book(3, finished_at="2026-11-01"),
+        book(4, finished_at=None),
+    ]
+
+    assert finished_per_year(books) == [("2025", 1), ("2026", 2)]
+
+
+def test_rating_counts_from_five_down_with_zeros():
+    books = [book(1, rating=5), book(2, rating=5), book(3, rating=3), book(4)]
+
+    assert rating_counts(books) == [(5, 2), (4, 0), (3, 1), (2, 0), (1, 0)]
+
+
+def test_status_counts_every_status_in_order():
+    books = [book(1), book(2, status="reading"), book(3)]
+
+    assert status_counts(books) == [
+        (Status.READING, 1),
+        (Status.FINISHED, 2),
+        (Status.WANT_TO_READ, 0),
+        (Status.UNRELEASED, 0),
+    ]

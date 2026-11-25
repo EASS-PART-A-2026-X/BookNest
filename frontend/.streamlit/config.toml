@@ -13,3 +13,5 @@ primaryColor = "#8B5E3C"
 backgroundColor = "#FFFDF8"
 secondaryBackgroundColor = "#F3ECE2"
 textColor = "#2B2118"
+# Heebo for Hebrew and English alike (Google Fonts), as in the design mockup
+font = "Heebo:https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap"

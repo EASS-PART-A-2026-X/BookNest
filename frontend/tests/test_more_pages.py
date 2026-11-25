@@ -2,7 +2,9 @@
 #   series: a card with progress, what's next and what's missing | its books in
 #           order | a finished series says so | empty -> what to do | server down
 #           | Hebrew
-#   stats:  the four numbers | the authors table, a star only for a favorite
+#   stats:  the four numbers | top genre and author, average days, the bar
+#           charts (finished books only) | nothing finished -> "None yet"
+#           | the authors table, a star only for a favorite
 #           | no finished books -> what to do | server down | Hebrew
 #   fresh:  after an edit, the series and statistics are read again
 from pathlib import Path
@@ -174,12 +176,43 @@ def metrics(at):
     return {m.label: m.value for m in at.metric}
 
 
+def test_statistics_favourites_and_charts(fake_backend):
+    fake_backend.books = [
+        book_json(1, "A", genre="Fantasy", finished_at="2026-01-20", reading_days=10),
+        book_json(2, "B", genre="Fantasy", finished_at="2025-05-01", reading_days=20),
+        book_json(3, "C", genre="Thriller", author="Lee Child", rating=4),
+        book_json(4, "D", genre="Romance", status="reading"),  # not finished
+    ]
+
+    at = open_page("views/statistics.py")
+
+    shown = metrics(at)
+    assert shown["Genre I read most"] == "Fantasy"  # 2 finished, the romance isn't
+    assert shown["Author I read most"] == "Brandon Sanderson"
+    assert shown["Average time to finish"] == "15 days"  # (10 + 20) / 2
+    assert shown["Books in the library"] == "4"
+    charts = " ".join(element.value for element in at.html)
+    assert "<span>Fantasy</span>" in charts and "<span>Romance</span>" not in charts
+    assert "<span>2025</span>" in charts and "<span>2026</span>" in charts
+
+
+def test_statistics_with_nothing_finished_says_none_yet(fake_backend):
+    fake_backend.books = [book_json(1, "A", status="reading")]
+
+    at = open_page("views/statistics.py")
+
+    shown = metrics(at)
+    assert shown["Genre I read most"] == "None yet"
+    assert shown["Average time to finish"] == "—"
+
+
 def test_statistics_numbers(fake_backend):
     library(fake_backend)
 
     at = open_page("views/statistics.py")
 
-    assert metrics(at) == {
+    shown = metrics(at)
+    assert {label: shown[label] for label in list(shown)[:4]} == {
         "Read this year": "1",  # the 2025 book does not count
         "Reading now": "1",
         "Average rating": "4.0 ★",  # (5 + 3) / 2: unrated books do not count

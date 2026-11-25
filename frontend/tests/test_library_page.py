@@ -29,6 +29,8 @@ def run_app(language="English"):
     if language is not None:  # None: no ?lang= in the URL, as on a first visit
         at.query_params["lang"] = language
     at.run()
+    # The home page is the bookcase; the Library (the table) has its own page
+    at.switch_page("views/library.py").run()
     assert not at.exception, at.exception  # never a traceback on screen
     return at
 
@@ -230,7 +232,7 @@ def test_hebrew_is_the_default(fake_backend):
 
     at = run_app(language=None)
 
-    assert at.title[0].value == "הספרייה שלי"
+    assert at.title[0].value == "כל הספרים"
     assert has_rtl_style(at)
     assert shown_titles(at, "שם הספר") == ["האימפריה האחרונה", "שם הרוח"]
     assert list(at.dataframe[0].value["סטטוס"]) == ["נקרא", "בקריאה"]
@@ -244,7 +246,7 @@ def test_language_button_switches_texts_and_books(fake_backend):
 
     at.segmented_control(key="lang").set_value("en").run()
 
-    assert at.title[0].value == "My library"
+    assert at.title[0].value == "All books"
     # (AppTest lists st.html only on a first run, so the RTL style is checked in
     # test_english_from_the_url_has_no_rtl_style and in the browser)
     assert shown_titles(at) == ["The Final Empire", "The Name of the Wind"]
@@ -257,7 +259,7 @@ def test_english_from_the_url_has_no_rtl_style(fake_backend):
     at = run_app()
 
     assert at.segmented_control(key="lang").value == "en"
-    assert at.title[0].value == "My library"
+    assert at.title[0].value == "All books"
     assert not has_rtl_style(at)
 
 

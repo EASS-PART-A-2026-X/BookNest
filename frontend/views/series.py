@@ -3,6 +3,7 @@
 import streamlit as st
 
 from books_data import load_books, load_or_stop, load_series, show_flash
+from design import status_chips
 from filters import stars
 from i18n import STATUS_LABELS, Lang, t
 from stats import series_books
@@ -25,8 +26,8 @@ if not all_series:
 books = load_or_stop(lang, load_books)
 labels = STATUS_LABELS[lang]
 
-for series in all_series:
-    with st.container(border=True):
+for index, series in enumerate(all_series):
+    with st.container(key=f"tile_series_{index}"):
         st.subheader(series.name)
         progress = series.read_count / series.known_count if series.known_count else 0
         st.progress(
@@ -52,8 +53,18 @@ for series in all_series:
             notes.append(t("series.upcoming", lang, count=series.upcoming_count))
         if notes:
             st.caption(" · ".join(notes))
+        in_order = series_books(books, series.name)
+        st.html(
+            status_chips(
+                [
+                    (f"#{b.series_position} {labels[b.status]}", b.status)
+                    for b in in_order
+                    if b.series_position
+                ]
+            )
+        )
         with st.expander(t("series.books", lang)):
-            for book in series_books(books, series.name):
+            for book in in_order:
                 # "1\." not "1.": a plain line, not a numbered list, which in
                 # Hebrew puts the number far from the title
                 number = f"{book.series_position}\\. " if book.series_position else ""
