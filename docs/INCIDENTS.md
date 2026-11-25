@@ -125,8 +125,8 @@ request straight from the browser to the API, so step 2 is no longer the only on
 - One visit to the live site, 8 minutes after the PR #20 deploy started. Nothing had
   woken the API since the 13:08 probe, so it was asleep.
 - Measured in the browser: the wake request to `/health` started 3 s after the page
-  opened and took **22 s** to answer, which is the API waking up. Without a spinner
-  error, the library showed "Showing 6 of 6 books" about 25 s after opening.
+  opened and took **22 s** to answer, which is the API waking up. With no error
+  message, the library showed "Showing 6 of 6 books" about 25 s after opening.
 - So a request from the visitor's browser wakes the API, and the site's retries then
   get the books. The fix works.
 - Not checked this time: the Render logs (I didn't open the Render dashboard). They
