@@ -176,6 +176,75 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "he": "כשתוסיפו ספר עם הסטטוס הזה, הוא יופיע במדף.",
         "en": "Add a book with this status and it appears on this shelf.",
     },
+    # --- the book card ---
+    "shelf.open": {"he": "לכרטיס הספר", "en": "Open the book card"},
+    "book.kicker": {"he": "כרטיס ספר", "en": "Book card"},
+    "book.back": {"he": "חזרה למדף", "en": "Back to the shelf"},
+    "book.about": {"he": "על הספר", "en": "About the book"},
+    "book.time": {"he": "כמה זמן לקח לי", "en": "How long it took me"},
+    "book.days": {"he": "ימים", "en": "days"},
+    "book.weeks": {"he": "בערך {weeks} שבועות", "en": "about {weeks} weeks"},
+    "book.so_far": {
+        "he": "עדיין בקריאה: היום פחות יום ההתחלה",
+        "en": "Still reading: today minus the start day",
+    },
+    "book.no_start": {
+        "he": "חסר תאריך התחלה או סיום, אז אין מה לחשב.",
+        "en": "A start or finish date is missing, so there is nothing to work out.",
+    },
+    "book.not_yet": {
+        "he": "החישוב יופיע כשהספר יתחיל וייגמר.",
+        "en": "This appears once the book is started and finished.",
+    },
+    "book.rated": {"he": "{n} מתוך 5", "en": "{n} of 5"},
+    "book.no_rating": {"he": "עוד לא דורג", "en": "Not rated yet"},
+    "book.no_review": {
+        "he": "עוד אין ביקורת. אחרי הסיום אפשר לכתוב כאן מה חשבתם.",
+        "en": "No review yet. When you finish, write what you thought here.",
+    },
+    "book.start": {"he": "התחלתי לקרוא", "en": "Start reading"},
+    "book.finish": {"he": "סיימתי את הספר!", "en": "I finished it!"},
+    "book.edit": {"he": "עריכת דירוג וביקורת", "en": "Edit rating and review"},
+    "book.missing.title": {"he": "הספר לא נמצא", "en": "Book not found"},
+    "book.missing.body": {
+        "he": "אולי הוא נמחק, או שהוא בספרייה בשפה האחרת.",
+        "en": "It may have been deleted, or it is in the other language's library.",
+    },
+    # --- the quick windows ---
+    "quick.start.button": {"he": "התחלתי ספר חדש", "en": "I started a new book"},
+    "quick.start.title": {"he": "התחלתי ספר חדש", "en": "I started a new book"},
+    "quick.start.sub": {
+        "he": "הספר יעלה למדף 'בקריאה עכשיו', עם תאריך ההתחלה של היום.",
+        "en": "It goes on the 'Reading now' shelf, started today.",
+    },
+    "quick.need": {
+        "he": "צריך למלא שם ספר וסופר.",
+        "en": "Fill in the title and the author.",
+    },
+    "quick.finish.title": {"he": "איך היה '{title}'?", "en": "How was '{title}'?"},
+    "quick.finish.sub": {
+        "he": "דרגו את הספר וכתבו כמה מילים. הביקורת לא חובה.",
+        "en": "Rate it and write a few words. The review is optional.",
+    },
+    "quick.review.placeholder": {
+        "he": "מה אהבתם? מה פחות?",
+        "en": "What did you like? What less?",
+    },
+    "quick.need_stars": {
+        "he": "בחרו כמה כוכבים לפני השמירה.",
+        "en": "Pick some stars before saving.",
+    },
+    "quick.save": {"he": "שמירה", "en": "Save"},
+    "quick.save_finish": {"he": "שמירה וחגיגה", "en": "Save and celebrate"},
+    "quick.cancel": {"he": "ביטול", "en": "Cancel"},
+    "quick.started": {
+        "he": "'{title}' עלה למדף 'בקריאה עכשיו'",
+        "en": "'{title}' is on the 'Reading now' shelf",
+    },
+    "quick.finished": {
+        "he": "כל הכבוד! '{title}' עבר למדף 'ספרים שקראתי' 🎉",
+        "en": "Well done! '{title}' moved to 'Books I read' 🎉",
+    },
     "stats.title": {"he": "סטטיסטיקה", "en": "Statistics"},
     "stats.this_year": {"he": "נקראו השנה", "en": "Read this year"},
     "stats.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},

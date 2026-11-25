@@ -3,10 +3,13 @@
 #   series:  name and position | name only | no series
 #   filter:  no filter keeps all | by status | several statuses | text in title,
 #            author or series | any letter case | spaces around the text | no match
+#   dates:   Hebrew 17.01.2026 | English 17 Jan 2026 | no date -> —
+from datetime import date
+
 import pytest
 
 from api import Book, Status
-from filters import filter_books, series_label, stars
+from filters import filter_books, nice_date, series_label, stars
 from tests.conftest import book_json
 
 
@@ -69,3 +72,11 @@ def test_filter_by_text(text, expected):
 
 def test_status_and_text_together():
     assert ids(filter_books(LIBRARY, [Status.FINISHED], "mistborn")) == [1]
+
+
+def test_nice_date_in_each_language():
+    day = date(2026, 1, 7)
+
+    assert nice_date(day, "he") == "07.01.2026"
+    assert nice_date(day, "en") == "7 Jan 2026"
+    assert nice_date(None, "en") == "—"

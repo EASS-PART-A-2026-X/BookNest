@@ -7,12 +7,25 @@
 #   422:     field named in both languages | a rule with no field | a rule that
 #            names its field | numbers from ctx | unknown type keeps the server words
 #            | unknown field keeps its API name
+#   quick:   a new book is reading since today, empty text dropped, a position
+#            without a series dropped | "start reading" sets status and date
+#            | "finished": status, rating, review, today's date, but an existing
+#            finish date is kept; an empty review is sent as None; a finished
+#            book keeps its status out of the PATCH
 from datetime import date
 
 import pytest
 
 from api import Book, FieldError, Status
-from forms import allowed_fields, book_payload, changed_fields, error_lines
+from forms import (
+    allowed_fields,
+    book_payload,
+    changed_fields,
+    error_lines,
+    finish_changes,
+    start_changes,
+    start_payload,
+)
 from tests.conftest import book_json
 
 
@@ -165,3 +178,58 @@ def test_unknown_field_keeps_its_api_name():
     errors = [FieldError("cover_url", "url_parsing", "Input should be a valid URL")]
 
     assert error_lines(errors, "he") == ["**cover_url:** Input should be a valid URL"]
+
+
+# --- the quick buttons ---
+
+TODAY = date(2026, 11, 25)
+
+
+def test_new_book_is_reading_since_today():
+    values = {
+        "title": " Piranesi ",
+        "author": "Susanna Clarke",
+        "genre": "",
+        "series_name": "",
+        "series_position": 2,  # no series: dropped
+    }
+
+    assert start_payload(values, "en", TODAY) == {
+        "title": "Piranesi",
+        "author": "Susanna Clarke",
+        "status": Status.READING,
+        "started_at": TODAY,
+        "language": "en",
+    }
+
+
+def test_new_book_keeps_its_series_and_position():
+    values = {"title": "T", "author": "A", "series_name": "S", "series_position": 2}
+
+    payload = start_payload(values, "he", TODAY)
+
+    assert payload["series_name"] == "S" and payload["series_position"] == 2
+    assert payload["language"] == "he"
+
+
+def test_start_reading_sets_status_and_date():
+    assert start_changes(TODAY) == {"status": Status.READING, "started_at": TODAY}
+
+
+def test_finishing_a_book_sets_everything():
+    reading = Book.model_validate(book_json(1, status="reading"))
+
+    assert finish_changes(reading, 4, " Lovely ", TODAY) == {
+        "status": Status.FINISHED,
+        "rating": 4,
+        "review": "Lovely",
+        "finished_at": TODAY,
+    }
+
+
+def test_finishing_keeps_an_existing_finish_date():
+    done = Book.model_validate(book_json(1, finished_at="2026-01-17", rating=3))
+
+    changes = finish_changes(done, 5, "", TODAY)
+
+    assert changes == {"rating": 5, "review": None}  # no status, no new date

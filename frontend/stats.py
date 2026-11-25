@@ -1,6 +1,7 @@
 """The numbers on the home, Statistics and Series pages. No Streamlit, no HTTP."""
 
 from collections import Counter
+from dataclasses import dataclass
 from datetime import date
 
 from api import Book, SeriesSummary, Status
@@ -120,3 +121,37 @@ def status_counts(books: list[Book]) -> list[tuple[Status, int]]:
     """How many books have each status, in the order of the status buttons."""
     counts = Counter(book.status for book in books)
     return [(status, counts[status]) for status in Status]
+
+
+def shelf_of(status: Status) -> str:
+    """The shelf (a key of SHELVES) a book with this status stands on."""
+    return next(shelf for shelf, statuses in SHELVES.items() if status in statuses)
+
+
+# --- the book card ---
+
+
+@dataclass(frozen=True)
+class ReadingTime:
+    """How long a book took, for the "How long it took me" box.
+
+    kind: "done" (finished, both dates) | "so_far" (reading: today minus the
+    start) | "no_start" (finished, a date missing) | "not_yet" (not started)."""
+
+    kind: str
+    start: date | None = None
+    end: date | None = None
+    days: int | None = None
+
+
+def reading_time(book: Book, today: date) -> ReadingTime:
+    if book.status == Status.FINISHED:
+        if book.started_at is None or book.finished_at is None:
+            return ReadingTime("no_start")
+        days = (book.finished_at - book.started_at).days
+        return ReadingTime("done", book.started_at, book.finished_at, days)
+    if book.status == Status.READING and book.started_at is not None:
+        return ReadingTime(
+            "so_far", book.started_at, today, (today - book.started_at).days
+        )
+    return ReadingTime("not_yet")

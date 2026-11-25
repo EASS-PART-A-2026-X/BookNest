@@ -49,5 +49,6 @@ pages = [
 ]
 # Reached from the gold books on the home page, not from the menu
 pages.append(st.Page("views/shelf.py", url_path="shelf", visibility="hidden"))
+pages.append(st.Page("views/book.py", url_path="book", visibility="hidden"))
 page = st.navigation(pages)
 page.run()
