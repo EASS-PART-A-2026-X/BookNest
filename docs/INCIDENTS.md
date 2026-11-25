@@ -8,7 +8,7 @@ a short section below it. Times are Israel time.
 | Date | What users saw | How long | Cause | Fixed by |
 |---|---|---|---|---|
 | 2026-11-25 12:25 | Library and Add page: "Something went wrong on the server" | 10+ min, until the API was woken from outside | The site can't wake a sleeping API (see below) | API woke after a direct request; PR #19 added retries and logging |
-| 2026-11-25 13:44 | Planned re-check: spinner, then "The server is still waking up" | 75 s, then the message stays | Same: Render answers the site `502`, `x-render-routing: no-deploy` | The visitor's browser now wakes the API (branch `ex2/wake-from-browser`); check live after the merge |
+| 2026-11-25 13:44 | Planned re-check: spinner, then "The server is still waking up" | 75 s, then the message stays | Same: Render answers the site `502`, `x-render-routing: no-deploy` | PR #20 (merged 25 Nov): the visitor's browser wakes the API. Live check still to do |
 
 ## 2026-11-25: the site could not wake the sleeping API
 
@@ -56,7 +56,7 @@ a short section below it. Times are Israel time.
 - **What it means for users:** after 15 quiet minutes the live site can't load books
   until something from outside wakes the API.
 
-**The fix (branch `ex2/wake-from-browser`)**
+**The fix (PR #20, merged 25 Nov)**
 - Every page now has a hidden `<img>` that makes the **visitor's browser** load
   `BACKEND_URL/health`. The browser is outside Render, so this request wakes the API.
   The answer is ignored; the API address was public already.
@@ -72,6 +72,71 @@ a short section below it. Times are Israel time.
 4. In Render, **booknest-api → Logs** should show `GET /health` from the browser first,
    then `GET /books`. **booknest-web → Logs** may show a few `502` tries before that.
 5. Add a row to the log above with the result.
+
+**Why a click on the site doesn't wake the API**
+
+This was the confusing part, so here it is step by step. The visitor never talks to
+the API. In Streamlit all the code runs on the web server; the browser only shows
+what that server sends and passes on the clicks.
+
+```
+visitor's browser ──(1)──> booknest-web ──(2)──> booknest-api
+  outside Render            inside Render          inside Render
+```
+
+1. Opening the site or clicking a button sends a message from the browser to
+   **booknest-web**. This comes from outside, so if booknest-web is asleep, it wakes.
+   That is why the page itself always opened.
+2. To load or save books, booknest-web's Python code (`frontend/api.py`) sends its own
+   request to **booknest-api**. This request comes from inside Render. While the API
+   sleeps, Render answered it with its own `502` page (`no-deploy`), and the API stayed
+   asleep.
+
+So the visitor's click wakes the first server only. The API saw no request from the
+visitor at all, only from booknest-web, and those didn't wake it. PR #20 adds a
+request straight from the browser to the API, so step 2 is no longer the only one.
+
+**What we know and what we don't**
+- **Known, seen twice:** a request from outside Render wakes the sleeping API in about
+  22 s (after the 12:25 incident, and the 13:08 probe).
+- **Known, seen in the logs at 13:44:** a request from booknest-web to the sleeping
+  API gets `502`, `x-render-routing: no-deploy`, and doesn't wake it.
+- **Not known:** *why* Render treats the two differently. Render's docs say a free
+  service wakes on the next request and don't mention this case; we found no
+  forum post or doc about it. Render does answer some requests itself without waking
+  the service (for example `robots.txt`), so our guess is that requests from inside
+  its network are handled the same way. This is a guess, not a fact.
+- **Not usual:** on most hosts, and on paid Render plans, the servers never sleep, so
+  this can't happen there. Platforms such as Google Cloud Run wake on any request.
+
+**Timeline of what we did (25 Nov)**
+| Time | What | Result |
+|---|---|---|
+| 12:25 | Live site after the PR #18 deploy | "Something went wrong on the server"; API logs empty |
+| after 12:25 | Ron signed in to Render; checked both services and `BACKEND_URL` | Both "Deployed", the address right; a request from a laptop woke the API |
+| 13:08 | One read-only probe from a laptop to the sleeping API | 200 in 22.5 s: from outside it wakes |
+| 13:19 | PR #19 live: retries for 75 s, a message per failure, logging of odd replies | |
+| 13:44 | One visit after 20 quiet minutes | 7 tries, all `502 no-deploy`; API never woke. Cause found |
+| afternoon | PR #20 merged: every page has the browser load `BACKEND_URL/health` | Tests pass; works locally. Not yet checked live |
+
+**Open: Ron isn't sure she likes the PR #20 fix**
+It works around something we can't explain. The options, to decide on:
+- **Keep PR #20** and check it live. Small, free, within Render's rules.
+- **Ask Render** (community forum or support) why requests from another service don't
+  wake a free service, and whether there is a supported way. We would keep PR #20
+  until they answer.
+- **Undo PR #20** and accept that after 15 quiet minutes someone must open the API
+  address from outside before a demo.
+- **Pay for one service** (the API), so it never sleeps.
+- Rejected: a timer that keeps the API awake (Render asks free users not to; not
+  enough free hours for two services), and one combined server (the task asks for a
+  separate API).
+
+**Sources**
+- [Render: Deploy for Free](https://render.com/docs/free)
+- [Render Community: Free app not spinning up automatically](https://community.render.com/t/free-app-not-spinning-up-automatically/15612)
+- [Render Community: Service down throwing 502](https://community.render.com/t/service-down-throwing-502/6442)
+- [How to keep a Render free service from sleeping (the robots.txt case)](https://odown.com/blog/how-to-keep-a-render-free-service-from-sleeping/)
 
 **Old plan for the next check (kept for the record)**
 1. Let the API sleep: no visits for 20 minutes or more.
