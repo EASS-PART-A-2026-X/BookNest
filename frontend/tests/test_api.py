@@ -2,19 +2,23 @@
 #   list:     books parsed into models | empty library | every page, not just the first
 #             | only the chosen language is asked for, on every page
 #   failures: refused / timed out -> BackendUnavailable | not JSON -> BadResponse
-#             | wrong shape -> BadResponse | other status -> ApiError
+#             | wrong shape -> BadResponse | 500 -> ServerError, not retried
+#   waking:   502/503 then 200 -> books, after short pauses | still 503 after the
+#             wake window -> ServerWaking | odd replies are logged with their code
 #   config:   BACKEND_URL from the environment, trailing slash removed
 #   writes:   create, update, delete succeed | dates sent as text | 422 -> InvalidInput
 #             with fields | rule about the whole book has no field | 409 -> Conflict
 #             | 404 -> NotFound | refused -> BackendUnavailable | 422 in an
 #             unexpected shape -> BadResponse | a reply that is not a book
+#             | a write is never sent twice | reply lost after a write (timeout,
+#             502) -> OutcomeUnknown | never connected -> BackendUnavailable
 from datetime import date
 
 import httpx
 import pytest
 
 import api
-from tests.conftest import answer, book_json, refuse
+from tests.conftest import answer, book_json, lose_reply, refuse, replies
 
 # --- list ---
 
@@ -102,15 +106,60 @@ def test_book_missing_a_field_is_bad_response(fake_backend):
         api.list_books("en")
 
 
-def test_server_error_is_api_error(fake_backend):
+def test_500_is_a_server_error_and_not_retried(fake_backend):
     fake_backend.fail = lambda request: httpx.Response(
         500, text="Internal Server Error"
     )
 
-    with pytest.raises(api.ApiError) as caught:
+    with pytest.raises(api.ServerError):
         api.list_books("en")
 
-    assert not isinstance(caught.value, api.BackendUnavailable)
+    assert len(fake_backend.requests) == 1  # a bug does not fix itself by waiting
+
+
+# --- waking ---
+
+
+def test_get_retries_while_the_server_wakes(fake_backend):
+    fake_backend.books = [book_json(1, "Mistborn")]
+    fake_backend.fail = replies(503, 502)
+
+    [book] = api.list_books("en")
+
+    assert book.title == "Mistborn"
+    assert len(fake_backend.requests) == 3
+    assert fake_backend.pauses == [2, 4]
+
+
+def test_get_gives_up_after_the_wake_window(fake_backend):
+    fake_backend.fail = answer(503, {"detail": "waking"})
+
+    with pytest.raises(api.ServerWaking):
+        api.list_books("en")
+
+    assert sum(fake_backend.pauses) <= api.WAKE_WINDOW
+    assert len(fake_backend.requests) == len(api.WAKE_DELAYS) + 1
+
+
+def test_refused_then_up_is_retried(fake_backend):
+    fake_backend.fail = replies(refuse)
+
+    assert api.list_books("en") == []
+    assert len(fake_backend.requests) == 2
+
+
+def test_odd_reply_is_logged_with_its_code(fake_backend, caplog):
+    fake_backend.fail = lambda request: httpx.Response(
+        503, headers={"x-render-routing": "hibernate-wake-error"}, text="asleep"
+    )
+
+    with pytest.raises(api.ServerWaking):
+        api.list_books("en")
+
+    line = caplog.records[0].getMessage()
+    assert "GET /books -> 503" in line
+    assert "hibernate-wake-error" in line
+    assert "asleep" in line
 
 
 # --- config ---
@@ -223,3 +272,30 @@ def test_write_reply_that_is_not_a_book_is_bad_response(fake_backend):
 
     with pytest.raises(api.BadResponse):
         api.create_book({"title": "Dune"})
+
+
+def test_write_is_never_sent_twice(fake_backend):
+    fake_backend.fail = replies(503)
+
+    with pytest.raises(api.ApiError):
+        api.create_book({"title": "Dune", "author": "Frank Herbert"})
+
+    assert len(fake_backend.requests) == 1
+    assert fake_backend.pauses == []
+
+
+@pytest.mark.parametrize("lost", [lose_reply, 502, 504])
+def test_lost_reply_after_a_write_says_outcome_unknown(fake_backend, lost):
+    fake_backend.fail = replies(lost)
+
+    with pytest.raises(api.OutcomeUnknown):
+        api.create_book({"title": "Dune", "author": "Frank Herbert"})
+
+
+def test_write_that_never_connected_saved_nothing(fake_backend):
+    fake_backend.fail = refuse
+
+    with pytest.raises(api.BackendUnavailable) as caught:
+        api.update_book(1, {"rating": 5})
+
+    assert not isinstance(caught.value, api.OutcomeUnknown)

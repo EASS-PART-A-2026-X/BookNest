@@ -5,7 +5,9 @@ instead of a traceback.
 """
 
 import dataclasses
+import logging
 import os
+import time
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
@@ -18,6 +20,15 @@ DEFAULT_BACKEND_URL = "http://localhost:8000"
 # Generous: a sleeping free server (Render) can take up to a minute to wake
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 PAGE_SIZE = 100  # the most books the backend sends in one reply
+# A sleeping Render service answers 502/503/504 itself until our server is up.
+# Reads are tried again after these pauses (74 s in all); writes never are.
+WAKE_DELAYS = (2, 4, 8, 15, 15, 15, 15)
+WAKE_WINDOW = 75.0  # seconds: also the limit when each try itself times out
+GATEWAY_CODES = {502, 503, 504}
+WRITES = {"POST", "PATCH", "PUT", "DELETE"}
+sleep = time.sleep  # tests replace it, so retries take no time
+
+log = logging.getLogger("booknest.api")
 
 
 class ApiError(Exception):
@@ -28,8 +39,21 @@ class BackendUnavailable(ApiError):
     """No reply at all: the server is stopped, asleep or unreachable."""
 
 
+class ServerWaking(BackendUnavailable):
+    """502/503/504 from Render's proxy: our server is not up yet (asleep or
+    starting). Not a bug; it passes within about a minute."""
+
+
 class BadResponse(ApiError):
     """A reply came, but not in the shape this frontend expects."""
+
+
+class ServerError(ApiError):
+    """500: the backend itself failed, a bug or a broken database."""
+
+
+class OutcomeUnknown(ApiError):
+    """A write was sent but its reply was lost: it may or may not have been saved."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -107,22 +131,79 @@ def make_client() -> httpx.Client:
 def send(
     method: str, path: str, *, params: dict[str, Any] | None = None, body: Any = None
 ) -> httpx.Response:
-    """One request; every failure that is not a usable reply becomes an ApiError."""
+    """One request; every failure that is not a usable reply becomes an ApiError.
+
+    A read that finds the server asleep is tried again until it wakes. A write is
+    sent once: sending it again could save the same book twice.
+    """
+    if method in WRITES:
+        return check(method, path, request_once(method, path, params, body))
+    start = time.monotonic()
+    for delay in (*WAKE_DELAYS, None):
+        try:
+            return check(method, path, request_once(method, path, params, body))
+        except BackendUnavailable as exc:
+            if delay is None or time.monotonic() - start + delay > WAKE_WINDOW:
+                raise
+            log.warning("%s %s: %s; trying again in %s s", method, path, exc, delay)
+            sleep(delay)
+    raise AssertionError("unreachable")  # the loop always returns or raises
+
+
+def request_once(
+    method: str, path: str, params: dict[str, Any] | None, body: Any
+) -> httpx.Response:
     json = None if body is None else to_jsonable_python(body)  # dates -> "2026-01-17"
     try:
         with make_client() as client:
-            response = client.request(method, path, params=params, json=json)
-    except httpx.TransportError as exc:  # refused, timed out, DNS, dropped
-        raise BackendUnavailable(str(exc)) from exc
+            return client.request(method, path, params=params, json=json)
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+        # never reached the server: nothing was saved
+        raise BackendUnavailable(f"no connection: {exc}") from exc
+    except httpx.TransportError as exc:  # sent, but the reply was lost
+        if method in WRITES:
+            raise OutcomeUnknown(f"{method} {path}: reply lost: {exc!r}") from exc
+        raise BackendUnavailable(f"no reply: {exc!r}") from exc
+
+
+def check(method: str, path: str, response: httpx.Response) -> httpx.Response:
+    """The response if it is a success; otherwise the matching ApiError."""
     if response.is_success:
         return response
-    if response.status_code == httpx.codes.UNPROCESSABLE_ENTITY:
+    code = response.status_code
+    if code in GATEWAY_CODES or code >= 500:
+        log_reply(method, path, response)
+    if code in GATEWAY_CODES:
+        if method in WRITES:  # the proxy may have passed it on before failing
+            raise OutcomeUnknown(f"{method} {path} returned {code}")
+        raise ServerWaking(f"{method} {path} returned {code}")
+    if code == httpx.codes.UNPROCESSABLE_ENTITY:
         raise InvalidInput(field_errors(response))
-    if response.status_code == httpx.codes.CONFLICT:
+    if code == httpx.codes.CONFLICT:
         raise Conflict(detail(response))
-    if response.status_code == httpx.codes.NOT_FOUND:
+    if code == httpx.codes.NOT_FOUND:
         raise NotFound(detail(response))
-    raise ApiError(f"{method} {path} returned {response.status_code}")
+    if code >= 500:
+        raise ServerError(f"{method} {path} returned {code}")
+    log_reply(method, path, response)
+    raise ApiError(f"{method} {path} returned {code}")
+
+
+def log_reply(method: str, path: str, response: httpx.Response) -> None:
+    """What came back, for the Render log. No query, no request body."""
+    headers = {
+        name: value
+        for name, value in response.headers.items()
+        if name.startswith("x-render") or name in {"content-type", "retry-after"}
+    }
+    log.warning(
+        "%s %s -> %s %s %r",
+        method,
+        path,
+        response.status_code,
+        headers,
+        response.text[:200],
+    )
 
 
 def detail(response: httpx.Response) -> str:
@@ -153,6 +234,7 @@ def json_of(response: httpx.Response) -> Any:
     try:
         return response.json()
     except ValueError as exc:
+        log_reply(response.request.method, response.request.url.path, response)
         raise BadResponse(f"{response.request.url.path} did not return JSON") from exc
 
 

@@ -28,19 +28,26 @@ def load_or_stop(lang: Lang) -> list[api.Book]:
     try:
         with st.spinner(t("library.loading", lang)):
             return load_books(lang)
-    except api.BackendUnavailable:
-        st.error(
-            t("error.unavailable.body", lang, url=api.backend_url()),
-            title=t("error.unavailable.title", lang),
-            icon=":material/cloud_off:",
-        )
-    except api.ApiError:
-        st.error(
-            t("error.server.body", lang),
-            title=t("error.server.title", lang),
-            icon=":material/error:",
-        )
+    except api.ApiError as exc:
+        show_load_error(exc, lang)
     st.stop()
+
+
+def show_load_error(exc: api.ApiError, lang: Lang) -> None:
+    """The right words for each way a read can fail."""
+    if isinstance(exc, api.ServerWaking):  # before BackendUnavailable: a subclass
+        key, icon = "error.waking", ":material/bedtime:"
+    elif isinstance(exc, api.BackendUnavailable):
+        key, icon = "error.unavailable", ":material/cloud_off:"
+    elif isinstance(exc, api.ServerError):
+        key, icon = "error.bug", ":material/bug_report:"
+    else:  # a reply in a shape we can't use
+        key, icon = "error.server", ":material/error:"
+    st.error(
+        t(f"{key}.body", lang, url=api.backend_url()),
+        title=t(f"{key}.title", lang),
+        icon=icon,
+    )
 
 
 def flash(message: str, *, celebrate: bool = False) -> None:

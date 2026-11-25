@@ -3,6 +3,8 @@
 #            library shows it at once
 #            | 422 in words with the field name, the form keeps what was typed
 #            | 409 is friendly | server down: nothing saved, the form is kept
+#            | reply lost after sending: "may have been saved", the form is
+#            kept and the library reads the list again
 #            | fields follow the status
 #   edit:    only the changed field is sent | no change sends nothing
 #            | finishing a book celebrates | the book is gone (404) -> friendly
@@ -13,6 +15,7 @@
 # Most tests run in English (?lang=English); the last ones in Hebrew.
 from pathlib import Path
 
+import httpx
 from streamlit.testing.v1 import AppTest
 
 from api import Status
@@ -133,6 +136,27 @@ def test_add_book_server_down_keeps_the_form(fake_backend):
     assert title == "Can't reach the BookNest server"
     assert "nothing was saved" in body
     assert at.text_input(key=add("title")).value == "Dune"
+
+
+def test_lost_reply_says_may_have_been_saved_and_keeps_the_form(fake_backend):
+    def save_then_lose_the_reply(request):
+        fake_backend.fail = None  # the server does save it...
+        fake_backend.handle(request)
+        raise httpx.ReadTimeout("reply lost", request=request)  # ...the reply is lost
+
+    at = fill_add_form(open_page("views/add_book.py"))
+    fake_backend.fail = save_then_lose_the_reply
+
+    click(at, "Add to library")
+
+    [(title, body)] = callouts(at.warning)
+    assert title == "This may have been saved"
+    assert "check" in body
+    assert not at.error
+    assert at.text_input(key=add("title")).value == "Dune"
+    # the library reads the list again, so it shows the book if it was saved
+    at.switch_page("views/library.py").run()
+    assert list(at.dataframe[0].value["Title"]) == ["Dune"]
 
 
 def test_fields_follow_the_status(fake_backend):

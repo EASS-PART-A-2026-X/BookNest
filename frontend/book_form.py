@@ -10,7 +10,7 @@ import streamlit as st
 
 import api
 from api import Book, Status
-from books_data import books_changed
+from books_data import books_changed, show_load_error
 from forms import allowed_fields, error_lines
 from i18n import STATUS_LABELS, Lang, t
 
@@ -126,6 +126,13 @@ def show_save_error(exc: api.ApiError, lang: Lang, values: dict[str, Any]) -> No
             title=t("save.gone.title", lang),
             icon=":material/search_off:",
         )
+    elif isinstance(exc, api.OutcomeUnknown):
+        books_changed()  # if it was saved, the list must show it
+        st.warning(
+            t("save.unknown.body", lang),
+            title=t("save.unknown.title", lang),
+            icon=":material/help:",
+        )
     elif isinstance(exc, api.BackendUnavailable):
         st.error(
             t("save.unavailable.body", lang, url=api.backend_url()),
@@ -133,8 +140,4 @@ def show_save_error(exc: api.ApiError, lang: Lang, values: dict[str, Any]) -> No
             icon=":material/cloud_off:",
         )
     else:
-        st.error(
-            t("error.server.body", lang),
-            title=t("error.server.title", lang),
-            icon=":material/error:",
-        )
+        show_load_error(exc, lang)
