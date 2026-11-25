@@ -123,6 +123,11 @@ def backend_url() -> str:
     return os.getenv("BACKEND_URL", DEFAULT_BACKEND_URL).rstrip("/")
 
 
+def wake_url() -> str:
+    """Where the visitor's browser knocks to wake a sleeping API (streamlit_app.py)."""
+    return f"{backend_url()}/health"
+
+
 def make_client() -> httpx.Client:
     # One place to build the client, so tests can swap in a fake transport
     return httpx.Client(base_url=backend_url(), timeout=TIMEOUT)
