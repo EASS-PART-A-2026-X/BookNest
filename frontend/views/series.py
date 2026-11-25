@@ -54,6 +54,8 @@ for series in all_series:
             st.caption(" · ".join(notes))
         with st.expander(t("series.books", lang)):
             for book in series_books(books, series.name):
-                number = f"{book.series_position}. " if book.series_position else ""
+                # "1\." not "1.": a plain line, not a numbered list, which in
+                # Hebrew puts the number far from the title
+                number = f"{book.series_position}\\. " if book.series_position else ""
                 rating = f" {stars(book.rating)}" if book.rating else ""
                 st.markdown(f"{number}{book.title} · {labels[book.status]}{rating}")

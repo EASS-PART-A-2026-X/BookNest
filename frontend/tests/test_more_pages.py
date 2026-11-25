@@ -97,10 +97,12 @@ def test_series_books_are_in_order(fake_backend):
     at = open_page("views/series.py")
 
     lines = [e.value for e in at.expander[0].markdown]
+    # "1\." keeps it a plain line: a Markdown numbered list puts the number far
+    # from the title in Hebrew
     assert lines == [
-        "1. The Final Empire · Finished ★★★★★",
-        "2. The Well of Ascension · Want to read",
-        "4. Hero of Ages · Unreleased",
+        "1\\. The Final Empire · Finished ★★★★★",
+        "2\\. The Well of Ascension · Want to read",
+        "4\\. Hero of Ages · Unreleased",
     ]
 
 

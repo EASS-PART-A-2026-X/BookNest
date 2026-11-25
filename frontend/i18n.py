@@ -18,6 +18,9 @@ LANGUAGE_NAMES: dict[Lang, str] = {"he": "עברית", "en": "English"}
 RTL_STYLE = """<style>
 .stMain, .stSidebar { direction: rtl; }
 .stMain [data-testid="stDataFrame"] { direction: ltr; }
+.stMain [data-testid="stMarkdownContainer"],
+.stMain [data-testid="stCaptionContainer"] { text-align: start; }
+.stMain [data-testid="stProgressBarTrack"] { transform: scaleX(-1); }
 </style>"""
 
 TEXTS: dict[str, dict[Lang, str]] = {
