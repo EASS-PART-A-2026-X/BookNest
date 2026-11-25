@@ -43,14 +43,17 @@ def book_json(book_id: int, title: str = "A book", **fields: Any) -> dict[str, A
 @dataclass
 class FakeBackend:
     books: list[dict[str, Any]] = field(default_factory=list)
-    # When set, called instead of the normal answer: raise or return a response
-    fail: Callable[[httpx.Request], httpx.Response] | None = None
+    # When set, called first: raise, return a response, or None for the normal answer
+    fail: Callable[[httpx.Request], httpx.Response | None] | None = None
     requests: list[httpx.Request] = field(default_factory=list)
+    pauses: list[float] = field(default_factory=list)  # retry waits, in seconds
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if self.fail is not None:
-            return self.fail(request)
+            reply = self.fail(request)
+            if reply is not None:  # None: answer normally this time
+                return reply
         path = request.url.path
         if path == "/books" and request.method == "GET":
             # like the real backend: ?language= keeps one language
@@ -95,6 +98,9 @@ def fake_backend(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeBackend]:
         "make_client",
         lambda: httpx.Client(base_url="http://backend", transport=transport),
     )
+    # Retries while the server "wakes" would wait for real: record the pauses instead
+    backend.pauses = []
+    monkeypatch.setattr(api, "sleep", backend.pauses.append)
     st.cache_data.clear()  # a cached list from another test must not leak in
     yield backend
     st.cache_data.clear()
@@ -108,3 +114,26 @@ def answer(status: int, body: Any) -> Callable[[httpx.Request], httpx.Response]:
 def refuse(request: httpx.Request) -> httpx.Response:
     """The server is down: the connection is refused."""
     raise httpx.ConnectError("Connection refused", request=request)
+
+
+def replies(
+    *steps: int | Callable[[httpx.Request], httpx.Response],
+) -> Callable[[httpx.Request], httpx.Response | None]:
+    """A backend that fails with these status codes (or raisers) in turn, then
+    answers normally. E.g. replies(503, 503) is a server that wakes on try 3."""
+    queue = list(steps)
+
+    def fail(request: httpx.Request) -> httpx.Response | None:
+        if not queue:
+            return None
+        step = queue.pop(0)
+        if callable(step):
+            return step(request)
+        return httpx.Response(step, text="<html>Service Unavailable</html>")
+
+    return fail
+
+
+def lose_reply(request: httpx.Request) -> httpx.Response:
+    """The request reached the server, but the reply never came back."""
+    raise httpx.ReadTimeout("timed out waiting for the reply", request=request)

@@ -98,7 +98,8 @@ uv run streamlit run streamlit_app.py
 Open <http://localhost:8501>. The **Library** page lists every book, with a search box
 (title, author or series) and status buttons. To point the frontend at another backend, set
 `BACKEND_URL` (for example `BACKEND_URL=http://localhost:9000 uv run streamlit run streamlit_app.py`).
-If the backend is stopped, the page says so and offers **Refresh**; nothing crashes.
+If the backend is stopped or asleep, the page first waits for it (up to about 75 s, trying
+again after short pauses), then says what happened and offers **Refresh**; nothing crashes.
 
 **Add, edit, delete.** **Add a book** shows only the fields that fit the chosen status
 (a rating only for a finished book, for example) and saves the book in the chosen language.
@@ -111,7 +112,23 @@ When a save fails, the form keeps what was typed and says why, in words:
 | 422 | every problem with its field name, e.g. "**Rating:** must be at most 5" |
 | 409 | "Number 1 in 'Mistborn' already belongs to another book. Choose another number…" |
 | 404 | "This book is gone. It may have been deleted in another window…" |
-| no reply | "No reply from …, so nothing was saved. What you typed is still here…" |
+| no connection | "No reply from …, so nothing was saved. What you typed is still here…" |
+| sent, but the reply was lost (timeout, 502/503/504) | "**This may have been saved.** … Before trying again, open the Library and check, so you don't save it twice." |
+| 500 | "The server hit an error … if it keeps happening, it is a bug" |
+
+A save is sent **once**, never retried by the page, so a lost reply can't create the same
+book twice. Reading the list is retried while the server wakes:
+
+| While loading the list | What the page shows |
+|---|---|
+| 502/503/504 (Render's proxy while our server is not up) | a spinner, then the books; after ~75 s: "The server is still waking up… press Refresh" |
+| no connection at all | "Can't reach the BookNest server…" |
+| 500 | "The server hit an error…" |
+| a reply in a shape the page can't use | "Something went wrong on the server…" |
+
+Every odd reply is written to the frontend log (method, path, status, Render's
+`x-render-*` headers and the first 200 characters of the body; never the request body),
+so on Render you can see in **booknest-web → Logs** what the backend's address answered.
 
 **Hebrew and English.** The site opens in Hebrew, right to left. The **עברית | English**
 button at the top switches the words on the screen *and* the books: each book has a
@@ -190,8 +207,14 @@ quiet spell takes up to a minute).
   Secrets live only in the Render dashboard.
 - **How a new version goes live:** merge a pull request to `main`. Render rebuilds a
   service when its folder changed, and only after CI passes (`autoDeployTrigger: checksPass`).
-- **Asleep:** the first visit after a quiet spell takes up to a minute. If the frontend
-  wakes first, the Library page says the server may be waking up and offers **Refresh**.
+- **Asleep:** after 15 minutes without visits each service sleeps, and the first visit
+  wakes it (up to a minute). While the API wakes, Render answers for it with 502/503, so
+  the frontend keeps asking for about 75 s before it shows "still waking up". Before a
+  demo, open the site a minute early. We don't keep the services awake with a timer:
+  Render asks free users not to, and two services awake all month would need about
+  1,488 hours, more than the 750 free ones.
+- **Incidents:** every problem on the live site is recorded in
+  [docs/INCIDENTS.md](docs/INCIDENTS.md), with what was seen, the cause and the fix.
 - **Why Neon:** a free Render service has no lasting disk, so SQLite would lose every
   book on each restart. With Neon the data outlives every deploy and every sleep.
   Each language's demo books are added only while that language has no books, and

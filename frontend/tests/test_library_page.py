@@ -4,6 +4,7 @@
 #   empty:    empty library -> what to do first | no match -> how to clear the filter
 #   filter:   search box | status buttons
 #   failures: server down -> next step, no traceback | bad reply -> clear message
+#             | asleep (503 the whole wake window) -> "waking up" | 500 -> a bug
 #             | Refresh after the server is back shows the books
 #   language: Hebrew by default, right to left, Hebrew books only | the button
 #             switches texts and books | English has no RTL style | the URL
@@ -16,7 +17,7 @@ from streamlit.testing.v1 import AppTest
 
 from api import Status
 from i18n import RTL_STYLE
-from tests.conftest import book_json, refuse
+from tests.conftest import book_json, refuse, replies
 
 APP = str(Path(__file__).parent.parent / "streamlit_app.py")
 
@@ -136,6 +137,37 @@ def test_bad_reply_shows_a_clear_message(fake_backend):
 
     [(title, _)] = callouts(at.error)
     assert title == "Something went wrong on the server"
+
+
+def test_sleeping_server_says_it_is_waking_up(fake_backend):
+    fake_backend.fail = lambda request: httpx.Response(503, text="<html>…</html>")
+
+    at = run_app()
+
+    [(title, body)] = callouts(at.error)
+    assert title == "The server is still waking up"
+    assert "Refresh" in body
+    assert fake_backend.pauses  # it waited for the server before giving up
+
+
+def test_server_that_wakes_shows_the_books_without_an_error(fake_backend):
+    demo(fake_backend)
+    fake_backend.fail = replies(503, 503)
+
+    at = run_app()
+
+    assert not at.error
+    assert shown_titles(at) == ["The Final Empire", "The Name of the Wind"]
+
+
+def test_server_bug_500_has_its_own_message(fake_backend):
+    fake_backend.fail = lambda request: httpx.Response(500, text="Internal Error")
+
+    at = run_app()
+
+    [(title, body)] = callouts(at.error)
+    assert title == "The server hit an error"
+    assert "bug" in body
 
 
 def test_refresh_after_the_server_is_back_shows_the_books(fake_backend):

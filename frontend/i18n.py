@@ -24,7 +24,10 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "language.label": {"he": "שפה", "en": "Language"},
     "nav.library": {"he": "הספרייה", "en": "Library"},
     "library.title": {"he": "הספרייה שלי", "en": "My library"},
-    "library.loading": {"he": "טוען את הספרים שלך…", "en": "Loading your books…"},
+    "library.loading": {
+        "he": "טוען את הספרים שלך… (אם השרת ישן, זה יכול לקחת עד דקה)",
+        "en": "Loading your books… (if the server is asleep, this can take a minute)",
+    },
     "library.refresh": {"he": "רענון", "en": "Refresh"},
     "error.unavailable.title": {
         "he": "אין חיבור לשרת של BookNest",
@@ -37,6 +40,24 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "No reply from {url}. After a quiet spell the server sleeps and needs "
         "up to a minute to wake up: wait a moment, then press **Refresh**. "
         "Running it yourself? Check that the backend is running.",
+    },
+    "error.waking.title": {
+        "he": "השרת עוד מתעורר",
+        "en": "The server is still waking up",
+    },
+    "error.waking.body": {
+        "he": "אחרי זמן בלי ביקורים השרת נרדם, וחיכינו לו יותר מדקה. בדרך כלל "
+        "הוא כבר כמעט מוכן: לחצו **רענון**.",
+        "en": "After a quiet spell the server sleeps, and we waited for it over a "
+        "minute. It is usually almost ready by now: press **Refresh**.",
+    },
+    "error.bug.title": {"he": "תקלה בשרת", "en": "The server hit an error"},
+    "error.bug.body": {
+        "he": "השרת נתקל בשגיאה ולא השלים את הבקשה. נסו שוב בעוד רגע; אם זה "
+        "חוזר, זה באג, והפרטים בלוג של השרת.",
+        "en": "The server ran into an error and did not finish the request. Try "
+        "again in a moment; if it keeps happening, it is a bug, and the details "
+        "are in the backend log.",
     },
     "error.server.title": {
         "he": "משהו השתבש בשרת",
@@ -144,6 +165,16 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "he": "אולי הוא נמחק בחלון אחר. הרשימה רועננה, בחרו ספר אחר.",
         "en": "It may have been deleted in another window. The list is refreshed: "
         "choose another book.",
+    },
+    "save.unknown.title": {"he": "ייתכן שנשמר", "en": "This may have been saved"},
+    "save.unknown.body": {
+        "he": "הבקשה נשלחה, אבל התשובה מהשרת אבדה בדרך, אז אי אפשר לדעת אם "
+        "השינוי נשמר. לפני שמנסים שוב, פתחו את **הספרייה** ובדקו, כדי לא ליצור "
+        "כפילות. מה שהקלדתם נשאר בטופס.",
+        "en": "The request was sent, but the server's reply was lost, so we can't "
+        "tell whether the change was saved. Before trying again, open the "
+        "**Library** and check, so you don't save it twice. What you typed is "
+        "still here.",
     },
     "save.unavailable.body": {
         "he": "אין תשובה מ-{url}, אז שום דבר לא נשמר. מה שהקלדתם נשאר בטופס: חכו "
