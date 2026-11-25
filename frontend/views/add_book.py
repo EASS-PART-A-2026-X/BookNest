@@ -1,0 +1,35 @@
+"""Add a book: the form, then a short message and an empty form for the next one.
+
+(No jump to the library: st.switch_page cannot keep the ?lang= that the language
+button binds to the address, so the page stays and links to the library instead.)"""
+
+import streamlit as st
+
+import api
+from book_form import book_form, show_save_error
+from books_data import books_changed, flash, show_flash
+from forms import book_payload
+from i18n import Lang, t
+
+lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
+show_flash()  # a message left by the last action, e.g. "'Dune' was added"
+
+ROUND = "add_round"  # session_state: a new number gives a new, empty form
+
+st.title(t("add.title", lang))
+st.caption(t("add.language", lang))
+round_ = st.session_state.setdefault(ROUND, 0)
+values = book_form(lang, None, prefix=f"add-{round_}")
+
+if st.button(t("add.save", lang), type="primary", icon=":material/add:"):
+    try:
+        book = api.create_book(book_payload(values, lang))
+    except api.ApiError as exc:
+        show_save_error(exc, lang, values)
+    else:
+        books_changed()
+        flash(t("add.done", lang, title=book.title))
+        st.session_state[ROUND] = round_ + 1
+        st.rerun()
+
+st.page_link("views/library.py", label=t("add.to_library", lang), icon="📚")

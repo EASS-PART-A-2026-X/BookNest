@@ -39,7 +39,7 @@ jobs:
       # The UI must never touch the database or call HTTP itself: only api.py does
       - name: no database or HTTP code in the pages
         if: matrix.service == 'frontend'
-        run: "! grep -nE 'httpx|sqlmodel|sqlite|st\\.connection' streamlit_app.py pages/*.py"
+        run: "! grep -nE 'httpx|sqlmodel|sqlite|st\\.connection' streamlit_app.py views/*.py"
 
   docker:
     name: docker build (${{ matrix.service }})

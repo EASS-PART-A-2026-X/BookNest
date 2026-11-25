@@ -1,0 +1,84 @@
+"""Edit a book: choose it, change it (only the changes are sent), or delete it
+after a confirmation."""
+
+import streamlit as st
+
+import api
+from api import Status
+from book_form import book_form, show_save_error
+from books_data import books_changed, flash, load_or_stop, show_flash
+from forms import changed_fields
+from i18n import Lang, t
+
+lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
+CONFIRM = "confirm_delete"  # session_state: the id of the book waiting for "Yes"
+show_flash()  # a message left by the last action, e.g. "'Dune' was added"
+
+st.title(t("edit.title", lang))
+books = {book.id: book for book in load_or_stop(lang)}
+
+if not books:
+    st.info(
+        t("empty.body", lang), title=t("empty.title", lang), icon=":material/menu_book:"
+    )
+    st.page_link("views/add_book.py", label=t("empty.add", lang), icon=":material/add:")
+    st.stop()
+
+if st.session_state.get("edit_book") not in books:  # deleted, or other language
+    st.session_state["edit_book"] = None  # also clears the name shown in the box
+book_id = st.selectbox(
+    t("edit.choose", lang),
+    options=list(books),
+    format_func=lambda i: f"{books[i].title} · {books[i].author}",
+    index=None,
+    placeholder=t("edit.choose.placeholder", lang),
+    key="edit_book",
+)
+if book_id is None:
+    st.stop()
+book = books[book_id]
+
+values = book_form(lang, book, prefix=f"edit-{book.id}")
+save, delete = st.columns([3, 1])
+
+if save.button(t("edit.save", lang), type="primary", icon=":material/save:"):
+    changes = changed_fields(book, values)
+    if not changes:
+        st.info(t("edit.nothing", lang), icon=":material/info:")
+    else:
+        try:
+            saved = api.update_book(book.id, changes)
+        except api.ApiError as exc:
+            show_save_error(exc, lang, values)
+        else:
+            books_changed()
+            finished_now = saved.status == Status.FINISHED != book.status
+            key = "edit.finished" if finished_now else "edit.done"
+            flash(t(key, lang, title=saved.title), celebrate=finished_now)
+            st.rerun()
+
+if delete.button(t("delete.button", lang), icon=":material/delete:", width="stretch"):
+    st.session_state[CONFIRM] = book.id
+
+# Deleting takes two clicks: the first only asks
+if st.session_state.get(CONFIRM) == book.id:
+    with st.container(border=True):
+        st.warning(
+            t("delete.confirm", lang, title=book.title), icon=":material/warning:"
+        )
+        yes, no = st.columns(2)
+        if yes.button(t("delete.yes", lang), type="primary", key="delete-yes"):
+            try:
+                api.delete_book(book.id)
+            except api.NotFound:
+                pass  # already gone, which is what was asked for
+            except api.ApiError as exc:
+                show_save_error(exc, lang, values)
+                st.stop()
+            del st.session_state[CONFIRM]
+            books_changed()
+            flash(t("delete.done", lang, title=book.title))
+            st.rerun()  # the book is no longer in the list: "Choose a book" again
+        if no.button(t("delete.cancel", lang), key="delete-no"):
+            del st.session_state[CONFIRM]
+            st.rerun()

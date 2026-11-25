@@ -1,0 +1,273 @@
+# Testing strategy for the Add and Edit pages (AppTest, fake backend).
+#   add:     saved in the chosen language, a message and an empty form; the
+#            library shows it at once
+#            | 422 in words with the field name, the form keeps what was typed
+#            | 409 is friendly | server down: nothing saved, the form is kept
+#            | fields follow the status
+#   edit:    only the changed field is sent | no change sends nothing
+#            | finishing a book celebrates | the book is gone (404) -> friendly
+#   delete:  the first click only asks | Cancel keeps the book | Yes deletes it
+#            and the page asks for a book again
+#   empty:   an empty library links to the Add page
+#   Hebrew:  errors and messages in Hebrew
+# Most tests run in English (?lang=English); the last ones in Hebrew.
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from api import Status
+from tests.conftest import answer, book_json, refuse
+
+APP = str(Path(__file__).parent.parent / "streamlit_app.py")
+
+
+def open_page(page, language="English"):
+    at = AppTest.from_file(APP, default_timeout=30)
+    if language is not None:
+        at.query_params["lang"] = language
+    at.run()
+    at.switch_page(page).run()
+    assert not at.exception, at.exception
+    return at
+
+
+def click(at, label):
+    [button] = [b for b in at.button if b.label == label]
+    button.click().run()
+    assert not at.exception, at.exception
+    return at
+
+
+def callouts(elements):
+    return [(e.title, e.value) for e in elements]
+
+
+def add(name, round_=0):
+    """The key of an Add-page field; each saved book starts a new round."""
+    return f"add-{round_}-{name}"
+
+
+def fill_add_form(at, title="Dune", author="Frank Herbert"):
+    at.text_input(key=add("title")).input(title)
+    at.text_input(key=add("author")).input(author)
+    return at
+
+
+def choose(at, book_id):
+    at.selectbox(key="edit_book").select(book_id).run()
+    assert not at.exception, at.exception
+    return at
+
+
+# --- add ---
+
+
+def test_add_book_saves_it_in_the_chosen_language_and_returns_to_the_library(
+    fake_backend,
+):
+    at = open_page("views/add_book.py")
+    fill_add_form(at)
+    at.feedback(key=add("rating")).set_value(3)  # the 4th star
+
+    click(at, "Add to library")
+
+    [body] = fake_backend.sent("POST")
+    assert body == {
+        "title": "Dune",
+        "author": "Frank Herbert",
+        "status": "finished",
+        "rating": 4,
+        "language": "en",
+    }
+    assert [toast.value for toast in at.toast] == ["'Dune' was added"]
+    assert at.text_input(key=add("title", round_=1)).value == ""  # ready for the next
+
+    at.switch_page("views/library.py").run()
+    assert list(at.dataframe[0].value["Title"]) == ["Dune"]  # fresh, not cached
+
+
+def test_add_book_shows_422_in_words_and_keeps_the_values(fake_backend):
+    fake_backend.fail = answer(
+        422,
+        {
+            "detail": [
+                {
+                    "loc": ["body", "title"],
+                    "msg": "String should have at most 200 characters",
+                    "type": "string_too_long",
+                    "ctx": {"max_length": 200},
+                }
+            ]
+        },
+    )
+    at = fill_add_form(open_page("views/add_book.py"), title="D" * 201)
+
+    click(at, "Add to library")
+
+    [(title, body)] = callouts(at.error)
+    assert title == "A few things need fixing"
+    assert body == "- **Title:** is too long (at most 200 characters)"
+    assert at.text_input(key=add("title")).value == "D" * 201
+
+
+def test_add_book_409_is_friendly(fake_backend):
+    fake_backend.fail = answer(409, {"detail": "Position 1 in series 'Dune' is taken"})
+    at = fill_add_form(open_page("views/add_book.py"))
+    at.text_input(key=add("series_name")).input("Dune")
+    at.number_input(key=add("series_position")).set_value(1)
+
+    click(at, "Add to library")
+
+    [(title, body)] = callouts(at.error)
+    assert title == "That place is taken"
+    assert "Number 1 in 'Dune' already belongs to another book" in body
+
+
+def test_add_book_server_down_keeps_the_form(fake_backend):
+    fake_backend.fail = refuse
+    at = fill_add_form(open_page("views/add_book.py"))
+
+    click(at, "Add to library")
+
+    [(title, body)] = callouts(at.error)
+    assert title == "Can't reach the BookNest server"
+    assert "nothing was saved" in body
+    assert at.text_input(key=add("title")).value == "Dune"
+
+
+def test_fields_follow_the_status(fake_backend):
+    at = open_page("views/add_book.py")
+    assert at.feedback(key=add("rating"))  # finished: rating shown
+
+    at.segmented_control(key=add("status")).set_value(Status.WANT_TO_READ).run()
+
+    assert not at.get("feedback")
+    assert not at.date_input
+    assert not at.text_area
+
+
+# --- edit ---
+
+
+def library_of_one(fake_backend, **fields):
+    fake_backend.books = [book_json(1, "Dune", author="Frank Herbert", **fields)]
+
+
+def test_edit_sends_only_the_changed_field(fake_backend):
+    library_of_one(fake_backend, rating=3, genre="Science fiction")
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    at.feedback(key="edit-1-rating").set_value(4)  # the 5th star
+    click(at, "Save changes")
+
+    assert fake_backend.sent("PATCH") == [{"rating": 5}]
+    assert [toast.value for toast in at.toast] == ["'Dune' was saved"]
+
+
+def test_edit_without_changes_sends_nothing(fake_backend):
+    library_of_one(fake_backend, rating=3)
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    click(at, "Save changes")
+
+    assert fake_backend.sent("PATCH") == []
+    assert [info.value for info in at.info] == ["Nothing changed"]
+
+
+def test_finishing_a_book_celebrates(fake_backend):
+    library_of_one(fake_backend, status="reading", started_at="2026-11-01")
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    at.segmented_control(key="edit-1-status").set_value(Status.FINISHED).run()
+    click(at, "Save changes")
+
+    assert fake_backend.sent("PATCH") == [{"status": "finished"}]
+    assert [toast.value for toast in at.toast] == ["Well done! You finished 'Dune' 🎉"]
+    assert at.get("balloons")
+
+
+def test_edit_a_book_that_is_gone_is_friendly(fake_backend):
+    library_of_one(fake_backend, rating=3)
+    at = choose(open_page("views/edit_book.py"), 1)
+    fake_backend.books.clear()  # deleted in another window
+
+    at.feedback(key="edit-1-rating").set_value(4)
+    click(at, "Save changes")
+
+    [(title, body)] = callouts(at.error)
+    assert title == "This book is gone"
+    assert "deleted in another window" in body
+
+
+# --- delete ---
+
+
+def test_delete_needs_confirmation(fake_backend):
+    library_of_one(fake_backend)
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    click(at, "Delete")
+    assert fake_backend.sent("DELETE") == []  # the first click only asks
+    assert "Delete 'Dune'? This can't be undone." in at.warning[0].value
+
+    click(at, "Cancel")
+    assert fake_backend.sent("DELETE") == []
+    assert not at.warning
+
+    click(at, "Delete")
+    click(at, "Yes, delete")
+    assert len(fake_backend.sent("DELETE")) == 1
+    assert fake_backend.books == []
+    assert [toast.value for toast in at.toast] == ["'Dune' was deleted"]
+
+
+def test_after_delete_the_chooser_is_empty(fake_backend):
+    fake_backend.books = [book_json(1, "Dune"), book_json(2, "Emma")]
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    click(at, "Delete")
+    click(at, "Yes, delete")
+
+    assert at.selectbox(key="edit_book").value is None
+    assert at.selectbox(key="edit_book").options == ["Emma · Brandon Sanderson"]
+    assert not at.text_input  # no form until a book is chosen
+
+
+# --- empty ---
+
+
+def test_empty_library_links_to_the_add_page(fake_backend):
+    at = open_page("views/library.py")
+
+    [(title, _)] = callouts(at.info)
+    assert title == "No books yet"
+    [link] = at.get("page_link")
+    assert link.proto.page == "add_book"
+
+
+# --- Hebrew ---
+
+
+def test_hebrew_messages(fake_backend):
+    fake_backend.fail = answer(
+        422,
+        {
+            "detail": [
+                {
+                    "loc": ["body", "rating"],
+                    "msg": "Input should be less than or equal to 5",
+                    "type": "less_than_equal",
+                    "ctx": {"le": 5},
+                }
+            ]
+        },
+    )
+    at = fill_add_form(open_page("views/add_book.py", language=None), "שם הרוח")
+
+    click(at, "הוספה לספרייה")
+
+    [(title, body)] = callouts(at.error)
+    assert title == "צריך לתקן כמה דברים"
+    assert body == "- **דירוג:** חייב להיות לכל היותר 5"
+    [body_sent] = fake_backend.sent("POST")
+    assert body_sent["language"] == "he"

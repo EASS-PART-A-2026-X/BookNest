@@ -4,11 +4,17 @@
 #   failures: refused / timed out -> BackendUnavailable | not JSON -> BadResponse
 #             | wrong shape -> BadResponse | other status -> ApiError
 #   config:   BACKEND_URL from the environment, trailing slash removed
+#   writes:   create, update, delete succeed | dates sent as text | 422 -> InvalidInput
+#             with fields | rule about the whole book has no field | 409 -> Conflict
+#             | 404 -> NotFound | refused -> BackendUnavailable | 422 in an
+#             unexpected shape -> BadResponse | a reply that is not a book
+from datetime import date
+
 import httpx
 import pytest
 
 import api
-from tests.conftest import book_json, refuse
+from tests.conftest import answer, book_json, refuse
 
 # --- list ---
 
@@ -120,3 +126,100 @@ def test_backend_url_default(monkeypatch):
     monkeypatch.delenv("BACKEND_URL", raising=False)
 
     assert api.backend_url() == "http://localhost:8000"
+
+
+# --- writes ---
+
+
+def test_create_book_returns_the_saved_book(fake_backend):
+    book = api.create_book(
+        {"title": "Dune", "author": "Frank Herbert", "finished_at": date(2026, 1, 17)}
+    )
+
+    assert (book.id, book.title) == (1, "Dune")
+    [body] = fake_backend.sent("POST")
+    assert body["finished_at"] == "2026-01-17"  # dates travel as text
+
+
+def test_update_book_sends_only_the_changes(fake_backend):
+    fake_backend.books = [book_json(3, "Dune", rating=3)]
+
+    book = api.update_book(3, {"rating": 5, "review": None})
+
+    assert book.rating == 5
+    assert fake_backend.sent("PATCH") == [{"rating": 5, "review": None}]
+
+
+def test_delete_book(fake_backend):
+    fake_backend.books = [book_json(3, "Dune")]
+
+    api.delete_book(3)
+
+    assert fake_backend.books == []
+
+
+def test_422_becomes_invalid_input_with_fields(fake_backend):
+    fake_backend.fail = answer(
+        422,
+        {
+            "detail": [
+                {
+                    "loc": ["body", "rating"],
+                    "msg": "Input should be less than or equal to 5",
+                    "type": "less_than_equal",
+                    "ctx": {"le": 5},
+                },
+                {
+                    "loc": ["body"],
+                    "msg": "Value error, finished_at must not be before started_at",
+                    "type": "value_error",
+                },
+            ]
+        },
+    )
+
+    with pytest.raises(api.InvalidInput) as caught:
+        api.create_book({"title": "Dune"})
+
+    rating, rule = caught.value.errors
+    assert (rating.field, rating.type, rating.ctx) == (
+        "rating",
+        "less_than_equal",
+        {"le": 5},
+    )
+    assert rule.field is None  # a rule about the whole book
+
+
+def test_422_in_an_unexpected_shape_is_bad_response(fake_backend):
+    fake_backend.fail = answer(422, {"detail": "nope"})
+
+    with pytest.raises(api.BadResponse):
+        api.create_book({"title": "Dune"})
+
+
+def test_409_becomes_conflict(fake_backend):
+    fake_backend.fail = answer(409, {"detail": "Position 1 in series 'X' is taken"})
+
+    with pytest.raises(api.Conflict, match="Position 1"):
+        api.update_book(1, {"series_position": 1})
+
+
+def test_404_becomes_not_found(fake_backend):
+    with pytest.raises(api.NotFound):
+        api.update_book(99, {"rating": 5})
+    with pytest.raises(api.NotFound):
+        api.delete_book(99)
+
+
+def test_refused_write_is_backend_unavailable(fake_backend):
+    fake_backend.fail = refuse
+
+    with pytest.raises(api.BackendUnavailable):
+        api.create_book({"title": "Dune"})
+
+
+def test_write_reply_that_is_not_a_book_is_bad_response(fake_backend):
+    fake_backend.fail = answer(201, {"ok": True})
+
+    with pytest.raises(api.BadResponse):
+        api.create_book({"title": "Dune"})

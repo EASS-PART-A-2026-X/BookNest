@@ -1,0 +1,140 @@
+"""The book form, shared by the Add and Edit pages, and how a failed save is shown.
+
+Streamlit widgets only: what is sent is decided in forms.py, and sent by api.py.
+"""
+
+from datetime import date
+from typing import Any
+
+import streamlit as st
+
+import api
+from api import Book, Status
+from books_data import books_changed
+from forms import allowed_fields, error_lines
+from i18n import STATUS_LABELS, Lang, t
+
+OLDEST = date(1900, 1, 1)  # old reads have old dates; Streamlit's default is 10 years
+
+
+def book_form(lang: Lang, book: Book | None, prefix: str) -> dict[str, Any]:
+    """Draw the form, filled from `book` (or empty), and return what it holds.
+
+    `prefix` keeps each book's widgets apart, so choosing another book refills
+    the form. Fields that do not fit the chosen status are not shown at all.
+    """
+
+    def key(name: str) -> str:
+        return f"{prefix}-{name}"
+
+    def label(name: str) -> str:
+        return t(f"field.{name}", lang)
+
+    date_format = "DD/MM/YYYY" if lang == "he" else "YYYY/MM/DD"
+    labels = STATUS_LABELS[lang]
+    values: dict[str, Any] = {}
+
+    left, right = st.columns(2)
+    values["title"] = left.text_input(
+        label("title"), value=book.title if book else "", key=key("title")
+    )
+    values["author"] = right.text_input(
+        label("author"), value=book.author if book else "", key=key("author")
+    )
+    values["status"] = st.segmented_control(
+        label("status"),
+        options=list(Status),
+        format_func=labels.__getitem__,
+        default=book.status if book else Status.FINISHED,
+        required=True,
+        key=key("status"),
+    )
+    shown = allowed_fields(values["status"])
+
+    if "rating" in shown:
+        st.markdown(label("rating"))
+        stars = st.feedback(
+            "stars",
+            default=None if book is None or book.rating is None else book.rating - 1,
+            key=key("rating"),
+        )
+        values["rating"] = None if stars is None else stars + 1  # 0-4 -> 1-5
+
+    started, finished = st.columns(2)
+    for column, name in ((started, "started_at"), (finished, "finished_at")):
+        if name in shown:
+            values[name] = column.date_input(
+                label(name),
+                value=getattr(book, name) if book else None,
+                min_value=OLDEST,
+                max_value=date.today(),
+                format=date_format,
+                key=key(name),
+            )
+
+    if "review" in shown:
+        values["review"] = st.text_area(
+            label("review"),
+            value=(book.review or "") if book else "",
+            placeholder=t("form.optional", lang),
+            key=key("review"),
+        )
+
+    genre, series, position = st.columns([2, 2, 1])
+    values["genre"] = genre.text_input(
+        label("genre"),
+        value=(book.genre or "") if book else "",
+        placeholder=t("form.optional", lang),
+        key=key("genre"),
+    )
+    values["series_name"] = series.text_input(
+        label("series_name"),
+        value=(book.series_name or "") if book else "",
+        placeholder=t("form.optional", lang),
+        key=key("series_name"),
+    )
+    values["series_position"] = position.number_input(
+        label("series_position"),
+        min_value=1,
+        max_value=100,
+        step=1,
+        value=book.series_position if book else None,
+        key=key("series_position"),
+    )
+    return values
+
+
+def show_save_error(exc: api.ApiError, lang: Lang, values: dict[str, Any]) -> None:
+    """What went wrong, in words, with a next step. The form keeps its values."""
+    if isinstance(exc, api.InvalidInput):
+        lines = "\n".join(f"- {line}" for line in error_lines(exc.errors, lang))
+        st.error(
+            lines, title=t("save.invalid.title", lang), icon=":material/edit_note:"
+        )
+    elif isinstance(exc, api.Conflict):
+        body = t(
+            "save.conflict.body",
+            lang,
+            position=values.get("series_position"),
+            series=values.get("series_name"),
+        )
+        st.error(body, title=t("save.conflict.title", lang), icon=":material/block:")
+    elif isinstance(exc, api.NotFound):
+        books_changed()  # the list still shows the book: read it again
+        st.error(
+            t("save.gone.body", lang),
+            title=t("save.gone.title", lang),
+            icon=":material/search_off:",
+        )
+    elif isinstance(exc, api.BackendUnavailable):
+        st.error(
+            t("save.unavailable.body", lang, url=api.backend_url()),
+            title=t("error.unavailable.title", lang),
+            icon=":material/cloud_off:",
+        )
+    else:
+        st.error(
+            t("error.server.body", lang),
+            title=t("error.server.title", lang),
+            icon=":material/error:",
+        )
