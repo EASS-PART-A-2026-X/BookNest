@@ -8,6 +8,8 @@ Responsible by design:
 - The visitor is a random id per browser session, linked to no person; PostHog's
   GeoIP is off, and the IP it sees is Render's anyway.
 - A failure in PostHog never breaks a page.
+- The log says once whether analytics is on (and to which host), and PostHog's own
+  errors, like a rejected key, reach the log too. Never the key itself.
 The events are listed in the README (Analytics).
 """
 
@@ -21,7 +23,7 @@ from typing import Any, cast
 import streamlit as st
 from posthog import Posthog
 
-DEFAULT_HOST = "https://eu.i.posthog.com"  # PostHog's EU cloud
+DEFAULT_HOST = "https://us.i.posthog.com"  # PostHog's US cloud, the project's region
 VISITOR = "analytics_visitor"  # session_state: this session's random id
 PAGE = "analytics_page"  # session_state: the page last counted as viewed
 
@@ -40,6 +42,29 @@ EVENTS: dict[str, frozenset[str]] = {
 log = logging.getLogger("booknest.analytics")
 
 
+def _show_in_log(logger: logging.Logger, level: int) -> None:
+    """Python prints nothing below WARNING without a handler, and Streamlit only
+    sets one up for its own logs, so give these loggers a handler of their own."""
+    if not logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+        logger.addHandler(handler)
+    logger.setLevel(level)
+
+
+_show_in_log(log, logging.INFO)
+_show_in_log(logging.getLogger("posthog"), logging.WARNING)  # e.g. a rejected key
+
+
+@lru_cache(maxsize=4)
+def _announce(on: bool, host: str) -> None:
+    """Say in the log, once per setting, whether events are sent and where."""
+    if on:
+        log.info("PostHog: on, sending to %s", host)
+    else:
+        log.info("PostHog: off, no POSTHOG_API_KEY")
+
+
 @lru_cache(maxsize=1)
 def _client(key: str, host: str) -> Posthog:
     return Posthog(key, host=host, disable_geoip=True)
@@ -48,9 +73,11 @@ def _client(key: str, host: str) -> Posthog:
 def client() -> Posthog | None:
     """The PostHog client, made once; None when there is no key."""
     key = os.getenv("POSTHOG_API_KEY", "").strip()
+    host = os.getenv("POSTHOG_HOST", DEFAULT_HOST).strip() or DEFAULT_HOST
+    _announce(bool(key), host)
     if not key:
         return None
-    return _client(key, os.getenv("POSTHOG_HOST", DEFAULT_HOST).strip() or DEFAULT_HOST)
+    return _client(key, host)
 
 
 def _session() -> MutableMapping[str, Any]:

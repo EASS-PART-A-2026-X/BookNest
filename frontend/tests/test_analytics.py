@@ -1,13 +1,16 @@
 # Testing strategy for analytics.py and the events the pages send.
 #   off:      no key -> no client is made and nothing is sent
-#   on:       the key and the EU host reach PostHog; GeoIP off | the visitor id
+#   on:       the key and the US host reach PostHog; GeoIP off | the visitor id
 #             is the same for every event of a session, new for a new session
 #   privacy:  a property not on the list (a title) is dropped
+#   log:      says once whether it is on and the host, never the key | PostHog's
+#             own errors reach the log
 #   safety:   an unknown event name raises (a typo fails a test) | PostHog
 #             failing breaks nothing
 #   pages:    a page is counted once, not on every rerun | a gold book click
 #             | adding a book (no title sent) | editing (field names only)
 #             | "Start reading" | the server down -> error_shown "unavailable"
+import logging
 from pathlib import Path
 
 import pytest
@@ -40,14 +43,43 @@ def test_without_a_key_nothing_is_made_or_sent(session, monkeypatch):
     assert made == []
 
 
-def test_with_a_key_events_go_to_the_eu_host(session, posthog):
+def test_with_a_key_events_go_to_the_us_host(session, posthog):
     analytics.track("book_deleted", lang="en")
 
     [(key, options)] = posthog.made
     assert key == "phc_test"
-    assert options["host"] == "https://eu.i.posthog.com"
+    assert options["host"] == "https://us.i.posthog.com"
     assert options["disable_geoip"] is True
     assert posthog.names() == ["book_deleted"]
+
+
+@pytest.fixture
+def logged(caplog):
+    """What analytics writes to the log."""
+    caplog.set_level(logging.INFO, logger="booknest.analytics")
+    return caplog
+
+
+def test_the_log_says_once_that_analytics_is_off(session, logged):
+    analytics.track("book_deleted", lang="en")
+    analytics.track("book_started", lang="en")
+
+    assert logged.messages == ["PostHog: off, no POSTHOG_API_KEY"]
+
+
+def test_the_log_says_once_where_events_go_never_the_key(session, posthog, logged):
+    analytics.track("book_deleted", lang="en")
+    analytics.track("book_started", lang="en")
+
+    assert logged.messages == ["PostHog: on, sending to https://us.i.posthog.com"]
+    assert "phc_test" not in logged.text
+
+
+def test_posthog_errors_reach_the_log():
+    for name in ("booknest.analytics", "posthog"):
+        logger = logging.getLogger(name)
+        assert logger.handlers, f"{name} has no handler: its errors would be lost"
+    assert logging.getLogger("posthog").getEffectiveLevel() <= logging.ERROR
 
 
 def test_one_visitor_id_per_session(session, posthog, monkeypatch):

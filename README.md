@@ -184,7 +184,7 @@ Every setting is listed in [.env.example](.env.example). `.env` is git-ignored.
 | `BACKEND_URL` | `http://localhost:8000` | Frontend only: where the Streamlit app finds the backend API |
 | `PORT` | `8000` (backend), `8501` (frontend) | The port each Docker image listens on; Render sets it |
 | `POSTHOG_API_KEY` | unset (analytics off) | Frontend only: the PostHog project key (`phc_…`). Without it nothing is sent, which is how tests and CI run |
-| `POSTHOG_HOST` | `https://eu.i.posthog.com` | Frontend only: PostHog's EU cloud |
+| `POSTHOG_HOST` | `https://us.i.posthog.com` | Frontend only: PostHog's US cloud, where the project lives. It must match the project's region, or events are rejected |
 
 `DATABASE_URL` also accepts a Postgres URL (`postgresql://…`), which is how the deployed
 site stores its data.
@@ -200,7 +200,7 @@ Streamlit server (`frontend/analytics.py`). No JavaScript and no cookies.
   closed list of allowed properties; anything else, like a book title, is dropped
   before sending. No titles, authors, reviews or field values.
 - **Anonymous.** The visitor is a random id per browser session. GeoIP is off, and the
-  data is stored in PostHog's EU cloud.
+  data is stored in PostHog's US cloud.
 - **Never in the way.** If PostHog fails, the page carries on; the failure is only logged.
 
 | Event | When | Properties |
