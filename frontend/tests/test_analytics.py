@@ -1,6 +1,6 @@
 # Testing strategy for analytics.py and the events the pages send.
 #   off:      no key -> no client is made and nothing is sent
-#   on:       the key and the EU host reach PostHog; GeoIP off | the visitor id
+#   on:       the key and the US host reach PostHog; GeoIP off | the visitor id
 #             is the same for every event of a session, new for a new session
 #   privacy:  a property not on the list (a title) is dropped
 #   safety:   an unknown event name raises (a typo fails a test) | PostHog
@@ -40,12 +40,12 @@ def test_without_a_key_nothing_is_made_or_sent(session, monkeypatch):
     assert made == []
 
 
-def test_with_a_key_events_go_to_the_eu_host(session, posthog):
+def test_with_a_key_events_go_to_the_us_host(session, posthog):
     analytics.track("book_deleted", lang="en")
 
     [(key, options)] = posthog.made
     assert key == "phc_test"
-    assert options["host"] == "https://eu.i.posthog.com"
+    assert options["host"] == "https://us.i.posthog.com"
     assert options["disable_geoip"] is True
     assert posthog.names() == ["book_deleted"]
 

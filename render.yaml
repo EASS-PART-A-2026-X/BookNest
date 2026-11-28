@@ -39,8 +39,8 @@ services:
       - key: BACKEND_URL
         sync: false
       # PostHog (product analytics). The key is set only in the dashboard; without
-      # it the site sends nothing. The EU host keeps the data in Europe.
+      # it the site sends nothing. The host must match the project's region (US).
       - key: POSTHOG_API_KEY
         sync: false
       - key: POSTHOG_HOST
-        value: https://eu.i.posthog.com
+        value: https://us.i.posthog.com

@@ -21,7 +21,7 @@ from typing import Any, cast
 import streamlit as st
 from posthog import Posthog
 
-DEFAULT_HOST = "https://eu.i.posthog.com"  # PostHog's EU cloud
+DEFAULT_HOST = "https://us.i.posthog.com"  # PostHog's US cloud, the project's region
 VISITOR = "analytics_visitor"  # session_state: this session's random id
 PAGE = "analytics_page"  # session_state: the page last counted as viewed
 
