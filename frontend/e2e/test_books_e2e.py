@@ -57,9 +57,12 @@ def test_add_edit_delete_survive_a_reload(page: Page, base_url: str) -> None:
     in_library(page, base_url, title, "en")
     expect(page.get_by_text(title)).to_be_visible()
 
-    # edit: the genre
+    # edit: the genre, chosen from the list
     open_page(page, base_url, "edit_book", "en", id=book_id)
-    page.get_by_label(t("field.genre", "en")).fill("Science fiction")
+    genre = page.get_by_role("combobox", name=t("field.genre", "en"))
+    genre.click()
+    genre.fill("Science")
+    genre.press("Enter")
     page.get_by_role("button", name=t("edit.save", "en")).click()
     expect(page.get_by_text(t("edit.done", "en", title=title))).to_be_visible()
     open_page(page, base_url, "book", "en", id=book_id)
