@@ -41,14 +41,18 @@ def rows(at):
     return [e.value for e in at.html if 'class="brow"' in e.value]
 
 
+def match_in(pattern, html):
+    match = re.search(pattern, html)
+    assert match is not None, html
+    return match.group(1)
+
+
 def shown_titles(at):
-    return [re.search(r"<h3>(.*?)</h3>", row).group(1) for row in rows(at)]
+    return [match_in(r"<h3>(.*?)</h3>", row) for row in rows(at)]
 
 
 def shown_statuses(at):
-    return [
-        re.search(r'class="tag[^"]*"[^>]*>(.*?)<', row).group(1) for row in rows(at)
-    ]
+    return [match_in(r'class="tag[^"]*"[^>]*>(.*?)<', row) for row in rows(at)]
 
 
 def has_rtl_style(at):

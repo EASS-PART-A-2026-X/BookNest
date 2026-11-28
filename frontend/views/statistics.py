@@ -170,12 +170,12 @@ with right:
         ),
     )
 
-best = five_stars(story)
+five = five_stars(story)
 card(
     4,
     card_head(t("stats.five.eyebrow", lang), t("stats.five.title", lang)),
-    cover_stack(best, limit=8)
-    if best
+    cover_stack(five, limit=8)
+    if five
     else f'<p class="muted">{t("stats.five.none", lang)}</p>',
 )
 
