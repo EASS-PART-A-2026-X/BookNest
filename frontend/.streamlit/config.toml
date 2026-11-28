@@ -9,9 +9,18 @@ gatherUsageStats = false
 toolbarMode = "minimal"
 
 [theme]
-primaryColor = "#8B5E3C"
-backgroundColor = "#FFFDF8"
-secondaryBackgroundColor = "#F3ECE2"
-textColor = "#2B2118"
-# Heebo for Hebrew and English alike (Google Fonts), as in the design mockup
-font = "Heebo:https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap"
+# Deep green, gold and ivory: the Codex design (Nov 2026)
+primaryColor = "#285648"
+backgroundColor = "#F6F7F3"
+secondaryBackgroundColor = "#EEF1E9"
+textColor = "#203C35"
+borderColor = "#E3E7DF"
+linkColor = "#235649"
+baseRadius = "9px"
+showWidgetBorder = true
+# Heebo for text, Frank Ruhl Libre for headings; both have Hebrew (Google Fonts)
+font = "Heebo:https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap"
+headingFont = "Frank Ruhl Libre:https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;600;700&display=swap"
+
+[theme.sidebar]
+backgroundColor = "#FDFDFB"

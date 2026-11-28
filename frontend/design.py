@@ -3,7 +3,8 @@
 Plain strings of HTML and CSS, with no Streamlit and no HTTP, so they are easy to
 test. No JavaScript: every movement is a CSS animation, and visitors who asked
 their computer for less motion get none (prefers-reduced-motion).
-The design follows the mockup in docs (task 7.5): warm wood and Heebo.
+The design follows Codex's handoff (Nov 2026): deep green, gold and ivory, with
+Frank Ruhl Libre for headings and Heebo for text.
 """
 
 import random
@@ -12,17 +13,18 @@ from html import escape
 
 from api import Book, Status
 
-# Spine colours of the mockup; the light ones need dark pattern lines
+# Spine and cover colours: emerald, gold and ivory, with a few deep accents.
+# The light ones need dark text and dark pattern lines
 SPINES = (
-    "#7a2e2a", "#a8563e", "#d9a79a", "#efe3cc", "#7f9aa6",
-    "#c48f3c", "#2f4a3a", "#5a3a4e", "#b8cbc8", "#e9c6bd",
+    "#235649", "#7a2e2a", "#c7a15d", "#efe6cf", "#4e7965",
+    "#a8563e", "#173f32", "#5a3a4e", "#b8cbc8", "#e6dcc0",
 )  # fmt: skip
-LIGHT = {2, 3, 4, 5, 8, 9}
+LIGHT = {2, 3, 8, 9}
 STATUS_COLOURS = {
-    Status.FINISHED: "#8B5E3C",
-    Status.READING: "#7f9aa6",
-    Status.WANT_TO_READ: "#c48f3c",
-    Status.UNRELEASED: "#6f5d4c",
+    Status.FINISHED: "#285648",
+    Status.READING: "#5f8a52",
+    Status.WANT_TO_READ: "#a07c3c",
+    Status.UNRELEASED: "#8c80a4",
 }
 
 # The gold books: where each one leads, and its spine colour
@@ -275,8 +277,10 @@ def nav_style() -> str:
 
 
 SITE_STYLE = """<style>
-:root{--card:#fff;--line:#dcc6b0;--muted:#6f5d4c;--accent:#8B5E3C;--gold:#d39a2f;
---spark:#f6d98f;--frame:#6e3f24;--back:#86522f;--plank:#a06842;--plank-hi:#b97e55}
+:root{--card:#fdfefb;--line:#e3e7df;--muted:#78827a;--accent:#285648;--deep:#173f32;
+--ink:#203c35;--soft:#eef1e9;--paper:#fbfcf8;--gold:#c7a15d;--spark:#f6d98f;
+--serif:'Frank Ruhl Libre',Georgia,serif;
+--frame:#173f32;--back:#235649;--plank:#8a6d3b;--plank-hi:#c7a15d}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 @keyframes fill{from{transform:translateX(-100%)}}
 @keyframes grow{from{width:0}}
@@ -288,17 +292,47 @@ SITE_STYLE = """<style>
 50%{box-shadow:0 0 26px 10px rgba(246,217,143,.8)}}
 @keyframes shimmer{0%,70%{transform:translateY(-100%)}100%{transform:translateY(100%)}}
 
-/* headings and cards */
-.stMain h1{font-weight:800;letter-spacing:-.01em}
+/* headings: Frank Ruhl Libre, like Codex's design */
+.stMain h1,.stMain h2,.stMain h3{font-family:var(--serif);color:var(--ink);
+ font-weight:600;letter-spacing:-.5px}
+.stMain h1{font-size:clamp(30px,3.2vw,36px);line-height:1.2}
+.stMain [data-testid="stCaptionContainer"]{color:var(--muted)}
+
+/* summary cards (st.metric) and card containers */
 .stMain [data-testid="stMetric"]{background:var(--card);
- border-color:var(--line)!important;
+ border-color:var(--line)!important;border-radius:10px;padding:17px 18px;
  animation:rise .5s both}
+.stMain [data-testid="stMetricValue"]{font-family:var(--serif);color:#29483c}
+.stMain [data-testid="stMetricLabel"] p{color:#8b9486;font-size:13px}
 .stMain [data-testid="stVerticalBlock"][class*="st-key-card"],
 .stMain [class*="st-key-tile"]{background:var(--card);border:1px solid var(--line);
- border-radius:12px;padding:14px;animation:rise .45s cubic-bezier(.2,.8,.2,1) both;
+ border-radius:10px;padding:16px;animation:rise .45s cubic-bezier(.2,.8,.2,1) both;
  transition:transform .25s,box-shadow .25s}
-.stMain [class*="st-key-card"]:hover{transform:translateY(-5px);
- box-shadow:0 16px 26px -14px rgba(0,0,0,.45)}
+.stMain [class*="st-key-card"]:hover{transform:translateY(-4px);
+ box-shadow:0 16px 26px -16px rgba(30,45,43,.35)}
+.stMain [data-testid="stVerticalBlockBorderWrapper"]{border-color:var(--line)}
+
+/* buttons: solid green, or soft sage for the rest */
+.stMain button[kind="primary"],.stMain button[kind="primaryFormSubmit"]{
+ transition:transform .2s,background .2s}
+.stMain button[kind="primary"]:hover,.stMain button[kind="primaryFormSubmit"]:hover{
+ background:var(--deep);border-color:var(--deep);transform:translateY(-1px)}
+.stMain button[kind="secondary"],.stMain button[kind="secondaryFormSubmit"]{
+ background:var(--soft);border-color:var(--line);color:var(--ink)}
+.stMain button[kind="secondary"]:hover,.stMain button[kind="secondaryFormSubmit"]:hover{
+ background:#e1e9dc;border-color:#cfd9c8;color:var(--deep)}
+.stMain [data-testid="stPageLink"] a{border-radius:8px}
+.stMain [data-testid="stPageLink"] a:hover{background:var(--soft)}
+
+/* fields: white, with a light sage border */
+.stMain div:has(>input),.stMain div:has(>textarea),.stMain [data-baseweb="input"],
+.stMain [data-baseweb="input"]>div,.stMain [data-baseweb="select"]>div{background:#fff}
+.stMain [data-baseweb="input"],.stMain [data-baseweb="select"]>div,
+.stMain [data-baseweb="textarea"]{border-color:#dce3d3}
+.stMain [data-testid="stWidgetLabel"] p{color:#667a5c}
+
+/* progress: a thin sage track */
+.stMain [data-testid="stProgressBarTrack"]{background:#e1e8d7;height:6px}
 .stMain [data-testid="stProgressBarTrack"]>div{animation:fill 1.1s .3s
  cubic-bezier(.2,.8,.2,1) both}
 
@@ -309,7 +343,7 @@ SITE_STYLE = """<style>
  transparent 8px),var(--c);font-size:12px;font-weight:700;padding:10px 8px 8px 12px;
  line-height:1.25;display:flex;flex-direction:column;justify-content:space-between;
  box-shadow:2px 4px 8px rgba(0,0,0,.3);overflow:hidden}
-.cover.lt{color:#2B2118}
+.cover.lt{color:var(--ink)}
 .cover small{font-weight:400;opacity:.85}
 .info{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .info h3{margin:0;padding:0;font-size:18px;line-height:1.25}
@@ -317,11 +351,11 @@ SITE_STYLE = """<style>
 .muted,.author{color:var(--muted);font-size:14px;margin:0}
 .author{font-size:15px}
 .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px}
-.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;
- font-weight:700;background:color-mix(in srgb,var(--c) 22%,#fff);
- border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.chip{display:inline-block;padding:3px 9px;border-radius:5px;font-size:12px;
+ font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 15%,#fff);
+ border:1px solid color-mix(in srgb,var(--c) 25%,transparent)}
 .chip.dashed{border-style:dashed}
-.stars{color:var(--gold);letter-spacing:2px}
+.stars{color:var(--gold);letter-spacing:1.4px;direction:ltr;unicode-bidi:isolate}
 
 /* bar charts */
 .hrows{display:grid;gap:8px;margin-top:6px}
@@ -329,7 +363,7 @@ SITE_STYLE = """<style>
  align-items:center;font-size:14px}
 .hrow b{text-align:end;font-variant-numeric:tabular-nums}
 .bar{height:14px;border-radius:99px;overflow:hidden;
- background:color-mix(in srgb,#2B2118 12%,transparent)}
+ background:#e1e8d7}
 .bar>i{display:block;height:100%;width:var(--p);background:var(--accent);
  border-radius:inherit;animation:grow 1.1s .3s cubic-bezier(.2,.8,.2,1) both}
 
@@ -422,30 +456,30 @@ SITE_STYLE = """<style>
 @keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}
 50%{transform:translateY(-8px) rotate(-1deg)}}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.9)}}
-.stMain .st-key-journal{background:#F3ECE2;border-radius:22px;
+.stMain .st-key-journal{background:var(--soft);border-radius:16px;
  padding:clamp(18px,3vw,36px)}
-.st-key-journal h1{color:var(--accent)}
-.photo{background:#F8F1EA;border:1px solid var(--line);border-radius:20px;height:300px;
- display:grid;place-items:center;overflow:hidden}
+.st-key-journal h1{color:var(--ink)}
+.photo{background:var(--paper);border:1px solid var(--line);border-radius:20px;
+ height:300px;display:grid;place-items:center;overflow:hidden}
 .bigcover{width:170px;height:250px;border-radius:3px 10px 10px 3px;color:#fff7e6;
  background:linear-gradient(90deg,rgba(0,0,0,.3) 0 9px,rgba(255,255,255,.15) 9px 11px,
- transparent 11px),var(--c);box-shadow:6px 10px 18px rgba(40,20,8,.35);
+ transparent 11px),var(--c);box-shadow:-6px 9px 13px rgba(30,45,43,.25),2px 0 0 #aaa38b;
  padding:22px 16px 18px 24px;display:flex;flex-direction:column;
  justify-content:space-between;text-align:center;position:relative;
  animation:float 5s ease-in-out infinite}
-.bigcover.lt{color:#2B2118}
+.bigcover.lt{color:var(--ink)}
 .bigcover b{font-size:19px;line-height:1.2}
 .bigcover span{font-size:13px;opacity:.85}
 .jh{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 8px;
  padding:0;font-size:17px;font-weight:700;color:var(--accent)}
 .jh::before,.jh::after{content:"✦";font-size:11px;color:var(--gold)}
-.fld{background:#F8F1EA;border:1px solid var(--line);border-radius:14px;
+.fld{background:var(--paper);border:1px solid var(--line);border-radius:14px;
  padding:9px 16px;
  display:flex;gap:10px;align-items:baseline;justify-content:space-between;
  flex-wrap:wrap;margin-bottom:10px}
 .fld .lab{color:var(--accent);font-size:14px;font-weight:700}
 .fld .val{font-weight:600;text-align:end}
-.calc{background:#F8F1EA;border:1px solid var(--line);border-radius:14px;
+.calc{background:var(--paper);border:1px solid var(--line);border-radius:14px;
  padding:14px 16px;text-align:center}
 .eq{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;font-size:17px;
  display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;align-items:baseline}
@@ -454,12 +488,12 @@ SITE_STYLE = """<style>
 .note{font-size:14px;color:var(--muted);margin-top:4px}
 .rate{display:flex;justify-content:center;gap:clamp(4px,1.2vw,12px);direction:ltr}
 .rate span{font-size:clamp(40px,6vw,54px);line-height:1;
- color:color-mix(in srgb,#2B2118 18%,transparent)}
-.rate span.on{color:var(--gold);text-shadow:0 2px 6px rgba(211,154,47,.45);
+ color:#dfe3d5}
+.rate span.on{color:var(--gold);text-shadow:0 2px 6px rgba(199,161,93,.4);
  display:inline-block;animation:pop .4s both;animation-delay:calc(var(--i) * 90ms)}
 .paper{background:repeating-linear-gradient(to bottom,transparent 0 35px,
  var(--line) 35px 36px)
- 0 16px/100% calc(100% - 32px) no-repeat,#F8F1EA;border:1px solid var(--line);
+ 0 16px/100% calc(100% - 32px) no-repeat,var(--paper);border:1px solid var(--line);
  border-radius:20px;padding:16px 28px;line-height:36px;min-height:calc(36px * 9 + 32px);
  font-size:17px;white-space:pre-wrap}
 .paper .hint{color:var(--muted)}
