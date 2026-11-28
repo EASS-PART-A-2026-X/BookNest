@@ -49,19 +49,33 @@ def series_books(books: list[Book], name: str) -> list[Book]:
     )
 
 
-# --- the bookcase and the shelf pages ---
+# --- the shelf on the home page: status tabs and order ---
 
 SHELVES: dict[str, tuple[Status, ...]] = {
-    "finished": (Status.FINISHED,),
+    "all": tuple(Status),
     "reading": (Status.READING,),
+    "finished": (Status.FINISHED,),
     # what is still ahead, including books that are not out yet
     "want": (Status.WANT_TO_READ, Status.UNRELEASED),
 }
+ORDERS = ("added", "title", "rating")
 
 
 def shelf_books(books: list[Book], shelf: str) -> list[Book]:
-    """The books on one shelf of the bookcase (a key of SHELVES)."""
+    """The books under one status tab (a key of SHELVES)."""
     return [book for book in books if book.status in SHELVES[shelf]]
+
+
+def sort_books(books: list[Book], order: str) -> list[Book]:
+    """The shelf in one of ORDERS: newest first, by title, or best rated first
+    (unrated books last; ties by title)."""
+    if order == "title":
+        return sorted(books, key=lambda book: book.title.casefold())
+    if order == "rating":
+        return sorted(
+            books, key=lambda book: (-(book.rating or 0), book.title.casefold())
+        )
+    return sorted(books, key=lambda book: (book.created_at, book.id), reverse=True)
 
 
 def current_series(series: list[SeriesSummary]) -> SeriesSummary | None:
@@ -125,7 +139,11 @@ def status_counts(books: list[Book]) -> list[tuple[Status, int]]:
 
 def shelf_of(status: Status) -> str:
     """The shelf (a key of SHELVES) a book with this status stands on."""
-    return next(shelf for shelf, statuses in SHELVES.items() if status in statuses)
+    return next(
+        shelf
+        for shelf, statuses in SHELVES.items()
+        if shelf != "all" and status in statuses
+    )
 
 
 # --- the book card ---

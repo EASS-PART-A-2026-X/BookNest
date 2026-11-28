@@ -1,8 +1,8 @@
 """The book card (?id=): one book as a page of a reading journal.
 
 In Hebrew the first column stands on the right, so the details are on the right
-and the rating and review on the left, as in the mockup. Not in the menu: a card
-on a shelf page leads here."""
+and the rating and review on the left, as in the mockup. Not in the menu: a
+cover on the home page leads here."""
 
 from datetime import date
 
@@ -45,7 +45,7 @@ if book is None:  # deleted, mistyped, or a book of the other language
     st.stop()
 
 st.page_link(
-    "views/shelf.py",
+    "views/home.py",
     label=t("book.back", lang),
     icon=":material/arrow_back:",
     query_params={"shelf": shelf_of(book.status)},

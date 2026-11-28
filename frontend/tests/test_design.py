@@ -1,8 +1,7 @@
 # Testing strategy for design.py (plain HTML and CSS strings, no Streamlit).
-#   bookcase: the same every time | 4 shelves with the 5 gold books, each once
-#             | no script anywhere
-#   cards:    user text is escaped | light covers get dark text | unreleased
-#             is dashed
+#   tiles:    user text is escaped | unreleased is dashed | no script anywhere
+#   hero:     words escaped, headline split at "\\n" | mirrored only in English
+#   sidebar:  brand and quote escaped
 #   bars:     the largest count is the full bar | empty -> the "none" text
 #             | labels escaped
 #   journal:  stars: the first N gold | review escaped, a hint when none
@@ -11,16 +10,16 @@ import re
 
 from api import Book, Status
 from design import (
-    NAV_BOOKS,
-    NavSlot,
     bars,
-    book_card,
-    bookcase,
+    book_tile,
     chip,
+    eyebrow,
+    hero,
     journal_fields,
     rating_stars,
     review_paper,
-    sparkles,
+    sidebar_brand,
+    sidebar_quote,
 )
 from tests.conftest import book_json
 
@@ -29,41 +28,47 @@ def book(book_id, **fields):
     return Book.model_validate(book_json(book_id, **fields))
 
 
-def test_bookcase_is_the_same_on_every_visit():
-    assert bookcase() == bookcase()
-    assert sparkles() == sparkles()
-
-
-def test_bookcase_has_four_shelves_and_each_gold_book_once():
-    shelves = bookcase()
-
-    slots = [
-        part.target for shelf in shelves for part in shelf if isinstance(part, NavSlot)
-    ]
-    assert len(shelves) == 4
-    assert sorted(slots) == sorted(NAV_BOOKS)
-
-
 def test_no_script_in_any_html():
-    html = "".join(p for shelf in bookcase() for p in shelf if isinstance(p, str))
-    html += sparkles() + book_card(book(1), "Finished", "", "")
+    html = book_tile(book(1), "Finished", "★") + hero("k", "a\nb", "c", flip=False)
+    html += sidebar_brand("t") + sidebar_quote("q", "s") + eyebrow("e")
 
     assert "<script" not in html.lower()
 
 
-def test_book_card_escapes_what_the_user_typed():
-    card = book_card(
-        book(1, title="<b>Dune</b>", author="A & B"), "Finished", "S <1>", "★"
-    )
+def test_book_tile_escapes_what_the_user_typed():
+    tile = book_tile(book(1, title="<b>Dune</b>", author="A & B"), "S <1>", "★")
 
-    assert "<b>Dune</b>" not in card
-    assert "&lt;b&gt;Dune&lt;/b&gt;" in card
-    assert "A &amp; B" in card and "S &lt;1&gt;" in card
+    assert "<b>Dune</b>" not in tile
+    assert "&lt;b&gt;Dune&lt;/b&gt;" in tile
+    assert "A &amp; B" in tile and "S &lt;1&gt;" in tile
 
 
-def test_unreleased_chip_is_dashed():
-    assert "chip dashed" in book_card(book(1, status="unreleased"), "x", "", "")
-    assert "chip dashed" not in book_card(book(1), "x", "", "")
+def test_unreleased_tag_is_dashed():
+    assert "tag dashed" in book_tile(book(1, status="unreleased"), "x", "")
+    assert "tag dashed" not in book_tile(book(1), "x", "")
+
+
+def test_unrated_tile_has_no_stars():
+    assert 'class="stars"' not in book_tile(book(1), "x", "")
+    assert 'class="stars"' in book_tile(book(1), "x", "★★★")
+
+
+def test_hero_splits_the_headline_and_escapes_the_words():
+    html = hero("<k>", "One more page.\nOne <more> world.", "b & c", flip=False)
+
+    assert "One more page.<br>One &lt;more&gt; world." in html
+    assert "&lt;k&gt;" in html and "b &amp; c" in html
+
+
+def test_hero_is_mirrored_only_in_english():
+    assert 'class="hero flip"' in hero("k", "h", "b", flip=True)
+    assert 'class="hero"' in hero("k", "h", "b", flip=False)
+
+
+def test_sidebar_texts_are_escaped():
+    assert "&lt;x&gt;" in sidebar_brand("<x>")
+    quote = sidebar_quote("a < b", "c & d")
+    assert "a &lt; b" in quote and "c &amp; d" in quote
 
 
 def test_bars_scale_to_the_largest_count():

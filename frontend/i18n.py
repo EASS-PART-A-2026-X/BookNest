@@ -144,45 +144,50 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "it, and the series shows up here with your progress.",
     },
     # --- statistics ---
-    # --- home: the bookcase ---
+    # --- home: the hero, the summary cards and the shelf ---
     "nav.home": {"he": "הספרייה שלי", "en": "My library"},
     "home.title": {"he": "הספרייה שלי", "en": "My library"},
-    "home.sub": {
-        "he": "רק הספרים עם תווית הזהב נפתחים. רחפו מעל אחד מהם והוא יישלף מהמדף.",
-        "en": "Only the gold-labelled books open. Point at one and it slides off "
-        "the shelf.",
+    "home.eyebrow": {
+        "he": "קצת שקט. הרבה עולמות.",
+        "en": "A little quiet. Many worlds.",
     },
-    "home.hint": {
-        "he": "כל שאר הספרים הם קישוט.",
-        "en": "The other books are decoration.",
+    "hero.kicker": {
+        "he": "המקום שבו העולם עושה הפסקה",
+        "en": "Where the world takes a break",
     },
+    "hero.headline": {
+        "he": "עוד עמוד.\nעוד עולם שלם.",
+        "en": "One more page.\nOne more world.",
+    },
+    "hero.body": {
+        "he": "כל הספרים שאהבת, המחשבות ששמרת והסיפורים שעוד מחכים רק לך.",
+        "en": "Every book you loved, every thought you kept, and the stories "
+        "still waiting just for you.",
+    },
+    "hero.button": {"he": "חוזרים לסיפור שלי", "en": "Back to my story"},
     "home.series": {"he": "סדרה פעילה", "en": "Active series"},
     "home.series.none": {"he": "אין סדרה באמצע", "en": "No series in progress"},
     "home.empty": {
-        "he": "המדפים עוד ריקים. כשתוסיפו ספר, הוא יופיע במדף שלו.",
-        "en": "The shelves are still empty. Add a book and it appears on its shelf.",
+        "he": "המדף עוד ריק. כשתוסיפו ספר, הוא יופיע כאן.",
+        "en": "The shelf is still empty. Add a book and it appears here.",
     },
-    "gold.finished": {"he": "ספרים שקראתי", "en": "Books I read"},
-    "gold.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
-    "gold.want": {"he": "רוצה לקרוא", "en": "Want to read"},
-    "gold.series": {"he": "הסדרות שלי", "en": "My series"},
-    "gold.stats": {"he": "סטטיסטיקה", "en": "Statistics"},
-    "gold.label": {"he": "{name} · {count}", "en": "{name} · {count}"},
-    "gold.help": {"he": "לחצו לפתיחה", "en": "Click to open"},
-    # --- a shelf page ---
-    "shelf.back": {"he": "חזרה לארון", "en": "Back to the bookcase"},
-    "shelf.sub.finished": {
-        "he": "כל מה שסיימת לקרוא.",
-        "en": "Everything you finished.",
+    "shelf.eyebrow": {
+        "he": "אוסף של עולמות, כולם שלך",
+        "en": "A collection of worlds, all yours",
     },
-    "shelf.sub.reading": {
-        "he": "מה שפתוח עכשיו על השולחן.",
-        "en": "What is open on the desk right now.",
-    },
-    "shelf.sub.want": {
-        "he": "הרשימה לפעם הבאה, כולל ספרים שעוד לא יצאו.",
-        "en": "The list for next time, including books not out yet.",
-    },
+    "shelf.title": {"he": "על המדף שלך", "en": "On your shelf"},
+    "shelf.count": {"he": "{count} ספרים", "en": "{count} books"},
+    "shelf.label": {"he": "מדף", "en": "Shelf"},
+    "shelf.tab": {"he": "{name} {count}", "en": "{name} {count}"},
+    "shelf.all": {"he": "הכול", "en": "All"},
+    "shelf.finished": {"he": "קראתי", "en": "Read"},
+    "shelf.reading": {"he": "בקריאה", "en": "Reading"},
+    "shelf.want": {"he": "רוצה לקרוא", "en": "Want to read"},
+    "sort.label": {"he": "סדר המדף", "en": "Shelf order"},
+    "sort.added": {"he": "נוספו לאחרונה", "en": "Recently added"},
+    "sort.title": {"he": "לפי שם", "en": "By title"},
+    "sort.rating": {"he": "לפי דירוג", "en": "By rating"},
+    "shelf.back": {"he": "חזרה לספרייה", "en": "Back to my library"},
     "shelf.empty.title": {"he": "אין כאן ספרים כרגע", "en": "No books here yet"},
     "shelf.empty.body": {
         "he": "כשתוסיפו ספר עם הסטטוס הזה, הוא יופיע במדף.",

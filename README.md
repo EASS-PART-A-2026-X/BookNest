@@ -206,7 +206,7 @@ Streamlit server (`frontend/analytics.py`). No JavaScript and no cookies.
 | Event | When | Properties |
 |---|---|---|
 | `page_viewed` | Moving to a page (once, not on every click) | `page`, `lang` |
-| `gold_book_clicked` | A gold book on the bookcase | `target` |
+| `shelf_filtered` | A status tab on the home page shelf, or "Back to my story" | `shelf` (`all` / `reading` / `finished` / `want`) |
 | `book_added` | A new book is saved | `source` (`form` / `quick`), `status`, `lang` |
 | `book_started` | "Start reading" on a wanted book | `lang` |
 | `book_finished` | "I finished it" is saved | `rating`, `first_time`, `lang` |

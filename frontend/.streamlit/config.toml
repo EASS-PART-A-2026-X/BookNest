@@ -1,5 +1,7 @@
 [server]
 port = 8501
+# Serves frontend/static/ at /app/static/ (the home page illustration)
+enableStaticServing = true
 
 [browser]
 # Do not send usage statistics to Streamlit

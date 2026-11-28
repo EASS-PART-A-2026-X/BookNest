@@ -3,7 +3,8 @@
 #   average:   only rated books | None when nothing is rated
 #   active:    started with a next book counts | finished series, not started, no
 #   series:    any letter case | position order, no position last
-#   shelves:   each shelf has its statuses; "want" includes unreleased
+#   shelves:   each tab has its statuses; "want" includes unreleased; "all" all
+#   order:     newest first | by title, any case | best rated first, unrated last
 #   current:   the first started series with a next book | None
 #   top lists: finished books only, most first, a tie keeps the first seen
 #   days:      average of reading_days, books without them skipped | None
@@ -29,6 +30,7 @@ from stats import (
     series_books,
     shelf_books,
     shelf_of,
+    sort_books,
     status_counts,
     top,
 )
@@ -112,6 +114,34 @@ def test_each_shelf_holds_its_statuses():
     assert [b.id for b in shelf_books(books, "finished")] == [1]
     assert [b.id for b in shelf_books(books, "reading")] == [2]
     assert [b.id for b in shelf_books(books, "want")] == [3, 4]  # still ahead
+    assert [b.id for b in shelf_books(books, "all")] == [1, 2, 3, 4]
+
+
+def test_shelf_order_newest_first():
+    books = [
+        book(1, created_at="2026-01-01T10:00:00Z"),
+        book(2, created_at="2026-03-01T10:00:00Z"),
+        book(3, created_at="2026-02-01T10:00:00Z"),
+    ]
+
+    assert [b.id for b in sort_books(books, "added")] == [2, 3, 1]
+
+
+def test_shelf_order_by_title_ignores_case():
+    books = [book(1, title="b"), book(2, title="C"), book(3, title="A")]
+
+    assert [b.id for b in sort_books(books, "title")] == [3, 1, 2]
+
+
+def test_shelf_order_by_rating_puts_unrated_last():
+    books = [
+        book(1, title="Unrated"),
+        book(2, title="Three", rating=3),
+        book(3, title="Five", rating=5),
+        book(4, title="Also five", rating=5),
+    ]
+
+    assert [b.id for b in sort_books(books, "rating")] == [4, 3, 2, 1]
 
 
 def test_current_series_is_the_first_one_in_progress():

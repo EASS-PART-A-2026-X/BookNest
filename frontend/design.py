@@ -1,4 +1,4 @@
-"""The look of the site: CSS, the bookcase decorations, book covers and bar charts.
+"""The look of the site: CSS, the menu, the home page hero, book covers and bars.
 
 Plain strings of HTML and CSS, with no Streamlit and no HTTP, so they are easy to
 test. No JavaScript: every movement is a CSS animation, and visitors who asked
@@ -7,8 +7,6 @@ The design follows Codex's handoff (Nov 2026): deep green, gold and ivory, with
 Frank Ruhl Libre for headings and Heebo for text.
 """
 
-import random
-from dataclasses import dataclass
 from html import escape
 
 from api import Book, Status
@@ -27,149 +25,47 @@ STATUS_COLOURS = {
     Status.UNRELEASED: "#8c80a4",
 }
 
-# The gold books: where each one leads, and its spine colour
-NAV_BOOKS = {
-    "finished": 0,
-    "reading": 6,
-    "want": 7,
-    "series": 1,
-    "stats": 4,
-}
-
-# One string per shelf, read left to right (right to left in Hebrew):
-#   sN  N plain spines        kN  a stack of N lying books   l  a leaning spine
-#   p   a cactus in a pot      m   a glowing potion           e  a bookend
-#   n:ID  a gold book (a real button), see NAV_BOOKS
-SHELVES = (
-    "s9 n:finished s5 k5 s5",
-    "p k4 s6 n:reading s3 n:want s6",
-    "s6 l s5 n:series s4 k6 s3",
-    "s5 l m s6 n:stats s6 e",
-)
-
-
-@dataclass(frozen=True)
-class NavSlot:
-    """Where a gold book (a Streamlit button) stands on a shelf."""
-
-    target: str  # a key of NAV_BOOKS
-
-
-ShelfPart = str | NavSlot  # decoration HTML, or a gold book
-
-
-def _lines(colour: int) -> str:
-    return "rgba(70,40,20,.42)" if colour in LIGHT else "rgba(255,236,200,.5)"
-
-
-def _spine(rng: random.Random, extra: str = "") -> str:
-    colour = rng.randrange(10)
-    width = 17 + rng.randrange(18)
-    height = 120 + rng.randrange(73)
-    pattern = rng.randrange(6)
-    round_top = " r" if rng.random() < 0.3 else ""
-    return (
-        f'<span class="sp p{pattern}{round_top} {extra}" style="--w:{width}px;'
-        f'--h:{height}px;--c:{SPINES[colour]};--ln:{_lines(colour)}"></span>'
-    )
-
-
-def _stack(rng: random.Random, count: int) -> str:
-    books = "".join(
-        f'<span class="fl" style="--w:{96 + rng.randrange(41)}px;'
-        f'--h:{13 + rng.randrange(8)}px;--c:{SPINES[c]};--ln:{_lines(c)}"></span>'
-        for c in (rng.randrange(10) for _ in range(count))
-    )
-    return f'<span class="stack">{books}</span>'
-
-
-PLANT = (
-    '<span class="plant"><span class="pot"></span><span class="cac"></span>'
-    '<span class="flower"></span></span>'
-)
-POTION = (
-    '<span class="potion"><span class="neck"></span><span class="glass"></span></span>'
-)
-BOOKEND = '<span class="bookend"></span>'
-
-
-def _decor(token: str, rng: random.Random) -> str:
-    kind, rest = token[0], token[1:]
-    if kind == "s":
-        return "".join(_spine(rng, "x" if i % 2 else "") for i in range(int(rest)))
-    if kind == "k":
-        return _stack(rng, int(rest))
-    if kind == "l":
-        return _spine(rng, "lean")
-    return {"p": PLANT, "m": POTION, "e": BOOKEND}[kind]
-
-
-def bookcase(seed: int = 11) -> list[list[ShelfPart]]:
-    """The four shelves: runs of decoration HTML with the gold books between them.
-
-    The same seed always draws the same bookcase, so it doesn't change between
-    visits (and a test can check that)."""
-    rng = random.Random(seed)
-    shelves: list[list[ShelfPart]] = []
-    for spec in SHELVES:
-        parts: list[ShelfPart] = []
-        run: list[str] = []
-        for token in spec.split():
-            if token.startswith("n:"):
-                if run:
-                    parts.append(f'<div class="decor">{"".join(run)}</div>')
-                    run = []
-                parts.append(NavSlot(token[2:]))
-            else:
-                run.append(_decor(token, rng))
-        if run:
-            parts.append(f'<div class="decor">{"".join(run)}</div>')
-        shelves.append(parts)
-    return shelves
-
-
-def sparkles(seed: int = 7) -> str:
-    """Gold sparkles and drifting motes over the bookcase (decoration only)."""
-    rng = random.Random(seed)
-    stars = "".join(
-        f'<span class="spark" style="top:{rng.randrange(92)}%;'
-        f"left:{rng.randrange(96)}%;"
-        f"--s:{8 + rng.randrange(11)}px;--t:{2.4 + rng.random() * 2.5:.1f}s;"
-        f'--dl:{rng.random() * 3:.1f}s"></span>'
-        for _ in range(14)
-    )
-    motes = "".join(
-        f'<span class="mote" style="top:{40 + rng.randrange(56)}%;'
-        f"left:{rng.randrange(96)}%;--x:{rng.randrange(-30, 31)}px;"
-        f'--t:{5 + rng.random() * 5:.1f}s;--dl:{rng.random() * 6:.1f}s"></span>'
-        for _ in range(10)
-    )
-    return f'<div class="magic">{stars}{motes}</div>'
-
 
 def cover_colour(book: Book) -> int:
     """A steady spine colour per book, so its cover looks the same every visit."""
     return book.id % len(SPINES)
 
 
-def book_card(book: Book, status_label: str, series: str, rating: str) -> str:
-    """One book on a shelf page: a CSS cover, then title, author, status and more.
-    Every text from the user is escaped."""
+def book_tile(book: Book, status_label: str, rating: str) -> str:
+    """One book in the home page grid: a cover on a soft stage with its status
+    label in the corner, then the title, author and stars. Every text from the
+    user is escaped."""
     colour = cover_colour(book)
     light = " lt" if colour in LIGHT else ""
     title, author = escape(book.title), escape(book.author)
-    chip = (
-        f'<span class="chip{" dashed" if book.status == Status.UNRELEASED else ""}" '
-        f'style="--c:{STATUS_COLOURS[book.status]}">{escape(status_label)}</span>'
-    )
+    dashed = " dashed" if book.status == Status.UNRELEASED else ""
     stars = f'<span class="stars">{rating}</span>' if rating else ""
-    series_line = f'<p class="muted">{escape(series)}</p>' if series else ""
     return (
-        f'<div class="book"><div class="cover{light}" style="--c:{SPINES[colour]}">'
-        f"<span>{title}</span><small>{author}</small></div>"
-        f'<div class="info"><h3>{title}</h3><p class="author">{author}</p>'
-        f'<div class="row">{chip}{stars}</div>{series_line}</div></div>'
+        f'<div class="tile"><div class="stage s{book.id % 4}">'
+        f'<span class="tag{dashed}" style="--c:{STATUS_COLOURS[book.status]}">'
+        f"{escape(status_label)}</span>"
+        f'<div class="cover{light}" style="--c:{SPINES[colour]}">'
+        f"<span>{title}</span><small>{author}</small></div></div>"
+        f'<h3>{title}</h3><p class="author">{author}</p>{stars}</div>'
     )
+
+
+def hero(kicker: str, headline: str, body: str, flip: bool) -> str:
+    """The illustration at the top of the home page, with words over its dark
+    side. The dark side is on the right; in English the picture is mirrored,
+    so the words stand on the left, where English starts."""
+    lines = "<br>".join(escape(line) for line in headline.split("\n"))
+    return (
+        f'<div class="hero{" flip" if flip else ""}">'
+        '<img src="/app/static/library.jpg" alt="" aria-hidden="true">'
+        f'<div class="words"><span class="kicker">✦ {escape(kicker)}</span>'
+        f"<h2>{lines}</h2><p>{escape(body)}</p></div></div>"
+    )
+
+
+def eyebrow(text: str) -> str:
+    """The small line above a page or section title."""
+    return f'<span class="eyebrow">{escape(text)}</span>'
 
 
 def status_chips(items: list[tuple[str, Status]]) -> str:
@@ -284,30 +180,13 @@ def sidebar_quote(quote: str, signoff: str) -> str:
     )
 
 
-def nav_style() -> str:
-    """Each gold book's spine colour, by the key of its button."""
-    rules = "".join(
-        f".st-key-nav_{target} button{{--c:{SPINES[colour]};--sd:{i * 1.1:.1f}s}}"
-        for i, (target, colour) in enumerate(NAV_BOOKS.items())
-    )
-    return f"<style>{rules}</style>"
-
-
 SITE_STYLE = """<style>
 :root{--card:#fdfefb;--line:#e3e7df;--muted:#78827a;--accent:#285648;--deep:#173f32;
---ink:#203c35;--soft:#eef1e9;--paper:#fbfcf8;--gold:#c7a15d;--spark:#f6d98f;
---serif:'Frank Ruhl Libre',Georgia,serif;
---frame:#173f32;--back:#235649;--plank:#8a6d3b;--plank-hi:#c7a15d}
+--ink:#203c35;--soft:#eef1e9;--paper:#fbfcf8;--gold:#c7a15d;
+--serif:'Frank Ruhl Libre',Georgia,serif}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 @keyframes fill{from{transform:translateX(-100%)}}
 @keyframes grow{from{width:0}}
-@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}
-50%{opacity:1;transform:scale(1) rotate(45deg)}}
-@keyframes drift{0%{opacity:0;transform:translate(0,0)}15%{opacity:.9}
-100%{opacity:0;transform:translate(var(--x),-120px)}}
-@keyframes glow{0%,100%{box-shadow:0 0 14px 4px rgba(246,217,143,.45)}
-50%{box-shadow:0 0 26px 10px rgba(246,217,143,.8)}}
-@keyframes shimmer{0%,70%{transform:translateY(-100%)}100%{transform:translateY(100%)}}
 
 /* headings: Frank Ruhl Libre, like Codex's design */
 .stMain h1,.stMain h2,.stMain h3{font-family:var(--serif);color:var(--ink);
@@ -397,8 +276,96 @@ SITE_STYLE = """<style>
  transform:translateY(-1px)}
 .st-key-top_row [data-testid="stPageLink"] a *{color:#fff!important}
 
-/* a book on a shelf page */
-.book{display:flex;gap:14px}
+/* page and section titles */
+.eyebrow{display:block;font-size:12px;color:#839083;letter-spacing:.1px;
+ margin-bottom:-6px}
+.stMain h1 [data-heading-text]::after{content:" ✧";font-size:.55em;color:var(--gold);
+ vertical-align:middle}
+.stMain .st-key-journal h1 [data-heading-text]::after{content:none}
+
+/* the home page hero: the illustration with words over its dark side */
+.hero{position:relative;border-radius:14px;overflow:hidden;min-height:300px;
+ background:#10261f;display:flex;align-items:center;justify-content:flex-start;
+ animation:rise .5s both}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+ object-position:30% 50%}
+.hero.flip img{transform:scaleX(-1)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(270deg,rgba(9,28,22,.75),rgba(9,28,22,.25) 50%,
+ transparent 70%)}
+.hero.flip::after{transform:scaleX(-1)}
+.hero .words{position:relative;z-index:1;max-width:min(420px,60%);
+ padding:36px 40px 90px;color:#f6f1e3}
+.hero .kicker{font-size:12px;color:#e6d6aa}
+.hero h2{font-family:var(--serif);font-size:clamp(30px,3.4vw,44px);line-height:1.15;
+ color:#fffaf0;margin:10px 0 12px;padding:0;font-weight:600;letter-spacing:-.6px}
+.hero p{font-size:15px;color:#e3e7dc;margin:0;line-height:1.6}
+.stMain .st-key-hero{position:relative;gap:0}
+.stMain .st-key-hero_button{position:absolute;bottom:30px;inset-inline-start:40px;
+ z-index:2;width:auto}
+.stMain .st-key-hero_button button{background:#f3ead2;color:#203c35;border:0;
+ padding:8px 18px;transition:transform .2s,background .2s}
+.stMain .st-key-hero_button button:hover{background:#fffaf0;color:#173f32;
+ transform:translateY(-1px)}
+
+/* the summary cards, each with a soft icon, all the same width */
+.stMain .st-key-summary>div{flex:1 1 0;min-width:160px}
+.stMain .st-key-summary [data-testid="stMetric"],
+.stMain .st-key-summary .st-key-tile_series{position:relative;
+ padding-inline-start:70px;min-height:96px}
+.stMain .st-key-summary [data-testid="stMetric"]::before,
+.stMain .st-key-summary .st-key-tile_series::before{position:absolute;
+ inset-inline-start:18px;top:22px;width:39px;height:39px;border-radius:10px;
+ display:grid;place-items:center;font-size:18px;background:#eef2e9;color:#6f8668}
+.stMain .st-key-summary>div:nth-child(1) [data-testid="stMetric"]::before{content:"✓"}
+.stMain .st-key-summary>div:nth-child(2) [data-testid="stMetric"]::before{content:"❧";
+ background:#eceff6;color:#8994ac}
+.stMain .st-key-summary>div:nth-child(3) [data-testid="stMetric"]::before{content:"★";
+ background:#f7ede1;color:#b18f53}
+.stMain .st-key-summary .st-key-tile_series::before{content:"✦";background:#f4eae4;
+ color:#be9177}
+
+/* the shelf: status tabs and the cover grid */
+.stMain .st-key-shelf_tab button{font-size:13px;padding:4px 12px}
+.stMain .st-key-shelf_tab button[aria-checked="true"]{background:#2c5546;
+ color:#fff;border-color:#2c5546}
+.stMain .st-key-shelf_tab button[aria-checked="true"] *{color:#fff}
+.stMain .st-key-grid{gap:22px 18px}
+.stMain [class*="st-key-book_"]{position:relative;
+ animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+.tile h3{font-family:var(--serif);font-size:18px;line-height:1.25;margin:12px 0 2px;
+ padding:0;color:var(--ink);font-weight:600}
+.tile .author{font-size:13px}
+.tile .stars{font-size:13px}
+.stage{position:relative;height:245px;border-radius:10px;background:#ebece4;
+ display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage.s1{background:#e6eae2}.stage.s2{background:#eeebe4}.stage.s3{background:#e8ebe7}
+.stage::before{content:"";position:absolute;bottom:21px;left:14%;width:76%;height:20px;
+ background:#434c3620;filter:blur(12px);border-radius:50%}
+.stage .cover{width:132px;height:196px;font-size:15px;padding:18px 12px 14px 20px;
+ font-family:var(--serif);box-shadow:-6px 9px 13px #1e2d2b2a,2px 0 0 #aaa38b;
+ transition:transform .35s}
+.stage .cover small{font-family:var(--sans,inherit);font-size:11px}
+[class*="st-key-book_"]:hover .stage .cover{transform:translateY(-6px) rotate(-2deg)}
+.tag{position:absolute;top:11px;inset-inline-start:11px;z-index:1;font-size:11px;
+ border-radius:5px;padding:3px 8px;color:var(--c);
+ background:color-mix(in srgb,var(--c) 14%,#fbfcf6)}
+.tag.dashed{outline:1px dashed color-mix(in srgb,var(--c) 50%,transparent)}
+/* the whole tile is the link to the book card; its words show on hover */
+.stMain [class*="st-key-book_"] [data-testid="stElementContainer"]:has(
+ [data-testid="stPageLink"]){position:static}
+.stMain [class*="st-key-book_"] [data-testid="stPageLink"]{position:absolute;
+ inset:0;z-index:2}
+.stMain [class*="st-key-book_"] [data-testid="stPageLink"] a{position:absolute;
+ inset:0;display:flex;align-items:flex-start;justify-content:center;
+ padding-top:200px;background:none}
+.stMain [class*="st-key-book_"] [data-testid="stPageLink"] a>*{opacity:0;
+ background:#fffdf0;color:#244f3c;padding:4px 14px;border-radius:6px;
+ transition:opacity .2s}
+.stMain [class*="st-key-book_"] [data-testid="stPageLink"] a:hover>*,
+.stMain [class*="st-key-book_"] [data-testid="stPageLink"] a:focus-visible>*{opacity:1}
+
+/* a book cover drawn in CSS */
 .cover{flex:none;width:78px;height:116px;border-radius:2px 6px 6px 2px;color:#fff;
  background:linear-gradient(90deg,rgba(0,0,0,.3) 0 6px,rgba(255,255,255,.12) 6px 8px,
  transparent 8px),var(--c);font-size:12px;font-weight:700;padding:10px 8px 8px 12px;
@@ -406,11 +373,7 @@ SITE_STYLE = """<style>
  box-shadow:2px 4px 8px rgba(0,0,0,.3);overflow:hidden}
 .cover.lt{color:var(--ink)}
 .cover small{font-weight:400;opacity:.85}
-.info{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
-.info h3{margin:0;padding:0;font-size:18px;line-height:1.25}
-.info p{margin:0}
 .muted,.author{color:var(--muted);font-size:14px;margin:0}
-.author{font-size:15px}
 .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px}
 .chip{display:inline-block;padding:3px 9px;border-radius:5px;font-size:12px;
  font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 15%,#fff);
@@ -427,91 +390,6 @@ SITE_STYLE = """<style>
  background:#e1e8d7}
 .bar>i{display:block;height:100%;width:var(--p);background:var(--accent);
  border-radius:inherit;animation:grow 1.1s .3s cubic-bezier(.2,.8,.2,1) both}
-
-/* the bookcase */
-.st-key-bookcase{position:relative;background:var(--frame);padding:12px 12px 16px;
- border-radius:6px;gap:0;box-shadow:0 24px 40px -24px rgba(40,20,8,.7)}
-.st-key-bookcase [class*="st-key-shelf_"]{height:226px;gap:2px;padding-inline:10px;
- flex-wrap:nowrap;overflow:hidden;
- background:linear-gradient(90deg,rgba(0,0,0,.22),transparent 6%,transparent 94%,
- rgba(0,0,0,.22)),radial-gradient(ellipse at 50% 0%,rgba(255,220,160,.22),
- transparent 65%),var(--back);border-bottom:14px solid var(--plank);
- box-shadow:0 -1px 0 var(--plank-hi) inset}
-.st-key-bookcase [class*="st-key-shelf_"]>div{flex:none;width:auto}
-.decor{display:flex;align-items:flex-end;gap:2px;height:212px}
-.sp{position:relative;flex:none;width:var(--w);height:var(--h);background-color:var(--c);
- border-radius:2px 2px 1px 1px;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
-.sp::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
- background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(255,255,255,.14) 22%,
- transparent 50%,rgba(0,0,0,.25))}
-.sp.r{border-radius:7px 7px 1px 1px}
-.p0{background:linear-gradient(var(--ln),var(--ln)) 0 12%/100% 3px no-repeat,
- linear-gradient(var(--ln),var(--ln)) 0 88%/100% 3px no-repeat,var(--c)}
-.p1{background:repeating-linear-gradient(45deg,transparent 0 5px,var(--ln) 5px 6.5px)
- center/100% 56% no-repeat,var(--c)}
-.p2{background:radial-gradient(circle,var(--ln) 1.4px,transparent 1.9px) 0 0/7px 7px,
- var(--c)}
-.p3{background:linear-gradient(var(--ln),var(--ln)) 0 8%/100% 2px no-repeat,
- linear-gradient(var(--ln),var(--ln)) 0 92%/100% 2px no-repeat,var(--c)}
-.p4{background:repeating-linear-gradient(0deg,transparent 0 7px,var(--ln) 7px 9px)
- center/44% 70% no-repeat,var(--c)}
-.p5{background:var(--c)}
-.sp.lean{transform:rotate(-9deg);transform-origin:bottom left;margin-inline:14px 6px;
- animation:none}
-.stack{display:flex;flex-direction:column;align-items:center;margin-inline:10px;flex:none}
-.fl{width:var(--w);height:var(--h);border-radius:2px;
- border-inline-end:5px solid #f3e7d0;
- background:linear-gradient(90deg,var(--ln) 0 3px,transparent 3px calc(100% - 3px),
- var(--ln) calc(100% - 3px)),var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
-.plant{position:relative;width:52px;height:64px;margin-inline:8px;flex:none}
-.pot{position:absolute;bottom:0;inset-inline:6px;height:26px;background:#b0533a;
- clip-path:polygon(0 0,100% 0,86% 100%,14% 100%)}
-.cac{position:absolute;bottom:22px;inset-inline:14px;height:36px;
- border-radius:12px 12px 4px 4px;
- background:repeating-linear-gradient(90deg,#8fb0b0 0 5px,#7a9e9f 5px 6px)}
-.flower{position:absolute;bottom:56px;inset-inline-start:22px;width:9px;height:9px;
- border-radius:50%;background:#e9c6bd}
-.potion{position:relative;width:34px;height:58px;margin-inline:10px;flex:none}
-.neck{position:absolute;top:0;inset-inline-start:12px;width:10px;height:16px;
- background:rgba(255,255,255,.35);border-radius:2px;box-shadow:0 -3px 0 0 #7a4a2a}
-.glass{position:absolute;bottom:0;inset-inline:0;height:42px;border-radius:50%;
- background:radial-gradient(circle at 40% 60%,#ffe9a8,#e0a440 60%,#b8741e);
- animation:glow 3s ease-in-out infinite}
-.bookend{width:20px;height:110px;background:#c48f3c;flex:none;margin-inline:6px;
- clip-path:polygon(0 0,100% 28%,100% 100%,0 100%)}
-
-/* the gold books: real buttons dressed as books */
-.st-key-bookcase [class*="st-key-nav_"] button{width:52px;height:198px;padding:22px 0;
- position:relative;overflow:hidden;border:0;border-radius:4px 4px 1px 1px;color:#2b1a0c;
- background:linear-gradient(var(--gold),var(--gold)) 0 7%/100% 4px no-repeat,
- linear-gradient(var(--gold),var(--gold)) 0 93%/100% 4px no-repeat,var(--c);
- transition:transform .3s cubic-bezier(.2,.9,.3,1.25),box-shadow .3s,filter .3s;
- animation:rise .5s both}
-.st-key-bookcase [class*="st-key-nav_"] button p{writing-mode:vertical-rl;
- font-weight:800;font-size:15px;white-space:nowrap;background:var(--gold);
- padding:8px 3px;border-radius:3px}
-.st-key-bookcase [class*="st-key-nav_"] button::before{content:"";position:absolute;
- inset:-40% -60%;pointer-events:none;transform:translateY(-100%);
- background:linear-gradient(115deg,transparent 40%,rgba(255,240,200,.55) 50%,
- transparent 60%);
- animation:shimmer 6s ease-in-out infinite;animation-delay:var(--sd,0s)}
-.st-key-bookcase [class*="st-key-nav_"] button:hover,
-.st-key-bookcase [class*="st-key-nav_"] button:focus-visible{
- transform:translateY(-22px) scale(1.05) rotate(-1.5deg);filter:brightness(1.1);
- box-shadow:0 0 22px 4px rgba(246,217,143,.75),0 24px 20px -12px rgba(0,0,0,.6)}
-.st-key-bookcase [class*="st-key-nav_"] button:focus-visible{outline:3px solid #fff7e6}
-.st-key-bookcase [class*="st-key-shelf_"]:has(button:hover){overflow:visible}
-
-/* the magic over the bookcase */
-.st-key-sparkles{position:absolute;inset:0;pointer-events:none;z-index:6}
-.st-key-sparkles div{position:absolute;inset:0}
-.spark{position:absolute;width:var(--s);height:var(--s);background:var(--spark);
- clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
- animation:twinkle var(--t) ease-in-out infinite;animation-delay:var(--dl);
- filter:drop-shadow(0 0 4px rgba(246,217,143,.9))}
-.mote{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--spark);
- box-shadow:0 0 6px 2px rgba(246,217,143,.7);opacity:0;
- animation:drift var(--t) linear infinite;animation-delay:var(--dl)}
 
 /* the book card */
 @keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}
@@ -559,7 +437,6 @@ SITE_STYLE = """<style>
  font-size:17px;white-space:pre-wrap}
 .paper .hint{color:var(--muted)}
 
-@media (max-width:600px){.sp.x,.stack,.plant,.bookend{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;
- transition:none!important}.mote{display:none}.spark{opacity:.7}}
+ transition:none!important}}
 </style>"""

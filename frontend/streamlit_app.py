@@ -74,8 +74,7 @@ pages = {
         st.Page(
             "views/edit_book.py", title=t("nav.edit", lang), icon=":material/edit:"
         ),
-        # Reached from the home page and the book cards, not from the menu
-        st.Page("views/shelf.py", url_path="shelf", visibility="hidden"),
+        # Reached from the covers on the home page, not from the menu
         st.Page("views/book.py", url_path="book", visibility="hidden"),
     ],
 }

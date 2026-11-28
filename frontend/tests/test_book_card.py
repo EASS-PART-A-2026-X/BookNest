@@ -131,9 +131,8 @@ def test_start_window_opens_with_its_fields(fake_backend):
     at.query_params["lang"] = "English"
     at.query_params["shelf"] = "reading"
     at.run()
-    at.switch_page("views/shelf.py").run()
 
-    at.button[0].click().run()
+    at.button(key="quick_start").click().run()
 
     assert [t.label for t in at.text_input] == ["Title", "Author", "Genre", "Series"]
 
