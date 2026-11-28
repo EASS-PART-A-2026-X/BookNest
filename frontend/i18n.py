@@ -467,6 +467,20 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "No covers found. Try the original title, or paste an image link in "
         "'Cover link'.",
     },
+    "picker.english": {"he": "השם באנגלית", "en": "The English title"},
+    "picker.english.placeholder": {
+        "he": "למשל Heartless Marissa Meyer",
+        "en": "e.g. Heartless Marissa Meyer",
+    },
+    "picker.english.hint": {
+        "he": "לספרים רבים בעברית אין כריכה במאגרים. חפשו את הספר בשמו באנגלית: "
+        "הכריכה שתבחרו תישמר לספר הזה.",
+        "en": "Many Hebrew books have no cover in these sources. Search for the "
+        "book by its English title: the cover you choose is saved to this book.",
+    },
+    "picker.english.go": {"he": "חיפוש באנגלית", "en": "Search in English"},
+    "book.cover.change": {"he": "החלפת כריכה", "en": "Change cover"},
+    "book.cover.add": {"he": "הוספת כריכה", "en": "Add a cover"},
     "picker.saved": {
         "he": "הכריכה של '{title}' עודכנה",
         "en": "The cover of '{title}' was updated",

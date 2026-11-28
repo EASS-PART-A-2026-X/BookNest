@@ -7,6 +7,7 @@ and author, and nothing is saved until the user picks. Streamlit only; the
 HTTP calls stay in api.py.
 """
 
+import re
 from html import escape
 
 import streamlit as st
@@ -32,6 +33,35 @@ def is_open(book: api.Book) -> bool:
 
 def query_key(book: api.Book) -> str:
     return f"cover-q-{book.id}"
+
+
+def pending_key(book: api.Book) -> str:
+    # a new search text for the box, set before the box is drawn on the next
+    # run (a widget's value can't change once it is on the page)
+    return f"cover-q-next-{book.id}"
+
+
+HEBREW = re.compile(r"[\u0590-\u05FF]")
+
+
+def search_in_english(book: api.Book, lang: Lang) -> None:
+    """When a Hebrew search finds nothing: a box for the English name. Its
+    covers are listed like any others, and the chosen one is saved to this
+    (Hebrew) book."""
+    with st.form(key="picker_english", border=False):
+        st.caption(t("picker.english.hint", lang))
+        box, go = st.columns([5, 1], vertical_alignment="bottom")
+        english = box.text_input(
+            t("picker.english", lang),
+            placeholder=t("picker.english.placeholder", lang),
+            key=f"cover-en-{book.id}",
+        )
+        sent = go.form_submit_button(
+            t("picker.english.go", lang), icon=":material/translate:", width="stretch"
+        )
+    if sent and english.strip():
+        st.session_state[pending_key(book)] = english.strip()
+        st.rerun()
 
 
 def thumb(url: str, title: str, author: str, source: str) -> str:
@@ -87,6 +117,9 @@ def cover_picker(book: api.Book, lang: Lang) -> None:
             ):
                 save_cover(book, None, lang)
 
+        if pending_key(book) in st.session_state:
+            st.session_state[query_key(book)] = st.session_state.pop(pending_key(book))
+
         with st.form(key="picker_search", border=False):
             box, go = st.columns([5, 1], vertical_alignment="bottom")
             query = box.text_input(
@@ -108,6 +141,8 @@ def cover_picker(book: api.Book, lang: Lang) -> None:
             return
         if not choices:
             st.info(t("picker.none", lang), icon=":material/image_not_supported:")
+            if HEBREW.search(query):
+                search_in_english(book, lang)
             return
 
         st.caption(t("picker.hint", lang))

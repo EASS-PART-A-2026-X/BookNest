@@ -30,7 +30,7 @@ if not books:
 
 # From a book card ("Edit the book", ?id=): choose that book once, then drop
 # the id from the address so choosing another book is not undone on a rerun
-wanted = st.query_params.get("id", "")
+wanted = st.query_params.get("id", "")  # ?cover=1 is read once the book is chosen
 if wanted.isdigit():
     del st.query_params["id"]
     if int(wanted) in books:
@@ -104,6 +104,11 @@ if st.session_state.get(CONFIRM) == book.id:
         if no.button(t("delete.cancel", lang), key="delete-no"):
             del st.session_state[CONFIRM]
             st.rerun()
+
+# From the book card ("Change cover", ?cover=1): open the picker once
+if st.query_params.get("cover") == "1":
+    del st.query_params["cover"]
+    open_picker(book)
 
 if is_open(book):
     cover_picker(book, lang)

@@ -379,6 +379,46 @@ def test_the_current_cover_cannot_be_chosen_again(fake_backend):
     assert current.label == "Current cover" and current.disabled
 
 
+def test_change_cover_link_opens_the_picker(fake_backend):
+    library_of_one(fake_backend)
+    fake_backend.cover_choices["Dune Frank Herbert"] = [choice(GOOGLE)]
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.query_params["lang"] = "English"
+    at.run()
+    at.switch_page("views/edit_book.py")
+    at.query_params["id"] = "1"
+    at.query_params["cover"] = "1"
+    at.run()
+
+    assert at.text_input(key="cover-q-1").value == "Dune Frank Herbert"
+    assert len(picker_covers(at)) == 1
+    assert "cover" not in at.query_params  # once: a reload does not reopen it
+
+
+def test_a_hebrew_search_with_nothing_offers_english(fake_backend):
+    fake_backend.books = [book_json(1, "חסרת לב", author="מאריסה מאייר")]
+    fake_backend.cover_choices["Heartless Marissa Meyer"] = [
+        choice(GOOGLE, "Heartless", "Marissa Meyer")
+    ]
+    at = click(choose(open_page("views/edit_book.py"), 1), "Choose a cover")
+    assert not picker_covers(at)
+
+    at.text_input(key="cover-en-1").input("Heartless Marissa Meyer")
+    click(at, "Search in English")
+
+    assert at.text_input(key="cover-q-1").value == "Heartless Marissa Meyer"
+    assert "Heartless" in picker_covers(at)[0]
+    click(at, "Use this cover")  # saved to the Hebrew book
+    assert fake_backend.sent("PATCH") == [{"cover_url": GOOGLE}]
+
+
+def test_an_english_search_with_nothing_has_no_english_box(fake_backend):
+    at = open_picker(fake_backend)
+
+    assert at.info  # "No covers found"
+    assert not [b for b in at.button if b.label == "Search in English"]
+
+
 def test_remove_the_cover(fake_backend):
     at = open_picker(fake_backend, cover_url=GOOGLE)
 

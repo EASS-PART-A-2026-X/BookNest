@@ -78,6 +78,13 @@ with st.container(key="journal"):
     about, review = st.columns(2, gap="large")
     with about:
         st.html(big_cover(book))
+        # a cover found by itself may be wrong: choose another, or add one
+        st.page_link(
+            "views/edit_book.py",
+            label=t("book.cover.change" if book.cover_url else "book.cover.add", lang),
+            icon=":material/image_search:",
+            query_params={"id": str(book.id), "cover": "1"},
+        )
         status_label = t("field.status", lang)
         st.html(
             journal_heading(t("book.about", lang))
