@@ -10,6 +10,67 @@ a short section below it. Times are Israel time.
 | 2026-11-25 12:25 | Library and Add page: "Something went wrong on the server" | 10+ min, until the API was woken from outside | The site can't wake a sleeping API (see below) | API woke after a direct request; PR #19 added retries and logging |
 | 2026-11-25 13:44 | Planned re-check: spinner, then "The server is still waking up" | 75 s, then the message stays | Same: Render answers the site `502`, `x-render-routing: no-deploy` | PR #20 (merged 25 Nov): the visitor's browser wakes the API |
 | 2026-11-25 16:21 | Live check of PR #20 after the API slept: spinner, then the books | about 25 s | API asleep, as expected | Worked: no error, books shown by themselves |
+| 2026-11-28 13:00 | Nothing on the site; PostHog Activity empty after PR #25 | about 4.5 hours | Three things at once: the key not in booknest-web at first, the EU host for a US project, and a log that said nothing (see below) | Ron fixed the key and host in Render; PR #26 (host to US, a `PostHog:` log line); events seen 17:30 |
+
+## 2026-11-28: PostHog received no events
+
+The site itself worked the whole time; only the analytics (PostHog, task 8) were
+silent. Each cause hid the next one.
+
+**What happened**
+- 12:59: PR #25 merged; Ron had opened a PostHog account and added the key in Render.
+- About 13:10: on the live site I went through pages, clicked a gold book, and added,
+  finished (4 stars), edited and deleted a test book, "PostHog test". It was deleted
+  at the end, and no real book changed. PostHog Activity stayed empty.
+- The code was checked first, so we would know where to look: locally, the real
+  `posthog` library sent an event to a local fake server. It arrived, and a `title`
+  property was dropped on the way. PostHog's EU server answered too.
+
+**The three causes**
+1. **The key was not in booknest-web at first.** Ron found it in the wrong place and
+   moved it.
+2. **Wrong region.** The PostHog project had been opened in the **US** region; the code
+   sent to the **EU** server (`eu.i.posthog.com`), which does not know a US project's
+   key. In PostHog each region is a separate account, so the host must match the
+   project. Ron set `POSTHOG_HOST=https://us.i.posthog.com` in Render.
+3. **The log said nothing.** Render's logs had no PostHog lines at all, so we could not
+   tell "the server has no key" from "PostHog rejects the events". Python prints
+   nothing below WARNING when there is no handler, and Streamlit sets one up only for
+   its own logs.
+
+**What changed**
+- PR #26: the host is US in `render.yaml`, the code's default, `.env.example` and the
+  README, so a new deploy from `render.yaml` won't bring EU back.
+- PR #26: the server writes once `PostHog: on, sending to <host>` or `PostHog: off,
+  no POSTHOG_API_KEY` (never the key), and the PostHog library's warnings and errors
+  reach the log. Tested, with three deliberate breaks, each caught.
+
+**Result**
+- 17:12: PR #26 merged. About 17:20, one visit to the live site (home, the "reading"
+  gold book, statistics). Render's log: `PostHog: on, sending to
+  https://us.i.posthog.com`.
+- About 17:30: Ron saw `page_viewed` and `gold_book_clicked` in PostHog Activity, from
+  `posthog-python`, each visitor a random id. E2.10 works; a screenshot is still to be
+  taken for the submission.
+
+**US instead of EU: does it matter?** Hardly. Only event names, a closed list of
+properties and a random id are sent, never a title, a review or anything about a
+person, and PostHog sees Render's IP, not the visitor's. The README now says US. To move
+to the EU: a new project at `eu.posthog.com`, then change the key and `POSTHOG_HOST` in
+Render and the default in `analytics.py`.
+
+**Next time**
+- First look for the `PostHog:` line in **booknest-web → Logs**. `off` means the key does
+  not reach the server: check it is in booknest-web, named exactly `POSTHOG_API_KEY`,
+  and that a deploy ran after saving. `on` with nothing in Activity: search the log
+  for `posthog` errors, and check that the key belongs to the project you are looking at.
+- After changing environment variables in Render, make sure a deploy runs; "Save only"
+  keeps the old values in the running server.
+
+**Also that day (not a site bug):** another Claude session, doing design work, was
+committing in the same folder at the same time. One of its commits landed on the branch
+of this fix. Nothing was lost; the fix was redone from a clean `main` in a separate
+worktree (`../BookNest-posthog-us`). From now on, parallel work gets its own worktree.
 
 ## 2026-11-25: the site could not wake the sleeping API
 
