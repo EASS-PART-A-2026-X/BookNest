@@ -20,6 +20,9 @@ RTL_STYLE = """<style>
 /* The menu stands on the right, as in a Hebrew book */
 [data-testid="stAppViewContainer"] { flex-direction: row-reverse; }
 [data-testid="stSidebar"] { border-left: 1px solid #e3e7df; border-right: 0; }
+/* Streamlit hides a closed menu by moving it left, which on the right side
+   leaves it over the page (phones): hide it instead */
+[data-testid="stSidebar"][data-collapsed="true"] { visibility: hidden; }
 .stMain [data-testid="stDataFrame"] { direction: ltr; }
 .stMain [data-testid="stMarkdownContainer"],
 .stMain [data-testid="stCaptionContainer"] { text-align: start; }

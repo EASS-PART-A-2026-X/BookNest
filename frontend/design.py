@@ -316,7 +316,8 @@ SITE_STYLE = """<style>
  margin:6px 0 10px}
 .quote small{font-size:11px;color:#8a9383}
 
-/* the top row: language and "add a book" */
+/* the top row: language and "add a book"; on a phone it may take two lines */
+.stMain .st-key-top_row{flex-wrap:wrap;row-gap:8px}
 .st-key-top_row [data-testid="stPageLink"] a{background:var(--accent);color:#fff;
  padding:6px 16px;border-radius:8px;transition:transform .2s,background .2s}
 .st-key-top_row [data-testid="stPageLink"] a:hover{background:var(--deep);
