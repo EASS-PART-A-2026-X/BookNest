@@ -19,6 +19,9 @@ from pydantic_core import to_jsonable_python
 DEFAULT_BACKEND_URL = "http://localhost:8000"
 # Generous: a sleeping free server (Render) can take up to a minute to wake
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
+# Looking for every missing cover asks Google and Open Library once or more per
+# book, so that one request may take longer
+COVERS_TIMEOUT = httpx.Timeout(180.0, connect=10.0)
 PAGE_SIZE = 100  # the most books the backend sends in one reply
 # A sleeping Render service answers 502/503/504 itself until our server is up.
 # Reads are tried again after these pauses (74 s in all); writes never are.
@@ -131,6 +134,16 @@ class SeriesSummary(BaseModel):
     missing_positions: list[int] = []
 
 
+class CoverSearch(BaseModel):
+    """What POST /books/find-covers did: books without a cover, and how many
+    of them got one."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    checked: int
+    found: int
+
+
 class AuthorStats(BaseModel):
     """One author's reading and ratings, as GET /authors sends it."""
 
@@ -164,7 +177,12 @@ def make_client() -> httpx.Client:
 
 
 def send(
-    method: str, path: str, *, params: dict[str, Any] | None = None, body: Any = None
+    method: str,
+    path: str,
+    *,
+    params: dict[str, Any] | None = None,
+    body: Any = None,
+    timeout: httpx.Timeout = TIMEOUT,
 ) -> httpx.Response:
     """One request; every failure that is not a usable reply becomes an ApiError.
 
@@ -172,11 +190,13 @@ def send(
     sent once: sending it again could save the same book twice.
     """
     if method in WRITES:
-        return check(method, path, request_once(method, path, params, body))
+        return check(method, path, request_once(method, path, params, body, timeout))
     start = time.monotonic()
     for delay in (*WAKE_DELAYS, None):
         try:
-            return check(method, path, request_once(method, path, params, body))
+            return check(
+                method, path, request_once(method, path, params, body, timeout)
+            )
         except BackendUnavailable as exc:
             if delay is None or time.monotonic() - start + delay > WAKE_WINDOW:
                 raise
@@ -186,12 +206,18 @@ def send(
 
 
 def request_once(
-    method: str, path: str, params: dict[str, Any] | None, body: Any
+    method: str,
+    path: str,
+    params: dict[str, Any] | None,
+    body: Any,
+    timeout: httpx.Timeout = TIMEOUT,
 ) -> httpx.Response:
     json = None if body is None else to_jsonable_python(body)  # dates -> "2026-01-17"
     try:
         with make_client() as client:
-            return client.request(method, path, params=params, json=json)
+            return client.request(
+                method, path, params=params, json=json, timeout=timeout
+            )
     except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
         # never reached the server: nothing was saved
         raise BackendUnavailable(f"no connection: {exc}") from exc
@@ -329,9 +355,21 @@ def update_book(book_id: int, changes: dict[str, Any]) -> Book:
 
 
 def find_cover(book_id: int) -> Book:
-    """Ask the backend to look for the book's cover in Open Library again.
-    Returns the book; its cover_url is unchanged when nothing was found."""
+    """Ask the backend to look for the book's cover again (Google Books, then
+    Open Library). Returns the book; its cover_url is unchanged when nothing
+    was found."""
     return to_book(send("POST", f"/books/{book_id}/find-cover"))
+
+
+def find_missing_covers() -> CoverSearch:
+    """Ask the backend to look for a cover for every book that has none."""
+    reply = send("POST", "/books/find-covers", timeout=COVERS_TIMEOUT)
+    try:
+        return CoverSearch.model_validate(json_of(reply))
+    except ValidationError as exc:
+        raise BadResponse(
+            f"POST /books/find-covers sent an unexpected shape: {exc}"
+        ) from exc
 
 
 def delete_book(book_id: int) -> None:

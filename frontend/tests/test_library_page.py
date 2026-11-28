@@ -4,6 +4,8 @@
 #             | each row opens its book card
 #   empty:    empty library -> what to do first | no match -> how to clear the filter
 #   filter:   search box | status buttons
+#   covers:   "Find missing covers" -> how many found, the covers show | every
+#             book has one -> says so | server down -> a message, no traceback
 #   failures: server down -> next step, no traceback | bad reply -> clear message
 #             | asleep (503 the whole wake window) -> "waking up" | 500 -> a bug
 #             | the browser is asked to wake the API (BACKEND_URL/health)
@@ -162,6 +164,47 @@ def test_status_buttons_filter_the_list(fake_backend):
     assert shown_titles(at) == ["The Name of the Wind"]
 
 
+# --- covers ---
+
+COVER = "https://books.google.com/books/content?id=abc&printsec=frontcover&img=1"
+
+
+def test_find_missing_covers_saves_them_and_says_how_many(fake_backend):
+    mixed(fake_backend)
+    fake_backend.books[0]["cover_url"] = "https://example.com/has.jpg"
+    fake_backend.covers = {3: COVER, 4: COVER}
+    at = run_app()
+
+    at.button(key="find_covers").click().run()
+
+    assert [t.value for t in at.toast] == ["Found covers for 2 of 3 books without one"]
+    assert fake_backend.sent("POST") == [{}]  # one request, no body
+    hebrew_row = rows(at)[2]
+    assert COVER.replace("&", "&amp;") in hebrew_row  # the new cover shows at once
+
+
+def test_find_missing_covers_when_every_book_has_one(fake_backend):
+    demo(fake_backend)
+    for book in fake_backend.books:
+        book["cover_url"] = "https://example.com/has.jpg"
+    at = run_app()
+
+    at.button(key="find_covers").click().run()
+
+    assert [t.value for t in at.toast] == ["Every book already has a cover"]
+
+
+def test_find_missing_covers_with_the_server_down(fake_backend):
+    demo(fake_backend)
+    at = run_app()
+    fake_backend.fail = refuse
+
+    at.button(key="find_covers").click().run()
+
+    assert not at.exception
+    assert at.error[0].title == "Can't reach the BookNest server"
+
+
 # --- failures ---
 
 
@@ -243,7 +286,7 @@ def test_refresh_after_the_server_is_back_shows_the_books(fake_backend):
 
     fake_backend.fail = None
     demo(fake_backend)
-    at.button[0].click().run()
+    at.button(key="refresh").click().run()
 
     assert not at.error
     assert shown_titles(at) == ["The Final Empire", "The Name of the Wind"]
@@ -258,10 +301,10 @@ def test_filters_survive_a_server_outage(fake_backend):
     at.pills(key="statuses").set_value([Status.READING]).run()
 
     fake_backend.fail = refuse
-    at.button[0].click().run()
+    at.button(key="refresh").click().run()
     assert at.error
     fake_backend.fail = None
-    at.button[0].click().run()
+    at.button(key="refresh").click().run()
 
     assert at.text_input(key="search").value == "rothfuss"
     assert at.pills(key="statuses").value == [Status.READING]

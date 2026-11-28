@@ -19,6 +19,7 @@ from app.schemas import (
     BookPublic,
     BookStatus,
     BookUpdate,
+    CoverSearch,
     SeriesDetail,
     SeriesSummary,
 )
@@ -178,9 +179,26 @@ def update_book(book_id: int, body: BookUpdate, session: db.SessionDep) -> BookP
     return save(session, row)
 
 
+@app.post("/books/find-covers")
+def find_missing_covers(session: db.SessionDep) -> CoverSearch:
+    """Look for a cover for every book that has none, and keep each one found.
+    Books that already have a cover are left as they are."""
+    rows = session.exec(select(Book).where(col(Book.cover_url).is_(None))).all()
+    found = 0
+    for row in rows:
+        cover = covers.find_cover(row.title, row.author)
+        if cover is not None:
+            row.sqlmodel_update({"cover_url": cover, "updated_at": datetime.now(UTC)})
+            session.add(row)
+            found += 1
+    session.commit()
+    return CoverSearch(checked=len(rows), found=found)
+
+
 @app.post("/books/{book_id}/find-cover")
 def find_book_cover(book_id: int, session: db.SessionDep) -> BookPublic:
-    """Look for the book's cover in Open Library again and keep it if found.
+    """Look for the book's cover again (Google Books, then Open Library) and
+    keep it if found.
     Nothing found leaves the book as it was (with any cover it had): the reply
     is the book either way, and the caller compares cover_url."""
     row = get_or_404(session, book_id)

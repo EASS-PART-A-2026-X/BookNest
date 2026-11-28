@@ -126,7 +126,8 @@ Saved by the backend only after validation.
 | GET | `/books/{id}` | Read | 200 | 404 |
 | PATCH | `/books/{id}` | Partial update | 200 | 404, 409, 422 |
 | DELETE | `/books/{id}` | Delete | 204 | 404 |
-| POST | `/books/{id}/find-cover` | Look for the cover in Open Library again; keep it if found | 200 | 404 |
+| POST | `/books/{id}/find-cover` | Look for the cover again (Google Books, then Open Library); keep it if found | 200 | 404 |
+| POST | `/books/find-covers` | Look for a cover for every book without one; reply `{"checked", "found"}` | 200 | |
 | GET | `/series` | All series with progress | 200 | — |
 | GET | `/series/{name}` | One series in position order | 200 | 404 |
 | GET | `/authors` | Authors ranked, with `is_favorite` | 200 | — |

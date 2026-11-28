@@ -3,7 +3,15 @@ with a search box and a status filter. Each row opens its book card."""
 
 import streamlit as st
 
-from books_data import books_changed, load_books, load_or_stop, show_flash
+import api
+from books_data import (
+    books_changed,
+    flash,
+    load_books,
+    load_or_stop,
+    show_flash,
+    show_load_error,
+)
 from design import book_row, eyebrow
 from filters import filter_books, nice_date, series_label, stars
 from i18n import STATUS_LABELS, Lang, t
@@ -13,12 +21,35 @@ show_flash()  # a message left by the last action, e.g. "'Dune' was added"
 
 
 st.html(eyebrow(t("shelf.eyebrow", lang)))
-title, refresh = st.columns([5, 1], vertical_alignment="bottom")
+title, find, refresh = st.columns([4, 2, 1], vertical_alignment="bottom")
 title.title(t("library.title", lang))
 if refresh.button(
-    t("library.refresh", lang), icon=":material/refresh:", width="stretch"
+    t("library.refresh", lang),
+    icon=":material/refresh:",
+    key="refresh",
+    width="stretch",
 ):
     books_changed()
+
+# One search for every book without a cover: Google Books, then Open Library
+if find.button(
+    t("covers.find_all", lang),
+    icon=":material/image_search:",
+    key="find_covers",
+    width="stretch",
+):
+    try:
+        with st.spinner(t("covers.searching", lang)):
+            result = api.find_missing_covers()
+    except api.ApiError as exc:
+        show_load_error(exc, lang)
+    else:
+        books_changed()
+        if result.checked == 0:
+            flash(t("covers.none_missing", lang))
+        else:
+            flash(t("covers.found_all", lang, **result.model_dump()))
+        st.rerun()
 
 books = load_or_stop(lang, load_books)
 

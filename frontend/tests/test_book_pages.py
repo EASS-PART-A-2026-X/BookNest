@@ -285,7 +285,7 @@ def test_find_cover_saves_the_cover_and_refills_the_form(fake_backend):
     fake_backend.covers[1] = "https://covers.openlibrary.org/b/id/9-L.jpg"
     at = choose(open_page("views/edit_book.py"), 1)
 
-    click(at, "Find a cover in Open Library")
+    click(at, "Find a cover")
 
     assert [toast.value for toast in at.toast] == ["Found a cover for 'Dune'"]
     box = at.text_input(key="edit-1-cover_url")
@@ -298,9 +298,9 @@ def test_find_cover_with_nothing_found_says_what_to_do(fake_backend):
     library_of_one(fake_backend)
     at = choose(open_page("views/edit_book.py"), 1)
 
-    click(at, "Find a cover in Open Library")
+    click(at, "Find a cover")
 
-    assert at.info[0].value.startswith("No cover in Open Library")
+    assert at.info[0].value.startswith("No cover in Google Books or Open Library")
 
 
 def test_edit_a_book_that_is_gone_is_friendly(fake_backend):

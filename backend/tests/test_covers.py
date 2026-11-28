@@ -7,7 +7,12 @@
 #             | COVER_LOOKUP=0 -> no lookup | lookup finds nothing -> saved anyway
 #             | a link that is not http(s) -> 422
 #   update:   paste a link | null clears it
+#   google:   with a key, asked first, with title, author and the key | its
+#             thumbnail as https, no page curl | nothing -> Open Library
+#             | Google fails (403, 429, timeout) -> Open Library | no key ->
+#             never asked | the key is never in the log
 #   find:     found -> saved | nothing -> the old cover stays | no book -> 404
+#   find all: only books without a cover are searched | the count of found
 #   old db:   the live table (with language, no cover) gets the column
 from datetime import UTC, datetime
 
@@ -17,7 +22,7 @@ from sqlalchemy import Column, MetaData, Table, insert
 from sqlmodel import Session, select
 
 from app import covers, db
-from app.covers import cover_from_reply, title_variants
+from app.covers import cover_from_reply, google_cover_from_reply, title_variants
 from app.models import Book
 from tests.conftest import make_test_engine
 
@@ -66,7 +71,7 @@ def client_answering(handler):
 
 
 def test_find_cover_on_the_first_title():
-    seen = []
+    seen: list[dict[str, str]] = []
 
     def handler(request):
         seen.append(dict(request.url.params))
@@ -115,6 +120,113 @@ def test_find_cover_finding_nothing_is_none():
 )
 def test_find_cover_never_raises(answer):
     assert REAL_FIND_COVER("Dune", "Frank Herbert", client_answering(answer)) is None
+
+
+# --- Google Books ---
+
+KEY = "test-key-not-real"
+THUMB = "http://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+GOOGLE_COVER = "https://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+
+
+def google_reply(*links):
+    return {"items": [{"volumeInfo": {"imageLinks": link}} for link in links]}
+
+
+def test_google_cover_is_https_without_the_page_curl():
+    reply = google_reply({}, {"thumbnail": THUMB})
+
+    assert google_cover_from_reply(reply) == GOOGLE_COVER
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {"totalItems": 0},
+        {"items": []},
+        google_reply({}),
+        google_reply({"thumbnail": "x"}),
+        [],
+        "text",
+    ],
+)
+def test_google_reply_without_a_cover_is_none(reply):
+    assert google_cover_from_reply(reply) is None
+
+
+def by_host(google, open_library, seen):
+    """A client whose Google and Open Library answers come from two handlers."""
+
+    def handler(request):
+        seen.append((request.url.host, dict(request.url.params)))
+        if request.url.host == "www.googleapis.com":
+            return google(request)
+        return open_library(request)
+
+    return client_answering(handler)
+
+
+def ol_cover(request):
+    return httpx.Response(200, json={"docs": [{"cover_i": 7}]})
+
+
+def test_with_a_key_google_is_asked_first(monkeypatch):
+    monkeypatch.setenv("GOOGLE_BOOKS_API_KEY", KEY)
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    def google(request):
+        return httpx.Response(200, json=google_reply({"thumbnail": THUMB}))
+
+    found = REAL_FIND_COVER(
+        "באר האלוהות", "ברנדון סנדרסון", by_host(google, ol_cover, seen)
+    )
+
+    assert found == GOOGLE_COVER
+    [(host, params)] = seen  # Open Library was not needed
+    assert host == "www.googleapis.com"
+    assert params["q"] == 'intitle:"באר האלוהות" inauthor:"ברנדון סנדרסון"'
+    assert params["key"] == KEY
+
+
+@pytest.mark.parametrize(
+    "google",
+    [
+        lambda request: httpx.Response(200, json={"totalItems": 0}),
+        lambda request: httpx.Response(403, json={"error": "bad key"}),
+        lambda request: httpx.Response(429),
+        lambda request: (_ for _ in ()).throw(httpx.ConnectTimeout("slow")),
+    ],
+    ids=["nothing", "403", "429", "timeout"],
+)
+def test_google_without_a_cover_falls_back_to_open_library(monkeypatch, google):
+    monkeypatch.setenv("GOOGLE_BOOKS_API_KEY", KEY)
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    found = REAL_FIND_COVER("Dune", "Frank Herbert", by_host(google, ol_cover, seen))
+
+    assert found == URL.format(7)
+    assert seen[-1][0] == "openlibrary.org"
+
+
+def test_without_a_key_google_is_never_asked(monkeypatch):
+    monkeypatch.delenv("GOOGLE_BOOKS_API_KEY", raising=False)
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    REAL_FIND_COVER("Dune", "Frank Herbert", by_host(ol_cover, ol_cover, seen))
+
+    assert {host for host, _ in seen} == {"openlibrary.org"}
+
+
+def test_the_key_is_never_in_the_log(monkeypatch, caplog):
+    monkeypatch.setenv("GOOGLE_BOOKS_API_KEY", KEY)
+
+    def google(request):
+        return httpx.Response(403)
+
+    REAL_FIND_COVER("Dune", "Frank Herbert", by_host(google, ol_cover, []))
+
+    assert "Google Books cover lookup failed" in caplog.text
+    assert KEY not in caplog.text
 
 
 # --- the API ---
@@ -262,3 +374,31 @@ def test_live_table_without_covers_gets_the_column(monkeypatch):
         books = session.exec(select(Book)).all()
         assert [(b.title, b.cover_url) for b in books] == [("Dune", None)]
     engine.dispose()
+
+
+# --- find covers for every book without one ---
+
+
+def test_find_covers_searches_only_books_without_one(client, lookups):
+    calls, found = lookups
+    add(client, title="Has one", cover_url="https://example.com/c.jpg")
+    add(client, title="Dune")
+    add(client, title="אלנטריס")
+    calls.clear()
+    found["Dune"] = URL.format(1)
+
+    reply = client.post("/books/find-covers")
+
+    assert reply.status_code == 200
+    assert reply.json() == {"checked": 2, "found": 1}
+    assert sorted(title for title, _ in calls) == ["Dune", "אלנטריס"]
+    saved = {b["title"]: b["cover_url"] for b in client.get("/books").json()}
+    assert saved == {
+        "Has one": "https://example.com/c.jpg",
+        "Dune": URL.format(1),
+        "אלנטריס": None,
+    }
+
+
+def test_find_covers_in_an_empty_library(client):
+    assert client.post("/books/find-covers").json() == {"checked": 0, "found": 0}
