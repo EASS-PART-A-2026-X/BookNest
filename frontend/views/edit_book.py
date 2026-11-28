@@ -27,6 +27,13 @@ if not books:
     st.page_link("views/add_book.py", label=t("empty.add", lang), icon=":material/add:")
     st.stop()
 
+# From a book card ("Edit the book", ?id=): choose that book once, then drop
+# the id from the address so choosing another book is not undone on a rerun
+wanted = st.query_params.get("id", "")
+if wanted.isdigit():
+    del st.query_params["id"]
+    if int(wanted) in books:
+        st.session_state["edit_book"] = int(wanted)
 if st.session_state.get("edit_book") not in books:  # deleted, or other language
     st.session_state["edit_book"] = None  # also clears the name shown in the box
 book_id = st.selectbox(

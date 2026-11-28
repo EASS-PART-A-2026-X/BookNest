@@ -1,6 +1,7 @@
 # Testing strategy for the home page (AppTest).
-#   numbers: read this year, reading now, average, active series
-#   hero:    the illustration and "Back to my story"
+#   numbers: read this year (and in all), reading now, average, active series
+#   hero:    the illustration | "Back to my story" opens the book I'm reading
+#            now, with its review window | reading nothing -> start a new book
 #   shelf:   "All" shows every book, as covers | each tab only its books, with
 #            counts | "want" includes unreleased | the tab lives in ?shelf= and
 #            keeps ?lang= | an unknown ?shelf= falls back to "All" | sort order
@@ -79,9 +80,19 @@ def test_home_shows_the_numbers(fake_backend):
     numbers = {m.label: m.value for m in at.metric}
     assert numbers["Average rating"] == "4.0"  # (5 + 3) / 2
     assert numbers["Reading now"] == "1"
+    [this_year] = [m for m in at.metric if m.label == "Read this year"]
+    assert this_year.delta == "In all: 2"
     assert "Read this year" in numbers
     assert "Active series: **Mistborn**" in [c.value for c in at.caption]
     assert "1 of 3 read" in str(at.get("progress")[0].proto.text)
+
+
+def hero_link(at):
+    return [
+        (link.label, link.proto.page, link.proto.query_string)
+        for link in at.get("page_link")
+        if "write=1" in link.proto.query_string
+    ]
 
 
 def test_home_has_the_hero(fake_backend):
@@ -91,18 +102,35 @@ def test_home_has_the_hero(fake_backend):
 
     [hero] = [e.value for e in at.html if 'class="hero' in e.value]
     assert "/app/static/library.jpg" in hero and "One more page." in hero
-    assert at.button(key="hero_button").label == "Back to my story"
 
 
-def test_back_to_my_story_shows_what_i_am_reading(fake_backend):
+def test_back_to_my_story_opens_the_book_i_am_reading(fake_backend):
     demo(fake_backend)
+
     at = open_home()
 
-    at.button(key="hero_button").click().run()
+    assert hero_link(at) == [("Back to my story", "book", "id=3&write=1")]
 
-    shown = covers(at)
-    assert len(shown) == 1 and "The Well of Ascension" in shown[0]
-    assert at.query_params["shelf"] == "reading"
+
+def test_back_to_my_story_picks_the_latest_started_book(fake_backend):
+    demo(fake_backend)
+    fake_backend.books.append(
+        book_json(6, "Warbreaker", status="reading", started_at="2026-11-01")
+    )
+    fake_backend.books[2]["started_at"] = "2026-10-01"
+
+    at = open_home()
+
+    assert hero_link(at)[0][2] == "id=6&write=1"
+
+
+def test_reading_nothing_offers_to_start_a_book(fake_backend):
+    fake_backend.books = [book_json(1, "Done")]
+
+    at = open_home()
+
+    assert not hero_link(at)
+    assert "I started a new book" in [b.label for b in at.button]
 
 
 # --- the shelf ---
@@ -185,7 +213,7 @@ def test_each_cover_links_to_its_book_card(fake_backend):
     links = [
         (link.proto.page, link.proto.query_string)
         for link in at.get("page_link")
-        if link.proto.page == "book"
+        if link.proto.page == "book" and "write" not in link.proto.query_string
     ]
     assert sorted(links) == [("book", "id=1"), ("book", "id=2")]
 
@@ -227,5 +255,5 @@ def test_home_in_hebrew(fake_backend):
 
     assert at.title[0].value == "הספרייה שלי"
     assert tabs(at)[1] == "בקריאה 1"
-    assert at.button(key="hero_button").label == "חוזרים לסיפור שלי"
+    assert hero_link(at)[0][0] == "חוזרים לסיפור שלי"
     assert 'class="hero flip"' not in "".join(e.value for e in at.html)

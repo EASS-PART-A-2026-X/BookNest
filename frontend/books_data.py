@@ -76,6 +76,8 @@ def show_flash() -> None:
     if FLASH not in st.session_state:
         return
     message, celebrate = st.session_state.pop(FLASH)
-    st.toast(message, icon="🎉" if celebrate else "✅")
+    st.toast(
+        message, icon=":material/celebration:" if celebrate else ":material/check:"
+    )
     if celebrate:
         st.balloons()

@@ -259,12 +259,18 @@ def sidebar_brand(tagline: str) -> str:
     )
 
 
-def sidebar_quote(quote: str, signoff: str) -> str:
-    """The quiet card at the bottom of the menu."""
+def sidebar_quote(quote: str, who: str) -> str:
+    """The quiet card at the bottom of the menu: a quote and who said it."""
     return (
-        f'<div class="quote"><span aria-hidden="true">✧</span><p>{escape(quote)}</p>'
-        f"<small>{escape(signoff)}</small></div>"
+        f'<figure class="quote"><span aria-hidden="true">✧</span>'
+        f"<blockquote>{escape(quote)}</blockquote>"
+        f"<figcaption>— {escape(who)}</figcaption></figure>"
     )
+
+
+def quote_line(quote: str, who: str) -> str:
+    """A quote as the small line above a page title, with who said it."""
+    return f'<span class="eyebrow qline">{escape(quote)} <b>~ {escape(who)}</b></span>'
 
 
 SITE_STYLE = """<style>
@@ -280,6 +286,8 @@ SITE_STYLE = """<style>
  font-weight:600;letter-spacing:-.5px}
 .stMain h1{font-size:clamp(30px,3.2vw,36px);line-height:1.2;font-weight:700}
 .stMain [data-testid="stCaptionContainer"]{color:var(--muted)}
+/* Streamlit's link icon next to every heading: not needed here */
+[data-testid="stHeaderActionElements"]{display:none}
 
 /* summary cards (st.metric) and card containers */
 .stMain [data-testid="stMetric"]{background:var(--card);
@@ -353,14 +361,17 @@ SITE_STYLE = """<style>
 .quote{background:#eef2e9;border-radius:12px;padding:22px 18px 18px;text-align:center;
  margin:20px 4px 10px}
 .quote>span{color:var(--gold);font-size:20px}
-.quote p{font-family:var(--font);font-size:18px;line-height:1.55;color:var(--ink);
- margin:6px 0 10px}
-.quote small{font-size:11px;color:#8a9383}
+.quote blockquote{font-size:16px;line-height:1.55;color:var(--ink);margin:6px 0 10px;
+ padding:0;border:0}
+.quote figcaption{font-size:12px;color:#8a9383}
+.qline{font-size:13px}
+.qline b{font-weight:500;color:#6f7d72}
 
 /* segmented buttons (language, shelf tabs) as separate pills, like Codex's
    filters. Streamlit joins them with corners rounded for left-to-right only,
    which in Hebrew made each half look cut off */
-.stMain [data-testid="stButtonGroup"]>div{gap:4px}
+.stMain [data-testid="stButtonGroup"]>div{gap:4px;overflow:visible;
+ padding-inline:2px}
 .stMain [data-testid="stButtonGroup"] button{border-radius:7px!important;
  border:1px solid var(--line)!important;background:transparent}
 .stMain [data-testid="stButtonGroup"] button:hover{background:#e9eee2}
@@ -405,10 +416,12 @@ SITE_STYLE = """<style>
 .stMain .st-key-hero{position:relative;gap:0}
 .stMain .st-key-hero_button{position:absolute;bottom:30px;inset-inline-start:40px;
  z-index:2;width:auto}
-.stMain .st-key-hero_button button{background:#f3ead2;color:#203c35;border:0;
- padding:8px 18px;transition:transform .2s,background .2s}
-.stMain .st-key-hero_button button:hover{background:#fffaf0;color:#173f32;
- transform:translateY(-1px)}
+.stMain .st-key-hero_button button,.stMain .st-key-hero_button a{
+ background:#f3ead2;color:#203c35;border:0;border-radius:8px;padding:8px 18px;
+ transition:transform .2s,background .2s}
+.stMain .st-key-hero_button a *{color:#203c35!important}
+.stMain .st-key-hero_button button:hover,.stMain .st-key-hero_button a:hover{
+ background:#fffaf0;color:#173f32;transform:translateY(-1px)}
 
 /* the summary cards, each with a soft icon, all the same width */
 .stMain .st-key-summary>div{flex:1 1 0;min-width:160px}

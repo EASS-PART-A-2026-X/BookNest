@@ -120,16 +120,6 @@ def test_shelf_tab_is_counted(fake_backend, posthog):
     assert posthog.last("shelf_filtered") == {"shelf": "finished"}
 
 
-def test_back_to_my_story_opens_the_reading_tab(fake_backend, posthog):
-    fake_backend.books = [book_json(1, "Done")]
-    at = open_app()
-
-    at.button(key="hero_button").click().run()
-
-    assert at.segmented_control(key="shelf_tab").value == "reading"
-    assert posthog.last("shelf_filtered") == {"shelf": "reading"}
-
-
 def test_adding_a_book_sends_no_title(fake_backend, posthog):
     at = open_app("views/add_book.py")
     at.text_input(key="add-0-title").input("My secret diary")

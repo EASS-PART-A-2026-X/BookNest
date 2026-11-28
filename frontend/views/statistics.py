@@ -212,7 +212,7 @@ rows = [
         t("column.average", lang): (
             "" if author.average_rating is None else stars(round(author.average_rating))
         ),
-        t("column.favorite", lang): "⭐" if author.is_favorite else "",
+        t("column.favorite", lang): "★" if author.is_favorite else "",
     }
     for author in authors
 ]

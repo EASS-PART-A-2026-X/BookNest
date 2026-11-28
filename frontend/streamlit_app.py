@@ -4,6 +4,7 @@ Run from frontend/:  uv run streamlit run streamlit_app.py
 """
 
 import html
+import random
 
 import streamlit as st
 
@@ -11,8 +12,11 @@ from analytics import page_viewed
 from api import wake_url
 from design import SITE_STYLE, sidebar_brand, sidebar_quote
 from i18n import DEFAULT_LANG, LANGUAGE_NAMES, LANGUAGES, RTL_STYLE, t
+from quotes import quote_for_page
 
-st.set_page_config(page_title="BookNest", page_icon="📚", layout="wide")
+st.set_page_config(
+    page_title="BookNest", page_icon=":material/menu_book:", layout="wide"
+)
 
 # Wake the API from the visitor's browser. On Render's free plan a sleeping API
 # is woken only by requests from outside Render; requests from this site (inside
@@ -82,7 +86,11 @@ page = st.navigation(pages)
 with st.sidebar:
     st.html(sidebar_brand(t("brand.tagline", lang)))
     with st.container(key="side_quote"):
-        st.html(sidebar_quote(t("side.quote", lang), t("side.signoff", lang)))
+        # A new quote on each visit and each move to another page (quotes.py)
+        quote = quote_for_page(
+            st.session_state, lang, page.url_path or "home", random.Random()
+        )
+        st.html(sidebar_quote(quote.text, quote.who))
 add_slot.page_link("views/add_book.py", label=t("nav.add", lang), icon=":material/add:")
 page_viewed(page.url_path or "home", lang)
 page.run()

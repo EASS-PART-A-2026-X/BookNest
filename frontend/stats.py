@@ -78,6 +78,22 @@ def sort_books(books: list[Book], order: str) -> list[Book]:
     return sorted(books, key=lambda book: (book.created_at, book.id), reverse=True)
 
 
+def finished_total(books: list[Book]) -> int:
+    """How many books I have finished, in all years."""
+    return sum(1 for b in books if b.status == Status.FINISHED)
+
+
+def current_book(books: list[Book]) -> Book | None:
+    """The book I'm reading now: the latest started one (a start date beats
+    none), then the latest changed. None when nothing is being read."""
+    reading = [b for b in books if b.status == Status.READING]
+    return max(
+        reading,
+        key=lambda b: (b.started_at or date.min, b.updated_at),
+        default=None,
+    )
+
+
 def current_series(series: list[SeriesSummary]) -> SeriesSummary | None:
     """The first series I'm in the middle of: one book read and a next one."""
     return next((s for s in series if s.read_count > 0 and s.next_to_read), None)

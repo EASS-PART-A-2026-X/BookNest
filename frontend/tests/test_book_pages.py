@@ -70,7 +70,7 @@ def choose(at, book_id):
 # --- add ---
 
 
-def test_add_book_saves_it_in_the_chosen_language_and_returns_to_the_library(
+def test_add_book_saves_it_in_the_chosen_language_and_opens_its_card(
     fake_backend,
 ):
     at = open_page("views/add_book.py")
@@ -88,10 +88,15 @@ def test_add_book_saves_it_in_the_chosen_language_and_returns_to_the_library(
         "language": "en",
     }
     assert [toast.value for toast in at.toast] == ["'Dune' was added"]
-    assert at.text_input(key=add("title", round_=1)).value == ""  # ready for the next
+    # the new book's card, in the same language
+    assert at.title[0].value == "Dune"
+    assert at.query_params["id"] == "1"
+    assert at.query_params["lang"] == "English"
 
     at.switch_page("views/library.py").run()
     assert "<h3>Dune</h3>" in listed(at)  # fresh, not cached
+    at.switch_page("views/add_book.py").run()
+    assert at.text_input(key=add("title", round_=1)).value == ""  # ready for the next
 
 
 def test_add_book_shows_422_in_words_and_keeps_the_values(fake_backend):
@@ -182,6 +187,19 @@ def library_of_one(fake_backend, **fields):
     fake_backend.books = [book_json(1, "Dune", author="Frank Herbert", **fields)]
 
 
+def test_edit_link_from_a_book_card_chooses_that_book(fake_backend):
+    fake_backend.books = [book_json(1, "Dune"), book_json(2, "Emma")]
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.query_params["lang"] = "English"
+    at.query_params["id"] = "2"
+    at.run()
+    at.switch_page("views/edit_book.py").run()
+
+    assert at.selectbox(key="edit_book").value == 2
+    assert at.text_input(key="edit-2-title").value == "Emma"
+    assert "id" not in at.query_params  # choosing another book is not undone
+
+
 def test_edit_sends_only_the_changed_field(fake_backend):
     library_of_one(fake_backend, rating=3, genre="Science fiction")
     at = choose(open_page("views/edit_book.py"), 1)
@@ -211,7 +229,7 @@ def test_finishing_a_book_celebrates(fake_backend):
     click(at, "Save changes")
 
     assert fake_backend.sent("PATCH") == [{"status": "finished"}]
-    assert [toast.value for toast in at.toast] == ["Well done! You finished 'Dune' 🎉"]
+    assert [toast.value for toast in at.toast] == ["Well done! You finished 'Dune'"]
     assert at.get("balloons")
 
 

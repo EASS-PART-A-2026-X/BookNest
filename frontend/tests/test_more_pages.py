@@ -115,7 +115,7 @@ def test_finished_series_says_so(fake_backend):
 
     at = open_page("views/series.py")
 
-    assert "Every book read 🎉" in texts(at)
+    assert "Every book read" in texts(at)
 
 
 def test_no_series_says_what_to_do(fake_backend):
@@ -280,7 +280,7 @@ def test_only_a_favorite_author_gets_a_star(fake_backend):
 
     table = at.dataframe[0].value
     assert list(table["Author"]) == ["Brandon Sanderson", "Patrick Rothfuss"]
-    assert list(table["Favorite"]) == ["⭐", ""]
+    assert list(table["Favorite"]) == ["★", ""]
     assert list(table["Average"]) == ["★★★★☆", "★★★☆☆"]
 
 

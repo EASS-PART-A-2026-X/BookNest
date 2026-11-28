@@ -10,15 +10,18 @@ import streamlit as st
 
 from analytics import track
 from books_data import load_books, load_or_stop, load_series, show_flash
-from design import book_tile, eyebrow, hero
+from design import book_tile, eyebrow, hero, quote_line
 from filters import stars
 from i18n import STATUS_LABELS, Lang, t
 from quick import start_new_book
+from quotes import HOME_QUOTE
 from stats import (
     ORDERS,
     SHELVES,
     average_rating,
+    current_book,
     current_series,
+    finished_total,
     read_this_year,
     reading_now,
     shelf_books,
@@ -28,7 +31,7 @@ from stats import (
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
 show_flash()
 
-st.html(eyebrow(t("home.eyebrow", lang)))
+st.html(quote_line(*HOME_QUOTE[lang]))
 st.title(t("home.title", lang))
 
 books = load_or_stop(lang, load_books)
@@ -51,17 +54,28 @@ with st.container(key="hero"):
             flip=lang == "en",
         )
     )
-    st.button(
-        t("hero.button", lang),
-        icon=":material/auto_stories:",
-        key="hero_button",
-        on_click=show_shelf,
-        args=("reading",),
-    )
+    # "Back to my story": the book I'm reading now, with its review window
+    # open (?write=1). Reading nothing: start a new book instead
+    reading = current_book(books)
+    with st.container(key="hero_button"):
+        if reading is not None:
+            st.page_link(
+                "views/book.py",
+                label=t("hero.button", lang),
+                icon=":material/auto_stories:",
+                query_params={"id": str(reading.id), "write": "1"},
+            )
+        elif st.button(t("quick.start.button", lang), icon=":material/add:"):
+            start_new_book(lang)
 
 with st.container(horizontal=True, key="summary"):
     st.metric(
-        t("stats.this_year", lang), read_this_year(books, date.today()), border=True
+        t("stats.this_year", lang),
+        read_this_year(books, date.today()),
+        delta=t("home.read_total", lang, n=finished_total(books)),
+        delta_color="off",
+        delta_arrow="off",
+        border=True,
     )
     st.metric(t("stats.reading", lang), reading_now(books), border=True)
     average = average_rating(books)

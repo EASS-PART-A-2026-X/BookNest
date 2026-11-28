@@ -19,6 +19,7 @@ from design import (
     hero,
     journal_fields,
     month_chart,
+    quote_line,
     rating_stars,
     review_paper,
     sidebar_brand,
@@ -153,3 +154,11 @@ def test_a_cover_link_is_escaped():
     html = cover(book(1, cover_url='https://x.com/a.jpg"onerror="x'), "c")
 
     assert '"onerror="' not in html and "&quot;onerror=&quot;" in html
+
+
+def test_quotes_show_who_said_them_and_are_escaped():
+    card = sidebar_quote("Books <are> doors.", "A & B")
+    line = quote_line("Read <more>.", "C & D")
+
+    assert "Books &lt;are&gt; doors." in card and "— A &amp; B" in card
+    assert "Read &lt;more&gt;." in line and "~ C &amp; D" in line

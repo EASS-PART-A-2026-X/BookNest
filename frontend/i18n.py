@@ -119,11 +119,6 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "nav.section.world": {"he": "העולם שלך, בין הדפים", "en": "Your world, in pages"},
     "nav.section.more": {"he": "עוד קצת קסם", "en": "A little more magic"},
     "brand.tagline": {"he": "לכל ספר יש כאן מקום", "en": "A place for every book"},
-    "side.quote": {
-        "he": "יש אלף דרכים ללכת לאיבוד. ספר הוא האהובה עלינו.",
-        "en": "There are a thousand ways to get lost. A book is our favourite.",
-    },
-    "side.signoff": {"he": "רק עוד פרק אחד...", "en": "Just one more chapter..."},
     # --- series ---
     "series.title": {"he": "הסדרות שלי", "en": "My series"},
     "series.eyebrow": {
@@ -143,7 +138,7 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "{read} of {known} read",
     },
     "series.next": {"he": "הבא בתור: **{title}**", "en": "Next up: **{title}**"},
-    "series.done": {"he": "כל הספרים בסדרה נקראו 🎉", "en": "Every book read 🎉"},
+    "series.done": {"he": "כל הספרים בסדרה נקראו", "en": "Every book read"},
     "series.missing": {
         "he": "חסרים בספרייה: {positions}",
         "en": "Not in your library yet: {positions}",
@@ -162,10 +157,6 @@ TEXTS: dict[str, dict[Lang, str]] = {
     # --- home: the hero, the summary cards and the shelf ---
     "nav.home": {"he": "הספרייה שלי", "en": "My library"},
     "home.title": {"he": "הספרייה שלי", "en": "My library"},
-    "home.eyebrow": {
-        "he": "קצת שקט. הרבה עולמות.",
-        "en": "A little quiet. Many worlds.",
-    },
     "hero.kicker": {
         "he": "המקום שבו העולם עושה הפסקה",
         "en": "Where the world takes a break",
@@ -180,6 +171,7 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "still waiting just for you.",
     },
     "hero.button": {"he": "חוזרים לסיפור שלי", "en": "Back to my story"},
+    "home.read_total": {"he": "בסך הכול: {n}", "en": "In all: {n}"},
     "home.series": {"he": "סדרה פעילה", "en": "Active series"},
     "home.series.none": {"he": "אין סדרה באמצע", "en": "No series in progress"},
     "home.empty": {
@@ -217,6 +209,7 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "shelf.open": {"he": "לכרטיס הספר", "en": "Open the book card"},
     "book.kicker": {"he": "כרטיס ספר", "en": "Book card"},
     "book.back": {"he": "חזרה למדף", "en": "Back to the shelf"},
+    "book.edit_all": {"he": "עריכת הספר", "en": "Edit the book"},
     "book.about": {"he": "על הספר", "en": "About the book"},
     "book.time": {"he": "כמה זמן לקח לי", "en": "How long it took me"},
     "book.days": {"he": "ימים", "en": "days"},
@@ -279,8 +272,8 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "'{title}' is on the 'Reading now' shelf",
     },
     "quick.finished": {
-        "he": "כל הכבוד! '{title}' עבר למדף 'ספרים שקראתי' 🎉",
-        "en": "Well done! '{title}' moved to 'Books I read' 🎉",
+        "he": "כל הכבוד! '{title}' עבר למדף 'ספרים שקראתי'",
+        "en": "Well done! '{title}' moved to 'Books I read'",
     },
     "stats.title": {"he": "סיפור הקריאה שלי", "en": "My reading story"},
     "stats.eyebrow": {
@@ -393,8 +386,8 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "stats.by_rating": {"he": "איך דירגתי", "en": "How I rated"},
     "stats.by_status": {"he": "הספרייה לפי סטטוס", "en": "Library by status"},
     "stats.favorite_rule": {
-        "he": "⭐ סופר אהוב: לפחות 2 ספרים מדורגים, בממוצע 4 ומעלה.",
-        "en": "⭐ Favorite: at least 2 rated books, averaging 4 or more.",
+        "he": "★ סופר אהוב: לפחות 2 ספרים מדורגים, בממוצע 4 ומעלה.",
+        "en": "★ Favorite: at least 2 rated books, averaging 4 or more.",
     },
     "column.rank": {"he": "מקום", "en": "Rank"},
     "column.books_read": {"he": "נקראו", "en": "Books read"},
@@ -526,8 +519,8 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "edit.nothing": {"he": "אין שינויים לשמירה", "en": "Nothing changed"},
     "edit.done": {"he": "'{title}' נשמר", "en": "'{title}' was saved"},
     "edit.finished": {
-        "he": "כל הכבוד! סיימת את '{title}' 🎉",
-        "en": "Well done! You finished '{title}' 🎉",
+        "he": "כל הכבוד! סיימת את '{title}'",
+        "en": "Well done! You finished '{title}'",
     },
     "delete.button": {"he": "מחיקה", "en": "Delete"},
     "delete.confirm": {
