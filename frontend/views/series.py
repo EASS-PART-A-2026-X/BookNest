@@ -1,4 +1,4 @@
-"""Series: one card per series in the chosen language, two to a row as in Codex's
+"""Series: one card per series, two to a row as in Codex's
 design: its covers, progress and what's next."""
 
 import streamlit as st

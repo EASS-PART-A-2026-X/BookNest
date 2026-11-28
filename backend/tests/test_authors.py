@@ -6,7 +6,7 @@
 #            | the rule sees the exact average, not the rounded one
 #   order:   books read, then average (none last), then name
 #   changes: the view follows PATCH and DELETE
-#   seed:    the demo library gives one favorite, in each language
+#   seed:    the demo library gives one favorite
 import pytest
 
 from app.authors import is_favorite
@@ -177,19 +177,10 @@ def test_view_follows_edit_and_delete(client):
 def test_seed_authors_view(client, session):
     seed_if_empty(session)  # the same database the client reads
 
-    sanderson, rothfuss = client.get("/authors", params={"language": "en"}).json()
+    sanderson, rothfuss = client.get("/authors").json()
 
     assert (sanderson["name"], sanderson["books_read"]) == ("Brandon Sanderson", 2)
     assert sanderson["average_rating"] == 4.5
     assert sanderson["is_favorite"] is True
     assert (rothfuss["name"], rothfuss["books_read"]) == ("Patrick Rothfuss", 1)
     assert rothfuss["is_favorite"] is False
-
-
-def test_seed_authors_view_in_hebrew(client, session):
-    seed_if_empty(session)
-
-    sanderson, rothfuss = client.get("/authors", params={"language": "he"}).json()
-
-    assert (sanderson["name"], sanderson["is_favorite"]) == ("ברנדון סנדרסון", True)
-    assert (rothfuss["name"], rothfuss["is_favorite"]) == ("פטריק רותפס", False)

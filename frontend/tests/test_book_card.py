@@ -1,8 +1,7 @@
 # Testing strategy for the book card page (?id=) and its quick windows (AppTest).
 #   card:    every field | the days sum for a finished book | stars and review
 #            | the button follows the status | "Start reading" sends a PATCH
-#   missing: unknown id, not a number, a book of the other language -> a
-#            friendly message, no traceback | server down
+#   missing: unknown id, not a number -> a friendly message, no traceback | server down
 #   windows: "Edit rating and review" opens with the review and a plain Save
 #            | "I started a new book" opens with its fields. (AppTest reruns the
 #            whole page on a click inside a window, which closes it, so saving
@@ -100,12 +99,14 @@ def test_unknown_book_is_friendly(fake_backend):
         assert [i.title for i in at.info] == ["Book not found"]
 
 
-def test_a_book_of_the_other_language_is_not_shown(fake_backend):
+def test_a_hebrew_book_opens_in_english_too(fake_backend):
+    # one library: the card of a book written in Hebrew opens in English
     fake_backend.books = [finished_book(language="he")]
 
-    at = open_card(7)  # English library
+    at = open_card(7)  # the site in English
 
-    assert [i.title for i in at.info] == ["Book not found"]
+    assert not at.info
+    assert at.button  # its edit button, as for any book
 
 
 def test_card_with_the_server_down(fake_backend):

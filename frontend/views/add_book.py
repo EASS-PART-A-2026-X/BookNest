@@ -20,7 +20,6 @@ ROUND = "add_round"  # session_state: a new number gives a new, empty form
 
 st.html(eyebrow(t("add.eyebrow", lang)))
 st.title(t("add.title", lang))
-st.caption(t("add.language", lang))
 round_ = st.session_state.setdefault(ROUND, 0)
 values = book_form(lang, None, prefix=f"add-{round_}")
 

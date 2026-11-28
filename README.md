@@ -62,8 +62,7 @@ curl -sS --retry 10 --retry-all-errors --retry-delay 1 localhost:8000/health
 
 Expected: `{"status":"ok"}` (one or two `curl: (52)` lines while the server starts are normal).
 Open <http://localhost:8000/docs> to try every route in the browser; with
-`SEED_DEMO_DATA=1` the library starts with six demo books in English and the
-same six in Hebrew.
+`SEED_DEMO_DATA=1` an empty library starts with six demo books.
 
 Stop and remove the container (the data stays in the `booknest-data` volume):
 
@@ -102,7 +101,7 @@ If the backend is stopped or asleep, the page first waits for it (up to about 75
 again after short pauses), then says what happened and offers **Refresh**; nothing crashes.
 
 **Add, edit, delete.** **Add a book** shows only the fields that fit the chosen status
-(a rating only for a finished book, for example) and saves the book in the chosen language.
+(a rating only for a finished book, for example) and saves the book with the language it was added in.
 **Edit a book**: choose a book, change it, and only the changed fields are sent (PATCH).
 **Delete** asks first ("This can't be undone") and deletes only after **Yes, delete**.
 When a save fails, the form keeps what was typed and says why, in words:
@@ -131,8 +130,8 @@ Every odd reply is written to the frontend log (method, path, status, Render's
 so on Render you can see in **booknest-web → Logs** what the backend's address answered.
 
 **Hebrew and English.** The site opens in Hebrew, right to left. The **עברית | English**
-button at the top switches the words on the screen *and* the books: each book has a
-`language`, and the page asks the backend only for books in the chosen language. The choice
+button at the top switches the words on the screen only: there is one library, and
+every book shows in both languages, with its title and review as they were written. The choice
 is kept in the address (`?lang=English`), so a reload or a shared link keeps it.
 Every text lives in `frontend/i18n.py`; to add one, add a key with both languages
 (`tests/test_i18n.py` fails if a language is missing).
@@ -180,7 +179,7 @@ Every setting is listed in [.env.example](.env.example). `.env` is git-ignored.
 | Variable | Default | Meaning |
 |---|---|---|
 | `DATABASE_URL` | `sqlite:///./data/booknest.db` | Where the SQLite database lives, relative to the working directory (`backend/` locally, `/app` in Docker, which is the volume mount) |
-| `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts the demo books on startup: six in English and the same six in Hebrew, each set **only into a language that has no books yet**. Off by default so demo books never mix into a real library |
+| `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts six demo books on startup, **only into an empty library** (no book in any language). Off by default so demo books never mix into a real library |
 | `BACKEND_URL` | `http://localhost:8000` | Frontend only: where the Streamlit app finds the backend API |
 | `COVER_LOOKUP` | `1` | Backend only: `0` stops looking up covers in Open Library when a book is added (tests never reach it either way) |
 | `PORT` | `8000` (backend), `8501` (frontend) | The port each Docker image listens on; Render sets it |
@@ -247,7 +246,7 @@ quiet spell takes up to a minute).
   [docs/INCIDENTS.md](docs/INCIDENTS.md), with what was seen, the cause and the fix.
 - **Why Neon:** a free Render service has no lasting disk, so SQLite would lose every
   book on each restart. With Neon the data outlives every deploy and every sleep.
-  Each language's demo books are added only while that language has no books, and
+  Demo books are added only while the library is empty, and
   the `language` column is added to an older table on start, so no manual step is needed.
 
 ## API

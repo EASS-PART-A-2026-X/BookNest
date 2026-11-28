@@ -284,11 +284,12 @@ def to_book(response: httpx.Response) -> Book:
         raise BadResponse(f"not a book: {exc}") from exc
 
 
-def list_books(language: str) -> list[Book]:
-    """Every book in one language, page after page, in the order they were added."""
+def list_books() -> list[Book]:
+    """Every book, in both languages, page after page, in the order they were
+    added. One library: the language button changes the site's words only."""
     books: list[Book] = []
     while True:
-        params = {"language": language, "offset": len(books), "limit": PAGE_SIZE}
+        params = {"offset": len(books), "limit": PAGE_SIZE}
         try:
             page = BOOK_LIST.validate_python(get_json("/books", params))
         except ValidationError as exc:
@@ -298,22 +299,22 @@ def list_books(language: str) -> list[Book]:
             return books
 
 
-def get_list(path: str, adapter: TypeAdapter[Any], language: str) -> Any:
+def get_list(path: str, adapter: TypeAdapter[Any]) -> Any:
     try:
-        return adapter.validate_python(get_json(path, {"language": language}))
+        return adapter.validate_python(get_json(path))
     except ValidationError as exc:
         raise BadResponse(f"GET {path} sent an unexpected shape: {exc}") from exc
 
 
-def list_series(language: str) -> list[SeriesSummary]:
-    """Every series in one language, with its progress, by name."""
-    series: list[SeriesSummary] = get_list("/series", SERIES_LIST, language)
+def list_series() -> list[SeriesSummary]:
+    """Every series, with its progress, by name."""
+    series: list[SeriesSummary] = get_list("/series", SERIES_LIST)
     return series
 
 
-def list_authors(language: str) -> list[AuthorStats]:
-    """Authors of finished books in one language, best first."""
-    authors: list[AuthorStats] = get_list("/authors", AUTHOR_LIST, language)
+def list_authors() -> list[AuthorStats]:
+    """Authors of finished books, best first."""
+    authors: list[AuthorStats] = get_list("/authors", AUTHOR_LIST)
     return authors
 
 

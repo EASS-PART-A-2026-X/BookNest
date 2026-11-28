@@ -85,10 +85,10 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "The server sent an answer this page could not use. Try **Refresh** "
         "in a moment; if it keeps happening, check the backend log.",
     },
-    "empty.title": {"he": "אין עדיין ספרים בעברית", "en": "No books yet"},
+    "empty.title": {"he": "אין עדיין ספרים", "en": "No books yet"},
     "empty.body": {
-        "he": "הספרייה בעברית ריקה. הוסיפו את הספר הראשון, או עברו ל-**English** "
-        "למעלה. (מריצים בעצמכם? `SEED_DEMO_DATA=1` בשרת מוסיף שישה ספרי דוגמה.)",
+        "he": "הספרייה ריקה. הוסיפו את הספר הראשון. (מריצים בעצמכם? "
+        "`SEED_DEMO_DATA=1` בשרת מוסיף שישה ספרי דוגמה.)",
         "en": "Your library is empty. Add your first book. (Running it yourself? "
         "Start the backend with `SEED_DEMO_DATA=1` for six demo books.)",
     },
@@ -244,8 +244,8 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "book.edit": {"he": "עריכת דירוג וביקורת", "en": "Edit rating and review"},
     "book.missing.title": {"he": "הספר לא נמצא", "en": "Book not found"},
     "book.missing.body": {
-        "he": "אולי הוא נמחק, או שהוא בספרייה בשפה האחרת.",
-        "en": "It may have been deleted, or it is in the other language's library.",
+        "he": "אולי הוא נמחק, או שהקישור שגוי.",
+        "en": "It may have been deleted, or the link is wrong.",
     },
     # --- the quick windows ---
     "quick.start.button": {"he": "התחלתי ספר חדש", "en": "I started a new book"},
@@ -513,11 +513,6 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "add.save": {"he": "הוספה לספרייה", "en": "Add to library"},
     "add.to_library": {"he": "לספרייה", "en": "Go to the library"},
     "add.done": {"he": "'{title}' נוסף לספרייה", "en": "'{title}' was added"},
-    "add.language": {
-        "he": "הספר יישמר בספרייה בעברית. לספר באנגלית, עברו ל-English למעלה.",
-        "en": "The book is saved in the English library. For a Hebrew book, "
-        "switch to עברית at the top.",
-    },
     # --- edit ---
     "edit.title": {"he": "עריכת ספר", "en": "Edit a book"},
     "edit.choose": {"he": "איזה ספר?", "en": "Which book?"},

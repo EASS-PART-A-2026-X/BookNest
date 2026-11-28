@@ -34,7 +34,7 @@ if wanted.isdigit():
     del st.query_params["id"]
     if int(wanted) in books:
         st.session_state["edit_book"] = int(wanted)
-if st.session_state.get("edit_book") not in books:  # deleted, or other language
+if st.session_state.get("edit_book") not in books:  # deleted
     st.session_state["edit_book"] = None  # also clears the name shown in the box
 book_id = st.selectbox(
     t("edit.choose", lang),

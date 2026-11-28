@@ -3,7 +3,8 @@
 #   update:  change the language | null language (422)
 #   lists:   /books, /series, /authors with ?language=he | en | unset (all)
 #            | a bad language in the query (422)
-#   series:  the same position is free in the other language
+#   series:  one library: a name in two languages is one series, and its
+#            positions are shared
 #   old db:  a table from before the column existed gets it; its books are English;
 #            running twice is safe (this runs against Postgres in CI too)
 from datetime import UTC, datetime
@@ -103,16 +104,14 @@ def test_series_filter_by_language(client):
     assert hebrew_only.status_code == 404
 
 
-def test_same_series_name_in_two_languages_is_two_series(client):
+def test_same_series_name_in_two_languages_is_one_series(client):
+    # one library for both languages: a Hebrew book added to "Saga" joins it
     create(client, "Book one", series_name="Saga", series_position=1)
-    create(client, "ספר ראשון", "he", series_name="Saga", series_position=1)
+    create(client, "ספר שני", "he", series_name="Saga", series_position=2)
 
     series = client.get("/series").json()
 
-    assert [(item["name"], item["known_count"]) for item in series] == [
-        ("Saga", 1),
-        ("Saga", 1),
-    ]
+    assert [(item["name"], item["known_count"]) for item in series] == [("Saga", 2)]
 
 
 def test_authors_filter_by_language(client):
@@ -126,25 +125,20 @@ def test_authors_filter_by_language(client):
 # --- series slot ---
 
 
-def test_same_position_is_free_in_the_other_language(client):
+def test_a_position_is_taken_in_every_language(client):
     create(client, "Mistborn", series_name="Mistborn", series_position=1)
-
-    # the translation of the same book holds the same place in its own language
-    create(client, "Mistborn בעברית", "he", series_name="Mistborn", series_position=1)
 
     taken = client.post(
         "/books",
         json={
-            "title": "Another",
+            "title": "האימפריה האחרונה",
             "author": "B. S.",
+            "language": "he",
             "series_name": "Mistborn",
             "series_position": 1,
         },
     )
     assert taken.status_code == 409
-
-
-# --- old db ---
 
 
 def make_old_table(engine):

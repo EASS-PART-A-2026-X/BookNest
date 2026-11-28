@@ -1,4 +1,4 @@
-"""All books: every book in the chosen language as a list, Codex's list view,
+"""All books: every book, in both languages, as a list, Codex's list view,
 with a search box and a status filter. Each row opens its book card."""
 
 import streamlit as st

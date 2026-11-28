@@ -64,13 +64,13 @@ def same_name(column: Any, value: str) -> Any:
 
 
 def check_series_slot(session: Session, book: BookCreate, book_id: int | None) -> None:
-    """Two books cannot hold the same position in the same series and language."""
+    """Two books cannot hold the same position in the same series (in any
+    language: the site shows one library for both)."""
     if book.series_name is None or book.series_position is None:
         return
     query = select(Book).where(
         same_name(Book.series_name, book.series_name),
         Book.series_position == book.series_position,
-        Book.language == book.language,
         Book.id != book_id,
     )
     other = session.exec(query).first()
@@ -203,10 +203,10 @@ def list_series(
 ) -> list[SeriesSummary]:
     query = select(Book).where(col(Book.series_name).is_not(None))
     rows = session.exec(in_language(query, language)).all()
-    groups: dict[tuple[str, str], list[BookPublic]] = {}
-    for row in rows:  # one series per name (any letter case) and language
+    groups: dict[str, list[BookPublic]] = {}
+    for row in rows:  # one series per name, in any letter case or language
         assert row.series_name is not None  # the query keeps series books only
-        key = (row.series_name.lower(), row.language)
+        key = row.series_name.lower()
         groups.setdefault(key, []).append(to_public(row))
     # The declared return type is the summary, so FastAPI sends only its fields
     # and leaves out the full book lists of every series
