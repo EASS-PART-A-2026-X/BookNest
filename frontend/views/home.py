@@ -7,6 +7,7 @@ from datetime import date
 
 import streamlit as st
 
+from analytics import track
 from books_data import load_books, load_or_stop, load_series, show_flash
 from design import NavSlot, bookcase, nav_style, sparkles
 from filters import stars
@@ -92,6 +93,7 @@ with st.container(key="bookcase", gap=None):
                     count=counts[target],
                 )
                 if shelf.button(label, key=f"nav_{target}", help=t("gold.help", lang)):
+                    track("gold_book_clicked", target=target)
                     # ?lang= comes along by itself: it is bound to the language
                     # button. Never query_params=None: that tries to clear ?lang=
                     # too, which Streamlit refuses

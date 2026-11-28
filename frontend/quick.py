@@ -9,6 +9,7 @@ from typing import Any
 import streamlit as st
 
 import api
+from analytics import track
 from api import Book, Status
 from book_form import show_save_error
 from books_data import books_changed, flash
@@ -45,6 +46,7 @@ def start_new_book(lang: Lang) -> None:
             show_save_error(exc, lang, values)
             return
         books_changed()
+        track("book_added", source="quick", status=book.status, lang=lang)
         flash(t("quick.started", lang, title=book.title))
         st.rerun()
 
@@ -84,6 +86,7 @@ def finish_book(book: Book, lang: Lang) -> None:
             show_save_error(exc, lang, {})
             return
         books_changed()
+        track("book_finished", rating=picked + 1, first_time=first_time, lang=lang)
         if first_time:
             flash(t("quick.finished", lang, title=saved.title), celebrate=True)
         else:

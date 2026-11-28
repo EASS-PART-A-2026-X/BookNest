@@ -9,6 +9,7 @@ from datetime import date
 import streamlit as st
 
 import api
+from analytics import track
 from api import Status
 from book_form import show_save_error
 from books_data import books_changed, flash, load_books, load_or_stop, show_flash
@@ -119,5 +120,6 @@ with st.container(key="journal"):
                     show_save_error(exc, lang, {})
                 else:
                     books_changed()
+                    track("book_started", lang=lang)
                     flash(t("quick.started", lang, title=started.title))
                     st.rerun()
