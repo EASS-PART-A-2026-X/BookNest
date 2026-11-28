@@ -20,9 +20,9 @@ borderColor = "#E3E7DF"
 linkColor = "#235649"
 baseRadius = "9px"
 showWidgetBorder = true
-# Heebo for text, Frank Ruhl Libre for headings; both have Hebrew (Google Fonts)
+# One font everywhere, headings included: Heebo, which has Hebrew (Google Fonts)
 font = "Heebo:https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap"
-headingFont = "Frank Ruhl Libre:https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;600;700&display=swap"
+headingFont = "Heebo"
 
 [theme.sidebar]
 backgroundColor = "#FDFDFB"

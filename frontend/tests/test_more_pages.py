@@ -201,6 +201,53 @@ def test_statistics_favourites_and_charts(fake_backend):
     )
 
 
+def story(fake_backend):
+    fake_backend.books = [
+        book_json(1, "A", genre="Fantasy", rating=5, finished_at="2026-01-20"),
+        book_json(2, "B", genre="Thriller", rating=5, finished_at="2025-11-02"),
+        book_json(
+            3,
+            "C",
+            genre="Thriller",
+            author="Lee Child",
+            rating=3,
+            finished_at="2025-04-01",
+        ),
+        book_json(4, "D", status="reading"),
+    ]
+
+
+def html_of(at):
+    return " ".join(element.value for element in at.html)
+
+
+def test_reading_story_shows_shares_months_and_five_stars(fake_backend):
+    story(fake_backend)
+
+    at = open_page("views/statistics.py")
+
+    page = html_of(at)
+    assert at.selectbox(key="period").options == ["All years", "2026", "2025"]
+    assert "<small>67%</small>" in page  # Thriller: 2 of 3 finished books
+    assert page.count('class="mcol"') == 12
+    [stack] = [e.value for e in at.html if 'class="covers"' in e.value]
+    assert stack.index(">A<") < stack.index(">B<")  # newest five-star first
+    assert "3 of 3 books are rated. 0 still wait for yours." in texts(at)
+
+
+def test_period_filter_narrows_the_story_to_one_year(fake_backend):
+    story(fake_backend)
+    at = open_page("views/statistics.py")
+
+    at.selectbox(key="period").set_value(2025).run()
+
+    page = html_of(at)
+    assert "Top genre: Thriller (2 books)" in page
+    assert "Your reading pace in 2025" in page
+    [stack] = [e.value for e in at.html if 'class="covers"' in e.value]
+    assert ">B<" in stack and ">A<" not in stack
+
+
 def test_statistics_with_nothing_finished_says_none_yet(fake_backend):
     fake_backend.books = [book_json(1, "A", status="reading")]
 

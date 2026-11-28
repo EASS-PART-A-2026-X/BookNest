@@ -12,10 +12,12 @@ from api import Book, Status
 from design import (
     bars,
     book_tile,
+    card_head,
     chip,
     eyebrow,
     hero,
     journal_fields,
+    month_chart,
     rating_stars,
     review_paper,
     sidebar_brand,
@@ -108,3 +110,27 @@ def test_journal_fields_escape_values_but_keep_chips():
 
     assert "&lt;b&gt;Dune" in html
     assert '<span class="chip"' in html
+
+
+def test_bars_with_a_total_show_each_share():
+    chart = bars([("Fantasy", 3), ("Thriller", 1)], "none", total=4)
+
+    assert "<small>75%</small>" in chart and "<small>25%</small>" in chart
+    assert "<small>" not in bars([("Fantasy", 3)], "none")
+
+
+def test_month_chart_has_twelve_columns_scaled_to_the_busiest():
+    counts = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]
+    chart = month_chart(counts, [str(m) for m in range(1, 13)])
+
+    assert chart.count('class="mcol"') == 12
+    assert re.findall(r"--p:(\d+)%", chart)[:2] == ["100", "0"]
+    assert "<b>2</b>" in chart and "<b></b>" in chart  # an empty month: no number
+
+
+def test_card_head_escapes_and_shows_a_badge_only_when_given():
+    head = card_head("<e>", "A & B", "2 books")
+
+    assert "&lt;e&gt;" in head and "A &amp; B" in head
+    assert 'class="badge"' in head
+    assert 'class="badge"' not in card_head("e", "t")

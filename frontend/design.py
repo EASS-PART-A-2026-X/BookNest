@@ -4,7 +4,7 @@ Plain strings of HTML and CSS, with no Streamlit and no HTTP, so they are easy t
 test. No JavaScript: every movement is a CSS animation, and visitors who asked
 their computer for less motion get none (prefers-reduced-motion).
 The design follows Codex's handoff (Nov 2026): deep green, gold and ivory, with
-Frank Ruhl Libre for headings and Heebo for text.
+one font everywhere: Heebo.
 """
 
 from html import escape
@@ -72,19 +72,19 @@ def book_row(
     )
 
 
-def cover_stack(books: list[Book]) -> str:
-    """Up to four small covers side by side on a soft stage: the books of a
-    series card, in their order."""
+def cover_stack(books: list[Book], limit: int = 4) -> str:
+    """Up to `limit` small covers side by side on a soft stage: the books of a
+    series card, or the five-star books, in their order."""
     covers = "".join(
         f'<div class="cover{" lt" if cover_colour(b) in LIGHT else ""}" '
         f'style="--c:{SPINES[cover_colour(b)]}"><span>{escape(b.title)}</span></div>'
-        for b in books[:4]
+        for b in books[:limit]
     )
     return f'<div class="covers">{covers}</div>'
 
 
 def page_lead(text: str) -> str:
-    """The big serif line under a page title, as in Codex's design."""
+    """The big line under a page title, as in Codex's design."""
     return f'<p class="lead">{escape(text)}</p>'
 
 
@@ -123,20 +123,52 @@ def status_chips(items: list[tuple[str, Status]]) -> str:
     return f'<div class="row">{chips}</div>'
 
 
-def bars(rows: list[tuple[str, int]], empty: str, star_labels: bool = False) -> str:
+def bars(
+    rows: list[tuple[str, int]],
+    empty: str,
+    star_labels: bool = False,
+    total: int | None = None,
+) -> str:
     """A horizontal bar chart in HTML: one row per (label, count). The longest bar
-    is the largest count. In Hebrew the page is right to left, and so are the bars."""
+    is the largest count. In Hebrew the page is right to left, and so are the bars.
+    With `total`, each count also shows its share of it ("50%")."""
     if not rows:
         return f'<p class="muted">{escape(empty)}</p>'
     top = max(count for _, count in rows) or 1
     label_class = ' class="stars"' if star_labels else ""
+
+    def share(count: int) -> str:
+        return f"<small>{round(count / total * 100)}%</small>" if total else ""
+
     lines = "".join(
         f'<div class="hrow"><span{label_class}>{escape(label)}</span>'
         f'<div class="bar"><i style="--p:{round(count / top * 100)}%"></i></div>'
-        f"<b>{count}</b></div>"
+        f"<b>{count}</b>{share(count)}</div>"
         for label, count in rows
     )
-    return f'<div class="hrows">{lines}</div>'
+    return f'<div class="hrows{" shares" if total else ""}">{lines}</div>'
+
+
+def card_head(eyebrow_text: str, title: str, badge: str = "") -> str:
+    """The top of a statistics card: a small line, a title, maybe a badge."""
+    badge_html = f'<span class="badge">{escape(badge)}</span>' if badge else ""
+    return (
+        f'<div class="chead"><div><span class="eyebrow">{escape(eyebrow_text)}</span>'
+        f"<h3>{escape(title)}</h3></div>{badge_html}</div>"
+    )
+
+
+def month_chart(counts: list[int], months: list[str]) -> str:
+    """Twelve columns, January first (on the right in Hebrew): how many books
+    were finished each month. An empty month is a pale column."""
+    top = max(counts) or 1
+    cols = "".join(
+        f'<div class="mcol"><b>{count or ""}</b><div class="mbar">'
+        f'<i style="--p:{round(count / top * 100)}%"></i></div>'
+        f"<span>{escape(name)}</span></div>"
+        for count, name in zip(counts, months, strict=True)
+    )
+    return f'<div class="months">{cols}</div>'
 
 
 # --- the book card (a page from a reading journal) ---
@@ -229,22 +261,22 @@ def sidebar_quote(quote: str, signoff: str) -> str:
 SITE_STYLE = """<style>
 :root{--card:#fdfefb;--line:#e3e7df;--muted:#78827a;--accent:#285648;--deep:#173f32;
 --ink:#203c35;--soft:#eef1e9;--paper:#fbfcf8;--gold:#c7a15d;
---serif:'Frank Ruhl Libre',Georgia,serif}
+--font:'Heebo',Arial,sans-serif}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 @keyframes fill{from{transform:translateX(-100%)}}
 @keyframes grow{from{width:0}}
 
-/* headings: Frank Ruhl Libre, like Codex's design */
-.stMain h1,.stMain h2,.stMain h3{font-family:var(--serif);color:var(--ink);
+/* headings: Heebo like the rest of the site, bolder */
+.stMain h1,.stMain h2,.stMain h3{font-family:var(--font);color:var(--ink);
  font-weight:600;letter-spacing:-.5px}
-.stMain h1{font-size:clamp(30px,3.2vw,36px);line-height:1.2}
+.stMain h1{font-size:clamp(30px,3.2vw,36px);line-height:1.2;font-weight:700}
 .stMain [data-testid="stCaptionContainer"]{color:var(--muted)}
 
 /* summary cards (st.metric) and card containers */
 .stMain [data-testid="stMetric"]{background:var(--card);
  border-color:var(--line)!important;border-radius:10px;padding:17px 18px;
  animation:rise .5s both}
-.stMain [data-testid="stMetricValue"]{font-family:var(--serif);color:#29483c}
+.stMain [data-testid="stMetricValue"]{font-family:var(--font);color:#29483c}
 .stMain [data-testid="stMetricLabel"] p{color:#8b9486;font-size:13px}
 .stMain [data-testid="stVerticalBlock"][class*="st-key-card"],
 .stMain [class*="st-key-tile"]{background:var(--card);border:1px solid var(--line);
@@ -294,7 +326,7 @@ SITE_STYLE = """<style>
  border:2px solid #f0e6c6;border-radius:2px 2px 6px 6px;border-top:0}
 .brand .mark i::after{content:"";position:absolute;inset:-2px auto 0 50%;width:2px;
  background:#f0e6c6}
-.brand .name{font-family:Georgia,serif;font-size:26px;font-weight:700;color:var(--ink);
+.brand .name{font-family:var(--font);font-size:26px;font-weight:700;color:var(--ink);
  letter-spacing:-.8px;line-height:1.05;text-align:start}
 .brand .name span{color:#4e7965}
 .brand small{font-size:11px;color:#7e8c7e;letter-spacing:.3px}
@@ -312,9 +344,22 @@ SITE_STYLE = """<style>
 .quote{background:#eef2e9;border-radius:12px;padding:22px 18px 18px;text-align:center;
  margin:20px 4px 10px}
 .quote>span{color:var(--gold);font-size:20px}
-.quote p{font-family:var(--serif);font-size:18px;line-height:1.55;color:var(--ink);
+.quote p{font-family:var(--font);font-size:18px;line-height:1.55;color:var(--ink);
  margin:6px 0 10px}
 .quote small{font-size:11px;color:#8a9383}
+
+/* segmented buttons (language, shelf tabs) as separate pills, like Codex's
+   filters. Streamlit joins them with corners rounded for left-to-right only,
+   which in Hebrew made each half look cut off */
+.stMain [data-testid="stButtonGroup"]>div{gap:4px}
+.stMain [data-testid="stButtonGroup"] button{border-radius:7px!important;
+ border:1px solid var(--line)!important;background:transparent}
+.stMain [data-testid="stButtonGroup"] button:hover{background:#e9eee2}
+.stMain [data-testid="stButtonGroup"] button[aria-checked="true"]{
+ border-color:var(--accent)!important;background:#e4ece0}
+/* the language button: small and quiet */
+.stMain .st-key-lang button{min-height:26px;padding:1px 10px;font-size:12px}
+.stMain .st-key-lang button p{font-size:12px}
 
 /* the top row: language and "add a book"; on a phone it may take two lines */
 .stMain .st-key-top_row{flex-wrap:wrap;row-gap:8px}
@@ -345,7 +390,7 @@ SITE_STYLE = """<style>
 .hero .words{position:relative;z-index:1;max-width:min(420px,60%);
  padding:36px 40px 90px;color:#f6f1e3}
 .hero .kicker{font-size:12px;color:#e6d6aa}
-.hero h2{font-family:var(--serif);font-size:clamp(30px,3.4vw,44px);line-height:1.15;
+.hero h2{font-family:var(--font);font-size:clamp(30px,3.4vw,44px);line-height:1.15;
  color:#fffaf0;margin:10px 0 12px;padding:0;font-weight:600;letter-spacing:-.6px}
 .hero p{font-size:15px;color:#e3e7dc;margin:0;line-height:1.6}
 .stMain .st-key-hero{position:relative;gap:0}
@@ -376,12 +421,12 @@ SITE_STYLE = """<style>
 /* the shelf: status tabs and the cover grid */
 .stMain .st-key-shelf_tab button{font-size:13px;padding:4px 12px}
 .stMain .st-key-shelf_tab button[aria-checked="true"]{background:#2c5546;
- color:#fff;border-color:#2c5546}
+ color:#fff;border-color:#2c5546!important}
 .stMain .st-key-shelf_tab button[aria-checked="true"] *{color:#fff}
 .stMain .st-key-grid{gap:22px 18px}
 .stMain [class*="st-key-book_"]{position:relative;
  animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
-.tile h3{font-family:var(--serif);font-size:18px;line-height:1.25;margin:12px 0 2px;
+.tile h3{font-family:var(--font);font-size:18px;line-height:1.25;margin:12px 0 2px;
  padding:0;color:var(--ink);font-weight:600}
 .tile .author{font-size:13px}
 .tile .stars{font-size:13px}
@@ -391,9 +436,9 @@ SITE_STYLE = """<style>
 .stage::before{content:"";position:absolute;bottom:21px;left:14%;width:76%;height:20px;
  background:#434c3620;filter:blur(12px);border-radius:50%}
 .stage .cover{width:132px;height:196px;font-size:15px;padding:18px 12px 14px 20px;
- font-family:var(--serif);box-shadow:-6px 9px 13px #1e2d2b2a,2px 0 0 #aaa38b;
+ font-family:var(--font);box-shadow:-6px 9px 13px #1e2d2b2a,2px 0 0 #aaa38b;
  transition:transform .35s}
-.stage .cover small{font-family:var(--sans,inherit);font-size:11px}
+.stage .cover small{font-size:11px}
 [class*="st-key-book_"]:hover .stage .cover{transform:translateY(-6px) rotate(-2deg)}
 .tag{position:absolute;top:11px;inset-inline-start:11px;z-index:1;font-size:11px;
  border-radius:5px;padding:3px 8px;color:var(--c);
@@ -421,7 +466,7 @@ SITE_STYLE = """<style>
 .brow{display:flex;align-items:center;gap:18px;padding:14px 6px}
 .brow .cover.mini{width:46px;height:68px;padding:0;border-radius:2px 4px 4px 2px}
 .brow .meta{flex:1;min-width:0}
-.brow h3{font-family:var(--serif);font-size:19px;line-height:1.25;margin:0;padding:0;
+.brow h3{font-family:var(--font);font-size:19px;line-height:1.25;margin:0;padding:0;
  color:var(--ink);font-weight:600}
 .brow .row{font-size:12px;color:var(--muted);margin-top:4px;gap:4px 14px}
 .brow .tag{position:static;align-self:center}
@@ -441,13 +486,13 @@ SITE_STYLE = """<style>
 .stMain .st-key-form_card [data-testid="stWidgetLabel"] p{font-size:13px}
 
 /* series and statistics */
-.lead{font-family:var(--serif);font-size:clamp(24px,2.4vw,30px);color:var(--ink);
+.lead{font-family:var(--font);font-size:clamp(24px,2.4vw,30px);color:var(--ink);
  margin:-6px 0 4px;line-height:1.3}
 .stMain [class*="st-key-tile_series_"] h3{margin-bottom:-8px}
 .covers{display:flex;justify-content:center;align-items:flex-end;gap:10px;
  background:#ebece4;border-radius:10px;padding:22px 12px 18px;margin:6px 0 2px;
  min-height:150px}
-.covers .cover{width:72px;height:108px;font-size:10px;font-family:var(--serif);
+.covers .cover{width:72px;height:108px;font-size:10px;font-family:var(--font);
  box-shadow:-4px 6px 10px #1e2d2b2a,1px 0 0 #aaa38b;transition:transform .3s}
 .covers .cover:hover{transform:translateY(-5px) rotate(-2deg)}
 .insight{display:flex;gap:16px;align-items:flex-start;background:#eef2e9;
@@ -455,11 +500,31 @@ SITE_STYLE = """<style>
  animation:rise .5s both}
 .insight>span{flex:none;width:40px;height:40px;border-radius:10px;background:#fdfefb;
  color:var(--gold);display:grid;place-items:center;font-size:20px}
-.insight h3{font-family:var(--serif);font-size:21px;margin:0 0 4px;padding:0;
+.insight h3{font-family:var(--font);font-size:21px;margin:0 0 4px;padding:0;
  color:var(--ink);font-weight:600}
 .insight p{margin:0;color:#5f6d63;font-size:14px}
 .stMain [class*="st-key-tile_chart_"] p strong,.stMain .st-key-tile_status p strong{
- font-family:var(--serif);font-size:19px;font-weight:600;color:var(--ink)}
+ font-family:var(--font);font-size:19px;font-weight:600;color:var(--ink)}
+
+/* the reading story: card heads, shares and the monthly chart */
+.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+ margin-bottom:10px}
+.chead .eyebrow{margin-bottom:2px}
+.chead h3{font-size:21px;margin:0;padding:0;color:var(--ink);font-weight:600}
+.badge{flex:none;font-size:12px;background:#e4ece0;color:#4e6d45;border-radius:6px;
+ padding:3px 10px}
+.hrows.shares .hrow{grid-template-columns:minmax(0,9em) 1fr 2em 3em}
+.hrow small{color:var(--muted);font-size:12px;text-align:end}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;
+ margin-top:6px}
+.mcol{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;
+ color:var(--muted)}
+.mcol b{height:16px;color:var(--ink);font-size:12px}
+.mbar{width:100%;height:120px;background:#eef2e9;border-radius:4px;display:flex;
+ align-items:flex-end;overflow:hidden}
+.mbar i{display:block;width:100%;height:var(--p);border-radius:4px;
+ background:linear-gradient(#7d9a6f,#4e6d55);animation:rise .8s .2s both}
+.stMain .st-key-period{max-width:220px}
 
 /* a book cover drawn in CSS */
 .cover{flex:none;width:78px;height:116px;border-radius:2px 6px 6px 2px;color:#fff;

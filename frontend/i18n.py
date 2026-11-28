@@ -291,6 +291,74 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "he": "מכירים אותך בין הדפים.",
         "en": "Getting to know you, page by page.",
     },
+    "stats.period": {"he": "מבט על התקופה", "en": "Period"},
+    "stats.period.all": {"he": "כל השנים", "en": "All years"},
+    "stats.genre.eyebrow": {
+        "he": "העולמות שמושכים אותך",
+        "en": "The worlds that pull you in",
+    },
+    "stats.genre.title": {
+        "he": "איזה ז'אנר קראת הכי הרבה?",
+        "en": "Which genre did you read most?",
+    },
+    "stats.genre.note": {
+        "he": "כל ספר נספר בז'אנר אחד. אפשר לשנות ז'אנר בעריכת הספר.",
+        "en": "Each book counts in one genre. You can change it by editing the book.",
+    },
+    "stats.author.eyebrow": {
+        "he": "שמות שכיף לחזור אליהם",
+        "en": "Names worth coming back to",
+    },
+    "stats.author.title": {
+        "he": "הסופרים שקראת הכי הרבה",
+        "en": "The authors you read most",
+    },
+    "stats.author.note": {
+        "he": "לפי מספר הספרים שסיימת.",
+        "en": "By the number of books you finished.",
+    },
+    "stats.pace.eyebrow": {
+        "he": "עוד סיפור קטן בכל חודש",
+        "en": "A small story every month",
+    },
+    "stats.pace.title": {
+        "he": "קצב הקריאה שלך ב־{year}",
+        "en": "Your reading pace in {year}",
+    },
+    "stats.pace.total": {"he": "{n} ספרים", "en": "{n} books"},
+    "stats.pace.note": {
+        "he": "הגרף סופר ספרים לפי תאריך הסיום, ולא את משך הקריאה.",
+        "en": "The chart counts books by their finish date, not by reading time.",
+    },
+    "stats.months": {
+        "he": "ינו׳,פבר׳,מרץ,אפר׳,מאי,יוני,יולי,אוג׳,ספט׳,אוק׳,נוב׳,דצמ׳",
+        "en": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+    },
+    "stats.rating.eyebrow": {
+        "he": "מה נשאר איתך אחרי העמוד האחרון",
+        "en": "What stays with you after the last page",
+    },
+    "stats.rating.title": {"he": "הרגלי הדירוג שלך", "en": "Your rating habits"},
+    "stats.rating.note": {
+        "he": "{rated} מתוך {total} ספרים דורגו. {waiting} עדיין מחכים לדירוג שלך.",
+        "en": "{rated} of {total} books are rated. {waiting} still wait for yours.",
+    },
+    "stats.five.eyebrow": {
+        "he": "יש ספרים שמקבלים מקום מיוחד",
+        "en": "Some books get a special place",
+    },
+    "stats.five.title": {"he": "חמשת הכוכבים שלך", "en": "Your five stars"},
+    "stats.five.none": {
+        "he": "עוד אין ספר עם חמישה כוכבים בתקופה הזו.",
+        "en": "No five-star book in this period yet.",
+    },
+    "stats.more.eyebrow": {"he": "עוד כמה מבטים", "en": "A few more views"},
+    "stats.footnote": {
+        "he": "כל התובנות מבוססות על הספרים שסומנו 'נקרא'. אין כאן הערכה של ימי "
+        "קריאה בלי תאריכי התחלה וסיום.",
+        "en": "Every insight is based on books marked 'Finished'. Reading time is "
+        "only counted where start and finish dates exist.",
+    },
     "stats.taste.title": {
         "he": "ככה נראה הטעם הספרותי שלך",
         "en": "This is what your taste looks like",

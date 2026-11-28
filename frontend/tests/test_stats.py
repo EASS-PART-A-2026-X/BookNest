@@ -10,6 +10,8 @@
 #   days:      average of reading_days, books without them skipped | None
 #   per year / ratings / statuses: counted, in a fixed order, zeros kept
 #   shelf_of:  every status has a shelf
+#   period:    years newest first | one year or all finished | the pace year
+#              | per month | five stars newest first | rated count
 #   reading time: finished with both dates | reading (today minus start)
 #              | finished without a start | not started
 from datetime import date
@@ -23,6 +25,12 @@ from stats import (
     finished_by_author,
     finished_by_genre,
     finished_per_year,
+    finished_years,
+    five_stars,
+    in_period,
+    pace_year,
+    per_month,
+    rated,
     rating_counts,
     read_this_year,
     reading_now,
@@ -254,3 +262,50 @@ def test_reading_time_without_dates():
     assert reading_time(book(1, finished_at="2026-01-17"), TODAY).kind == "no_start"
     assert reading_time(book(1, status="want_to_read"), TODAY).kind == "not_yet"
     assert reading_time(book(1, status="reading"), TODAY).kind == "not_yet"
+
+
+# --- the period and the reading story ---
+
+
+def story_books():
+    return [
+        book(1, finished_at="2026-01-20", rating=5),
+        book(2, finished_at="2026-01-05", rating=3),
+        book(3, finished_at="2025-11-02", rating=5),
+        book(4, finished_at=None),  # finished, date unknown
+        book(5, status="reading"),
+    ]
+
+
+def test_finished_years_newest_first():
+    assert finished_years(story_books()) == [2026, 2025]
+    assert finished_years([book(1, status="reading")]) == []
+
+
+def test_period_keeps_finished_books_of_that_year():
+    assert [b.id for b in in_period(story_books(), 2026)] == [1, 2]
+    assert [b.id for b in in_period(story_books(), None)] == [1, 2, 3, 4]
+
+
+def test_pace_year_prefers_this_year_then_the_latest():
+    books = story_books()
+
+    assert pace_year(books, 2025, date(2026, 5, 1)) == 2025  # chosen
+    assert pace_year(books, None, date(2026, 5, 1)) == 2026  # this year
+    assert pace_year(books, None, date(2027, 5, 1)) == 2026  # latest with books
+    assert pace_year([], None, date(2026, 5, 1)) is None
+
+
+def test_per_month_counts_by_finish_month():
+    months = per_month(story_books(), 2026)
+
+    assert months[0] == 2 and sum(months) == 2
+    assert per_month(story_books(), 2025)[10] == 1  # November
+
+
+def test_five_stars_newest_first():
+    assert [b.id for b in five_stars(story_books())] == [1, 3]
+
+
+def test_rated_counts_finished_books_with_a_rating():
+    assert rated(story_books()) == 3
