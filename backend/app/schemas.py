@@ -166,3 +166,11 @@ class AuthorStats(BaseModel):
     average_rating: float | None  # rated finished books only; None if none rated
     rated_count: int  # how many ratings the average is based on
     is_favorite: bool
+
+
+class CoverSearch(BaseModel):
+    """What POST /books/find-covers did: how many books had no cover, and for
+    how many of them one was found and saved."""
+
+    checked: int
+    found: int

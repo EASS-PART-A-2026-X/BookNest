@@ -1,11 +1,11 @@
 # Testing strategy for api.py (the fake backend is in conftest.py).
 #   list:     books parsed into models | empty library | every page, not just the first
-#             | only the chosen language is asked for, on every page
+#             | both languages, never a language filter, on every page
 #   failures: refused / timed out -> BackendUnavailable | not JSON -> BadResponse
 #             | wrong shape -> BadResponse | 500 -> ServerError, not retried
 #   waking:   502/503 then 200 -> books, after short pauses | still 503 after the
 #             wake window -> ServerWaking | odd replies are logged with their code
-#   series/authors: parsed, one language asked for | wrong shape -> BadResponse
+#   series/authors: parsed, both languages | wrong shape -> BadResponse
 #   config:   BACKEND_URL from the environment, trailing slash removed
 #   writes:   create, update, delete succeed | dates sent as text | 422 -> InvalidInput
 #             with fields | rule about the whole book has no field | 409 -> Conflict
@@ -35,41 +35,43 @@ from tests.conftest import (
 def test_list_books_parses_books(fake_backend):
     fake_backend.books = [book_json(1, "Mistborn", status="reading", rating=None)]
 
-    [book] = api.list_books("en")
+    [book] = api.list_books()
 
     assert book.title == "Mistborn"
     assert book.status is api.Status.READING
 
 
 def test_list_books_empty_library(fake_backend):
-    assert api.list_books("en") == []
+    assert api.list_books() == []
 
 
 def test_list_books_reads_every_page(fake_backend):
     count = api.PAGE_SIZE * 2 + 1  # two full pages and one short one
     fake_backend.books = [book_json(i) for i in range(1, count + 1)]
 
-    books = api.list_books("en")
+    books = api.list_books()
 
     assert [b.id for b in books] == list(range(1, count + 1))
     assert len(fake_backend.requests) == 3
 
 
-def test_list_books_asks_for_one_language_on_every_page(fake_backend):
+def test_list_books_gets_both_languages_on_every_page(fake_backend):
+    # one library: the language button changes the site's words, not the books
     fake_backend.books = [book_json(i, language="he") for i in range(1, 102)]
     fake_backend.books.append(book_json(500, "English book"))
 
-    books = api.list_books("he")
+    books = api.list_books()
 
-    assert len(books) == 101
-    assert {book.language for book in books} == {api.Language.HE}
-    assert [r.url.params["language"] for r in fake_backend.requests] == ["he", "he"]
+    assert len(books) == 102
+    assert {book.language for book in books} == {api.Language.HE, api.Language.EN}
+    assert len(fake_backend.requests) == 2
+    assert all("language" not in r.url.params for r in fake_backend.requests)
 
 
 def test_list_books_ignores_unknown_new_fields(fake_backend):
     fake_backend.books = [book_json(1, cover_url="https://example.com/c.jpg")]
 
-    assert api.list_books("en")[0].id == 1
+    assert api.list_books()[0].id == 1
 
 
 # --- failures ---
@@ -79,7 +81,7 @@ def test_refused_connection_is_backend_unavailable(fake_backend):
     fake_backend.fail = refuse
 
     with pytest.raises(api.BackendUnavailable):
-        api.list_books("en")
+        api.list_books()
 
 
 def test_timeout_is_backend_unavailable(fake_backend):
@@ -89,21 +91,21 @@ def test_timeout_is_backend_unavailable(fake_backend):
     fake_backend.fail = time_out
 
     with pytest.raises(api.BackendUnavailable):
-        api.list_books("en")
+        api.list_books()
 
 
 def test_reply_that_is_not_json_is_bad_response(fake_backend):
     fake_backend.fail = lambda request: httpx.Response(200, text="<html>hi</html>")
 
     with pytest.raises(api.BadResponse):
-        api.list_books("en")
+        api.list_books()
 
 
 def test_reply_with_wrong_shape_is_bad_response(fake_backend):
     fake_backend.fail = lambda request: httpx.Response(200, json={"books": []})
 
     with pytest.raises(api.BadResponse):
-        api.list_books("en")
+        api.list_books()
 
 
 def test_book_missing_a_field_is_bad_response(fake_backend):
@@ -112,7 +114,7 @@ def test_book_missing_a_field_is_bad_response(fake_backend):
     fake_backend.books = [broken]
 
     with pytest.raises(api.BadResponse):
-        api.list_books("en")
+        api.list_books()
 
 
 def test_500_is_a_server_error_and_not_retried(fake_backend):
@@ -121,7 +123,7 @@ def test_500_is_a_server_error_and_not_retried(fake_backend):
     )
 
     with pytest.raises(api.ServerError):
-        api.list_books("en")
+        api.list_books()
 
     assert len(fake_backend.requests) == 1  # a bug does not fix itself by waiting
 
@@ -133,7 +135,7 @@ def test_get_retries_while_the_server_wakes(fake_backend):
     fake_backend.books = [book_json(1, "Mistborn")]
     fake_backend.fail = replies(503, 502)
 
-    [book] = api.list_books("en")
+    [book] = api.list_books()
 
     assert book.title == "Mistborn"
     assert len(fake_backend.requests) == 3
@@ -144,7 +146,7 @@ def test_get_gives_up_after_the_wake_window(fake_backend):
     fake_backend.fail = answer(503, {"detail": "waking"})
 
     with pytest.raises(api.ServerWaking):
-        api.list_books("en")
+        api.list_books()
 
     assert sum(fake_backend.pauses) <= api.WAKE_WINDOW
     assert len(fake_backend.requests) == len(api.WAKE_DELAYS) + 1
@@ -153,7 +155,7 @@ def test_get_gives_up_after_the_wake_window(fake_backend):
 def test_refused_then_up_is_retried(fake_backend):
     fake_backend.fail = replies(refuse)
 
-    assert api.list_books("en") == []
+    assert api.list_books() == []
     assert len(fake_backend.requests) == 2
 
 
@@ -163,7 +165,7 @@ def test_odd_reply_is_logged_with_its_code(fake_backend, caplog):
     )
 
     with pytest.raises(api.ServerWaking):
-        api.list_books("en")
+        api.list_books()
 
     line = caplog.records[0].getMessage()
     assert "GET /books -> 503" in line
@@ -174,24 +176,25 @@ def test_odd_reply_is_logged_with_its_code(fake_backend, caplog):
 # --- series and authors ---
 
 
-def test_list_series_parses_and_asks_for_one_language(fake_backend):
+def test_list_series_parses_and_gets_both_languages(fake_backend):
     fake_backend.series = [
         series_json("Mistborn", 1, 3, next_to_read=book_json(2, "Two")),
         series_json("הערפילאים", 1, 3, language="he"),
     ]
 
-    [series] = api.list_series("en")
+    mistborn, hebrew = api.list_series()
 
-    assert series.name == "Mistborn"
-    assert series.next_to_read is not None
-    assert series.next_to_read.title == "Two"
-    assert fake_backend.requests[0].url.params["language"] == "en"
+    assert mistborn.name == "Mistborn"
+    assert mistborn.next_to_read is not None
+    assert mistborn.next_to_read.title == "Two"
+    assert hebrew.name == "הערפילאים"
+    assert "language" not in fake_backend.requests[0].url.params
 
 
 def test_list_authors_parses(fake_backend):
     fake_backend.authors = [author_json(1, "Brandon Sanderson", is_favorite=True)]
 
-    [author] = api.list_authors("en")
+    [author] = api.list_authors()
 
     assert author.is_favorite
 
@@ -200,7 +203,7 @@ def test_series_in_the_wrong_shape_is_bad_response(fake_backend):
     fake_backend.fail = lambda request: httpx.Response(200, json={"series": []})
 
     with pytest.raises(api.BadResponse):
-        api.list_series("en")
+        api.list_series()
 
 
 # --- config ---

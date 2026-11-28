@@ -19,6 +19,8 @@ services:
         sync: false
       - key: SEED_DEMO_DATA # demo books, only while the library is empty
         value: "1"
+      - key: GOOGLE_BOOKS_API_KEY # covers from Google Books; empty: Open Library only
+        sync: false
 
   - type: web
     name: booknest-web

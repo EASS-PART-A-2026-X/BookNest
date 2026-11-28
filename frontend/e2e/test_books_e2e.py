@@ -4,7 +4,7 @@
 #   windows:  "I started a new book" saves it on the Reading shelf | "I finished
 #             it" saves the stars and the review (AppTest can't click inside a
 #             window, so this is the only test of those saves)
-#   Hebrew:   a book added in Hebrew is in the Hebrew library, not the English one
+#   Hebrew:   one library: a book added in Hebrew shows in Hebrew and in English
 # Each test makes its own book with a unique title, so the order doesn't matter.
 # Labels come from i18n.t(), so rewording a button doesn't break a test.
 import re
@@ -113,12 +113,12 @@ def test_start_and_finish_windows_save(page: Page, base_url: str) -> None:
     expect(page.get_by_text("A heist with metal magic.")).to_be_visible()
 
 
-def test_a_hebrew_book_stays_in_the_hebrew_library(page: Page, base_url: str) -> None:
+def test_a_hebrew_book_shows_in_both_languages(page: Page, base_url: str) -> None:
     title = unique("השם של הרוח")
 
     add_book(page, base_url, title, "he")
 
     in_library(page, base_url, title, "he")
     expect(page.get_by_text(title)).to_be_visible()
-    in_library(page, base_url, title, "en")
-    expect(page.get_by_text(title)).to_have_count(0)
+    in_library(page, base_url, title, "en")  # the button changes the words only
+    expect(page.get_by_text(title)).to_be_visible()

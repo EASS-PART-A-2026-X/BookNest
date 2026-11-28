@@ -17,6 +17,13 @@ LANGUAGE_NAMES: dict[Lang, str] = {"he": "עברית", "en": "English"}
 # and the page puts its columns in reverse order instead.
 RTL_STYLE = """<style>
 .stMain, .stSidebar { direction: rtl; }
+/* Lists, calendars, tooltips and windows open outside the app, in holders
+   right under the page body: right to left too */
+body > div:not(#root), body > div:not(#root) * { direction: rtl; }
+/* The calendar's month arrows point outward: previous on the right */
+[data-testid="stDateInputCalendar"] button[slot] svg { transform: scaleX(-1); }
+/* A web address reads left to right, also in Hebrew */
+.stMain [class*="cover_url"] input { direction: ltr; text-align: left; }
 /* The menu stands on the right, as in a Hebrew book */
 [data-testid="stAppViewContainer"] { flex-direction: row-reverse; }
 [data-testid="stSidebar"] { border-left: 1px solid #e3e7df; border-right: 0; }
@@ -78,10 +85,10 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "The server sent an answer this page could not use. Try **Refresh** "
         "in a moment; if it keeps happening, check the backend log.",
     },
-    "empty.title": {"he": "אין עדיין ספרים בעברית", "en": "No books yet"},
+    "empty.title": {"he": "אין עדיין ספרים", "en": "No books yet"},
     "empty.body": {
-        "he": "הספרייה בעברית ריקה. הוסיפו את הספר הראשון, או עברו ל-**English** "
-        "למעלה. (מריצים בעצמכם? `SEED_DEMO_DATA=1` בשרת מוסיף שישה ספרי דוגמה.)",
+        "he": "הספרייה ריקה. הוסיפו את הספר הראשון. (מריצים בעצמכם? "
+        "`SEED_DEMO_DATA=1` בשרת מוסיף שישה ספרי דוגמה.)",
         "en": "Your library is empty. Add your first book. (Running it yourself? "
         "Start the backend with `SEED_DEMO_DATA=1` for six demo books.)",
     },
@@ -237,8 +244,8 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "book.edit": {"he": "עריכת דירוג וביקורת", "en": "Edit rating and review"},
     "book.missing.title": {"he": "הספר לא נמצא", "en": "Book not found"},
     "book.missing.body": {
-        "he": "אולי הוא נמחק, או שהוא בספרייה בשפה האחרת.",
-        "en": "It may have been deleted, or it is in the other language's library.",
+        "he": "אולי הוא נמחק, או שהקישור שגוי.",
+        "en": "It may have been deleted, or the link is wrong.",
     },
     # --- the quick windows ---
     "quick.start.button": {"he": "התחלתי ספר חדש", "en": "I started a new book"},
@@ -413,27 +420,46 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "field.language": {"he": "שפה", "en": "Language"},
     "field.cover_url": {"he": "קישור לכריכה", "en": "Cover link"},
     "form.cover.placeholder": {
-        "he": "https://… (ריק: נחפש לבד ב-Open Library)",
-        "en": "https://… (empty: we look in Open Library)",
+        "he": "https://… (ריק: נחפש לבד ב-Google Books וב-Open Library)",
+        "en": "https://… (empty: we look in Google Books and Open Library)",
     },
     "form.cover.help": {
-        "he": "קישור לתמונת הכריכה. בספרים באנגלית הכריכה נמצאת לבד ב-Open Library; "
-        "לספרים בעברית אפשר להעתיק כאן את קישור התמונה מאתר ההוצאה או מחנות ספרים.",
-        "en": "A link to the cover image. English books usually get theirs from "
-        "Open Library by themselves; for others, paste the image link from the "
+        "he": "קישור לתמונת הכריכה. בדרך כלל הכריכה נמצאת לבד ב-Google Books או "
+        "ב-Open Library; אם לא, אפשר להעתיק כאן את קישור התמונה מאתר ההוצאה או "
+        "מחנות ספרים.",
+        "en": "A link to the cover image. Most books get theirs from Google Books "
+        "or Open Library by themselves; if not, paste the image link from the "
         "publisher's site or a bookshop.",
     },
     "cover.find": {
-        "he": "חיפוש כריכה ב-Open Library",
-        "en": "Find a cover in Open Library",
+        "he": "חיפוש כריכה",
+        "en": "Find a cover",
     },
     "cover.found": {
         "he": "נמצאה כריכה ל-'{title}'",
         "en": "Found a cover for '{title}'",
     },
     "cover.none": {
-        "he": "לא נמצאה כריכה ב-Open Library. אפשר להדביק קישור בשדה 'קישור לכריכה'.",
-        "en": "No cover in Open Library. You can paste a link in 'Cover link'.",
+        "he": "לא נמצאה כריכה ב-Google Books או ב-Open Library. אפשר להדביק "
+        "קישור בשדה 'קישור לכריכה'.",
+        "en": "No cover in Google Books or Open Library. You can paste a link in "
+        "'Cover link'.",
+    },
+    "covers.find_all": {
+        "he": "חיפוש כריכות חסרות",
+        "en": "Find missing covers",
+    },
+    "covers.searching": {
+        "he": "מחפשים כריכות לכל הספרים שאין להם… (זה יכול לקחת קצת זמן)",
+        "en": "Looking for covers for every book without one… (this can take a while)",
+    },
+    "covers.found_all": {
+        "he": "נמצאו כריכות ל-{found} מתוך {checked} ספרים בלי כריכה",
+        "en": "Found covers for {found} of {checked} books without one",
+    },
+    "covers.none_missing": {
+        "he": "לכל הספרים כבר יש כריכה",
+        "en": "Every book already has a cover",
     },
     "form.optional": {"he": "לא חובה", "en": "Optional"},
     # --- 422 in words ---
@@ -506,11 +532,6 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "add.save": {"he": "הוספה לספרייה", "en": "Add to library"},
     "add.to_library": {"he": "לספרייה", "en": "Go to the library"},
     "add.done": {"he": "'{title}' נוסף לספרייה", "en": "'{title}' was added"},
-    "add.language": {
-        "he": "הספר יישמר בספרייה בעברית. לספר באנגלית, עברו ל-English למעלה.",
-        "en": "The book is saved in the English library. For a Hebrew book, "
-        "switch to עברית at the top.",
-    },
     # --- edit ---
     "edit.title": {"he": "עריכת ספר", "en": "Edit a book"},
     "edit.choose": {"he": "איזה ספר?", "en": "Which book?"},

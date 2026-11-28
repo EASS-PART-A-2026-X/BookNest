@@ -80,7 +80,8 @@ class FakeBackend:
     fail: Callable[[httpx.Request], httpx.Response | None] | None = None
     requests: list[httpx.Request] = field(default_factory=list)
     pauses: list[float] = field(default_factory=list)  # retry waits, in seconds
-    # POST /books/{id}/find-cover answers from this: book id -> the cover found
+    # POST /books/{id}/find-cover and /books/find-covers answer from this:
+    # book id -> the cover found
     covers: dict[int, str] = field(default_factory=dict)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -108,6 +109,13 @@ class FakeBackend:
             book = book_json(new_id, **json.loads(request.content))
             self.books.append(book)
             return httpx.Response(201, json=book)
+        if path == "/books/find-covers" and request.method == "POST":
+            missing = [b for b in self.books if not b.get("cover_url")]
+            for book in missing:
+                if book["id"] in self.covers:
+                    book["cover_url"] = self.covers[book["id"]]
+            got = sum(1 for b in missing if b.get("cover_url"))
+            return httpx.Response(200, json={"checked": len(missing), "found": got})
         if path.endswith("/find-cover") and request.method == "POST":
             book_id = int(path.split("/")[2])
             found = [b for b in self.books if b["id"] == book_id]

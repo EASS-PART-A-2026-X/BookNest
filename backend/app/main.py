@@ -19,6 +19,7 @@ from app.schemas import (
     BookPublic,
     BookStatus,
     BookUpdate,
+    CoverSearch,
     SeriesDetail,
     SeriesSummary,
 )
@@ -64,13 +65,13 @@ def same_name(column: Any, value: str) -> Any:
 
 
 def check_series_slot(session: Session, book: BookCreate, book_id: int | None) -> None:
-    """Two books cannot hold the same position in the same series and language."""
+    """Two books cannot hold the same position in the same series (in any
+    language: the site shows one library for both)."""
     if book.series_name is None or book.series_position is None:
         return
     query = select(Book).where(
         same_name(Book.series_name, book.series_name),
         Book.series_position == book.series_position,
-        Book.language == book.language,
         Book.id != book_id,
     )
     other = session.exec(query).first()
@@ -178,9 +179,26 @@ def update_book(book_id: int, body: BookUpdate, session: db.SessionDep) -> BookP
     return save(session, row)
 
 
+@app.post("/books/find-covers")
+def find_missing_covers(session: db.SessionDep) -> CoverSearch:
+    """Look for a cover for every book that has none, and keep each one found.
+    Books that already have a cover are left as they are."""
+    rows = session.exec(select(Book).where(col(Book.cover_url).is_(None))).all()
+    found = 0
+    for row in rows:
+        cover = covers.find_cover(row.title, row.author)
+        if cover is not None:
+            row.sqlmodel_update({"cover_url": cover, "updated_at": datetime.now(UTC)})
+            session.add(row)
+            found += 1
+    session.commit()
+    return CoverSearch(checked=len(rows), found=found)
+
+
 @app.post("/books/{book_id}/find-cover")
 def find_book_cover(book_id: int, session: db.SessionDep) -> BookPublic:
-    """Look for the book's cover in Open Library again and keep it if found.
+    """Look for the book's cover again (Google Books, then Open Library) and
+    keep it if found.
     Nothing found leaves the book as it was (with any cover it had): the reply
     is the book either way, and the caller compares cover_url."""
     row = get_or_404(session, book_id)
@@ -203,10 +221,10 @@ def list_series(
 ) -> list[SeriesSummary]:
     query = select(Book).where(col(Book.series_name).is_not(None))
     rows = session.exec(in_language(query, language)).all()
-    groups: dict[tuple[str, str], list[BookPublic]] = {}
-    for row in rows:  # one series per name (any letter case) and language
+    groups: dict[str, list[BookPublic]] = {}
+    for row in rows:  # one series per name, in any letter case or language
         assert row.series_name is not None  # the query keeps series books only
-        key = (row.series_name.lower(), row.language)
+        key = row.series_name.lower()
         groups.setdefault(key, []).append(to_public(row))
     # The declared return type is the summary, so FastAPI sends only its fields
     # and leaves out the full book lists of every series

@@ -15,20 +15,20 @@ FLASH = "flash"  # session_state key: a message for the next run
 
 
 @st.cache_data(ttl=30, show_spinner=False)
-def load_books(language: str) -> list[api.Book]:
-    # One cached list per language. Errors are not cached, so a reload after
+def load_books() -> list[api.Book]:
+    # One library for both languages. Errors are not cached, so a reload after
     # the server is back works at once
-    return api.list_books(language)
+    return api.list_books()
 
 
 @st.cache_data(ttl=30, show_spinner=False)
-def load_series(language: str) -> list[api.SeriesSummary]:
-    return api.list_series(language)
+def load_series() -> list[api.SeriesSummary]:
+    return api.list_series()
 
 
 @st.cache_data(ttl=30, show_spinner=False)
-def load_authors(language: str) -> list[api.AuthorStats]:
-    return api.list_authors(language)
+def load_authors() -> list[api.AuthorStats]:
+    return api.list_authors()
 
 
 def books_changed() -> None:
@@ -39,11 +39,12 @@ def books_changed() -> None:
     load_authors.clear()
 
 
-def load_or_stop[T](lang: Lang, loader: Callable[[str], T]) -> T:
-    """What `loader` reads, or a clear message and the end of this page run."""
+def load_or_stop[T](lang: Lang, loader: Callable[[], T]) -> T:
+    """What `loader` reads, or a clear message (in `lang`) and the end of this
+    page run."""
     try:
         with st.spinner(t("library.loading", lang)):
-            return loader(lang)
+            return loader()
     except api.ApiError as exc:
         show_load_error(exc, lang)
     st.stop()

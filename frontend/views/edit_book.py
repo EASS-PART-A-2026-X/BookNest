@@ -34,7 +34,7 @@ if wanted.isdigit():
     del st.query_params["id"]
     if int(wanted) in books:
         st.session_state["edit_book"] = int(wanted)
-if st.session_state.get("edit_book") not in books:  # deleted, or other language
+if st.session_state.get("edit_book") not in books:  # deleted
     st.session_state["edit_book"] = None  # also clears the name shown in the box
 book_id = st.selectbox(
     t("edit.choose", lang),
@@ -68,9 +68,9 @@ if save.button(t("edit.save", lang), type="primary", icon=":material/save:"):
             flash(t(key, lang, title=saved.title), celebrate=finished_now)
             st.rerun()
 
-# Look for the cover in Open Library again (the backend searches; nothing is
-# typed into the form). The form's cover box is reset, so a later Save does
-# not send the old (empty) link back
+# Look for the cover again, in Google Books and Open Library (the backend
+# searches; nothing is typed into the form). The form's cover box is reset, so
+# a later Save does not send the old (empty) link back
 if find.button(t("cover.find", lang), icon=":material/image_search:", key="find_cover"):
     try:
         found = api.find_cover(book.id)

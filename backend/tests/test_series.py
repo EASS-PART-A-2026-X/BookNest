@@ -7,7 +7,7 @@
 #   gaps:    missing positions below the highest known one
 #   detail:  name with spaces | any letter case | unknown -> 404
 #   changes: the view follows PATCH and DELETE
-#   seed:    the demo library gives the expected two series, in each language
+#   seed:    the demo library gives the expected two series
 from app.seed import seed_if_empty
 
 
@@ -195,7 +195,7 @@ def test_series_view_follows_edit_and_delete(client):
 def test_seed_series_view(client, session):
     seed_if_empty(session)  # the same database the client reads
 
-    mistborn, kingkiller = client.get("/series", params={"language": "en"}).json()
+    mistborn, kingkiller = client.get("/series").json()
 
     assert (mistborn["name"], mistborn["read_count"], mistborn["known_count"]) == (
         "Mistborn",
@@ -207,16 +207,3 @@ def test_seed_series_view(client, session):
     assert kingkiller["next_to_read"] is None
     assert kingkiller["missing_positions"] == [2]
     assert kingkiller["upcoming_count"] == 1
-
-
-def test_seed_series_view_in_hebrew(client, session):
-    seed_if_empty(session)
-
-    series = client.get("/series", params={"language": "he"}).json()
-
-    summary = {
-        item["name"]: (item["read_count"], item["known_count"]) for item in series
-    }
-    assert summary == {"הערפילאים": (1, 3), "רשומות קוטל המלך": (1, 2)}
-    mistborn = next(item for item in series if item["name"] == "הערפילאים")
-    assert mistborn["next_to_read"]["title"] == "באר האלוהות"

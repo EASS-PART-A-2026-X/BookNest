@@ -59,7 +59,7 @@ Browser ──> frontend (Streamlit, :8501) ──HTTP──> backend (FastAPI, 
 | `finished_at` | date \| null | Allowed only when `status = finished`; not in the future; not before `started_at` |
 | `series_name` | str \| null | 1–120 chars |
 | `series_position` | int \| null | 1–100; requires `series_name` |
-| `language` | enum | `en` or `he`, default `en`: the language the book is listed in. The site shows one language at a time |
+| `language` | enum | `en` or `he`, default `en`: the language the book was added in. The site shows every book in both languages |
 | `cover_url` | str \| null | An `http(s)` link to the cover image, up to 500 chars. When a book is added without one, the backend looks it up in Open Library by title and author; nothing found still saves the book |
 | `created_at`, `updated_at` | datetime | Set by the backend |
 
@@ -77,8 +77,8 @@ Domain rules:
   the book is unchanged. Rating and review can be edited any time while the book is `finished`.
 - `reading_days` (public output only, not stored): `finished_at − started_at + 1` when both
   dates exist, otherwise `null`. A book started and finished on the same day took 1 day.
-- The same `(series_name, series_position)` pair cannot appear twice in one language → `409 Conflict`.
-  A translation may hold the same place in its own language; series are grouped per language too.
+- The same `(series_name, series_position)` pair cannot appear twice, in any language → `409 Conflict`.
+  Series are grouped by name only (any letter case), so books in both languages share one series.
 - Separate Pydantic models for create, update (partial) and public output, all with
   `extra="forbid"`; violations → `422`.
 - Author and series names are compared case-insensitively and trimmed, so
@@ -126,7 +126,8 @@ Saved by the backend only after validation.
 | GET | `/books/{id}` | Read | 200 | 404 |
 | PATCH | `/books/{id}` | Partial update | 200 | 404, 409, 422 |
 | DELETE | `/books/{id}` | Delete | 204 | 404 |
-| POST | `/books/{id}/find-cover` | Look for the cover in Open Library again; keep it if found | 200 | 404 |
+| POST | `/books/{id}/find-cover` | Look for the cover again (Google Books, then Open Library); keep it if found | 200 | 404 |
+| POST | `/books/find-covers` | Look for a cover for every book without one; reply `{"checked", "found"}` | 200 | |
 | GET | `/series` | All series with progress | 200 | — |
 | GET | `/series/{name}` | One series in position order | 200 | 404 |
 | GET | `/authors` | Authors ranked, with `is_favorite` | 200 | — |

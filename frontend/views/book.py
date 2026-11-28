@@ -35,7 +35,7 @@ show_flash()
 books = {book.id: book for book in load_or_stop(lang, load_books)}
 wanted = st.query_params.get("id", "")
 book = books.get(int(wanted)) if wanted.isdigit() else None
-if book is None:  # deleted, mistyped, or a book of the other language
+if book is None:  # deleted or mistyped
     st.info(
         t("book.missing.body", lang),
         title=t("book.missing.title", lang),
