@@ -242,7 +242,7 @@ def test_period_filter_narrows_the_story_to_one_year(fake_backend):
     at.selectbox(key="period").set_value(2025).run()
 
     page = html_of(at)
-    assert "Top genre: Thriller (2 books)" in page
+    assert "Top genre: Thriller and crime (2 books)" in page
     assert "Your reading pace in 2025" in page
     [stack] = [e.value for e in at.html if 'class="covers"' in e.value]
     assert ">B<" in stack and ">A<" not in stack

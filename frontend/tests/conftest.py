@@ -80,9 +80,11 @@ class FakeBackend:
     fail: Callable[[httpx.Request], httpx.Response | None] | None = None
     requests: list[httpx.Request] = field(default_factory=list)
     pauses: list[float] = field(default_factory=list)  # retry waits, in seconds
-    # POST /books/{id}/find-cover and /books/find-covers answer from this:
+    # POST /books/find-covers answers from this:
     # book id -> the cover found
     covers: dict[int, str] = field(default_factory=dict)
+    # GET /covers?q= answers from this: the search text -> the covers found
+    cover_choices: dict[str, list[dict[str, str]]] = field(default_factory=dict)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -109,6 +111,9 @@ class FakeBackend:
             book = book_json(new_id, **json.loads(request.content))
             self.books.append(book)
             return httpx.Response(201, json=book)
+        if path == "/covers" and request.method == "GET":
+            query = request.url.params.get("q", "")
+            return httpx.Response(200, json=self.cover_choices.get(query, []))
         if path == "/books/find-covers" and request.method == "POST":
             missing = [b for b in self.books if not b.get("cover_url")]
             for book in missing:
@@ -116,14 +121,6 @@ class FakeBackend:
                     book["cover_url"] = self.covers[book["id"]]
             got = sum(1 for b in missing if b.get("cover_url"))
             return httpx.Response(200, json={"checked": len(missing), "found": got})
-        if path.endswith("/find-cover") and request.method == "POST":
-            book_id = int(path.split("/")[2])
-            found = [b for b in self.books if b["id"] == book_id]
-            if not found:
-                return httpx.Response(404, json={"detail": "Book not found"})
-            if book_id in self.covers:
-                found[0]["cover_url"] = self.covers[book_id]
-            return httpx.Response(200, json=found[0])
         if path.startswith("/books/"):
             book_id = int(path.rsplit("/", 1)[1])
             found = [b for b in self.books if b["id"] == book_id]

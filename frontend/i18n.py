@@ -31,8 +31,13 @@ body > div:not(#root), body > div:not(#root) * { direction: rtl; }
    leaves it over the page (phones): hide it instead */
 [data-testid="stSidebar"][data-collapsed="true"] { visibility: hidden; }
 .stMain [data-testid="stDataFrame"] { direction: ltr; }
+/* Streamlit aligns text left by itself: in Hebrew it starts on the right,
+   on the page, in the menu and in windows */
 .stMain [data-testid="stMarkdownContainer"],
-.stMain [data-testid="stCaptionContainer"] { text-align: start; }
+.stMain [data-testid="stCaptionContainer"],
+.stSidebar [data-testid="stMarkdownContainer"],
+body > div:not(#root) [data-testid="stMarkdownContainer"],
+body > div:not(#root) [data-testid="stCaptionContainer"] { text-align: start; }
 .stMain [data-testid="stProgressBarTrack"] { transform: scaleX(-1); }
 </style>"""
 
@@ -431,19 +436,58 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "or Open Library by themselves; if not, paste the image link from the "
         "publisher's site or a bookshop.",
     },
-    "cover.find": {
-        "he": "חיפוש כריכה",
-        "en": "Find a cover",
+    "picker.open": {"he": "בחירת כריכה", "en": "Choose a cover"},
+    "picker.title": {"he": "בחירת כריכה", "en": "Choose a cover"},
+    "picker.close": {"he": "סגירה", "en": "Close"},
+    "picker.current": {"he": "הכריכה הנוכחית", "en": "Current cover"},
+    "picker.remove": {
+        "he": "הסרת הכריכה (חזרה לכריכה המצוירת)",
+        "en": "Remove the cover (back to the drawn one)",
     },
-    "cover.found": {
-        "he": "נמצאה כריכה ל-'{title}'",
-        "en": "Found a cover for '{title}'",
+    "picker.search": {"he": "חיפוש כריכה", "en": "Search for a cover"},
+    "picker.search.help": {
+        "he": "שם הספר והסופר. לא נמצא? נסו את השם המקורי באנגלית, למשל "
+        "Heartless Marissa Meyer.",
+        "en": "The title and the author. Nothing found? Try the original title, "
+        "or another edition's.",
     },
-    "cover.none": {
-        "he": "לא נמצאה כריכה ב-Google Books או ב-Open Library. אפשר להדביק "
-        "קישור בשדה 'קישור לכריכה'.",
-        "en": "No cover in Google Books or Open Library. You can paste a link in "
+    "picker.go": {"he": "חיפוש", "en": "Search"},
+    "picker.searching": {
+        "he": "מחפשים ב-Google Books וב-Open Library…",
+        "en": "Looking in Google Books and Open Library…",
+    },
+    "picker.hint": {
+        "he": "החיפוש יכול למצוא גם ספרים אחרים: בדקו את השם מתחת לכל כריכה.",
+        "en": "A search can find other books too: check the title under each cover.",
+    },
+    "picker.use": {"he": "בחירה בכריכה הזו", "en": "Use this cover"},
+    "picker.none": {
+        "he": "לא נמצאו כריכות. נסו את שם הספר המקורי באנגלית, או הדביקו קישור "
+        "לתמונה בשדה 'קישור לכריכה'.",
+        "en": "No covers found. Try the original title, or paste an image link in "
         "'Cover link'.",
+    },
+    "picker.english": {"he": "השם באנגלית", "en": "The English title"},
+    "picker.english.placeholder": {
+        "he": "למשל Heartless Marissa Meyer",
+        "en": "e.g. Heartless Marissa Meyer",
+    },
+    "picker.english.hint": {
+        "he": "לספרים רבים בעברית אין כריכה במאגרים. חפשו את הספר בשמו באנגלית: "
+        "הכריכה שתבחרו תישמר לספר הזה.",
+        "en": "Many Hebrew books have no cover in these sources. Search for the "
+        "book by its English title: the cover you choose is saved to this book.",
+    },
+    "picker.english.go": {"he": "חיפוש באנגלית", "en": "Search in English"},
+    "book.cover.change": {"he": "החלפת כריכה", "en": "Change cover"},
+    "book.cover.add": {"he": "הוספת כריכה", "en": "Add a cover"},
+    "picker.saved": {
+        "he": "הכריכה של '{title}' עודכנה",
+        "en": "The cover of '{title}' was updated",
+    },
+    "picker.removed": {
+        "he": "הכריכה של '{title}' הוסרה",
+        "en": "The cover of '{title}' was removed",
     },
     "covers.find_all": {
         "he": "חיפוש כריכות חסרות",
@@ -569,10 +613,21 @@ STATUS_LABELS: dict[Lang, dict[Status, str]] = {
 }
 
 
+ISOLATED = frozenset({"title", "author", "series"})  # words the user typed
+
+
 def t(key: str, lang: Lang, **values: object) -> str:
     """The text for `key` in `lang`, with {placeholders} filled in.
 
     An unknown key raises KeyError, so a typo fails a test instead of
     showing an empty label."""
     text = TEXTS[key][lang]
+    if lang == "he":
+        # A book's title, author or series may be in English: isolate it
+        # (FSI ... PDI), so the Hebrew sentence around it keeps its order,
+        # quote marks and "?"
+        values = {
+            name: f"\u2068{value}\u2069" if name in ISOLATED else value
+            for name, value in values.items()
+        }
     return text.format(**values) if values else text

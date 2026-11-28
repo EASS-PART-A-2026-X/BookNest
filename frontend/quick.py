@@ -11,7 +11,7 @@ import streamlit as st
 import api
 from analytics import track
 from api import Book, Status
-from book_form import show_save_error
+from book_form import genre_select, show_save_error
 from books_data import books_changed, flash
 from forms import finish_changes, start_payload
 from i18n import Lang, t
@@ -27,7 +27,9 @@ def start_new_book(lang: Lang) -> None:
             values: dict[str, Any] = {
                 "title": st.text_input(t("field.title", lang)),
                 "author": st.text_input(t("field.author", lang)),
-                "genre": st.text_input(t("field.genre", lang)),
+                "genre": genre_select(
+                    st, t("field.genre", lang), None, lang, "qs_genre"
+                ),
             }
             series, position = st.columns([3, 1])
             values["series_name"] = series.text_input(t("field.series_name", lang))

@@ -1,5 +1,6 @@
 # Testing strategy for app/seed.py:
 #   rows:        each passes the POST rules | no two share a series position
+#                | three books in English and three in Hebrew, no book twice
 #   seed_if_empty: empty table | already seeded | the library holds a user's
 #                book, in English or in Hebrew
 #   startup:     SEED_DEMO_DATA=1 across two restarts | flag unset
@@ -26,6 +27,14 @@ def test_seed_rows_do_not_share_a_series_position():
         if row.get("series_position") is not None
     ]
     assert len(slots) == len(set(slots))
+
+
+def test_three_books_in_each_language_and_none_twice():
+    languages = [BookCreate.model_validate(row).language for row in SEED]
+    assert sorted(languages) == ["en"] * 3 + ["he"] * 3
+    # one library: the same book in both languages would show up twice
+    assert len({row["cover_url"] for row in SEED if "cover_url" in row}) == 5
+    assert len({row["title"] for row in SEED}) == 6
 
 
 def test_seed_is_idempotent(session):

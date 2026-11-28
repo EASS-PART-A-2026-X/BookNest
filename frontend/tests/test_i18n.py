@@ -53,3 +53,10 @@ def test_rtl_style_survives_the_html_sanitizer():
     # comment broke the whole style once, and the page went left to right
     body = RTL_STYLE.removeprefix("<style>").removesuffix("</style>")
     assert "<" not in body and ">" not in body.replace("body > div", "")
+
+
+def test_an_english_title_in_a_hebrew_sentence_is_isolated():
+    # without FSI ... PDI the "?" and the quote marks jump to the wrong side
+    text = t("picker.saved", "he", title="Dune")
+    assert "⁨Dune⁩" in text
+    assert t("picker.saved", "en", title="Dune") == "The cover of 'Dune' was updated"

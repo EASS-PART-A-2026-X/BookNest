@@ -13,6 +13,10 @@
 #             never asked | the key is never in the log
 #   find:     found -> saved | nothing -> the old cover stays | no book -> 404
 #   find all: only books without a cover are searched | the count of found
+#   options:  Google then Open Library, each with its book's title and author
+#             | the same image once | a failing source is skipped | no key ->
+#             Open Library only | an empty search asks nobody | GET /covers
+#             lists them and saves nothing | an empty q -> 422
 #   old db:   the live table (with language, no cover) gets the column
 from datetime import UTC, datetime
 
@@ -28,6 +32,7 @@ from tests.conftest import make_test_engine
 
 URL = "https://covers.openlibrary.org/b/id/{}-L.jpg"
 REAL_FIND_COVER = covers.find_cover  # before conftest replaces it in each test
+REAL_SEARCH_OPTIONS = covers.search_options
 
 
 # --- covers.py ---
@@ -402,3 +407,116 @@ def test_find_covers_searches_only_books_without_one(client, lookups):
 
 def test_find_covers_in_an_empty_library(client):
     assert client.post("/books/find-covers").json() == {"checked": 0, "found": 0}
+
+
+# --- cover options to choose from ---
+
+GOOGLE_HEARTLESS = {
+    "items": [
+        {"volumeInfo": {"title": "No image"}},
+        {
+            "volumeInfo": {
+                "title": "Heartless",
+                "authors": ["Marissa Meyer"],
+                "imageLinks": {"thumbnail": THUMB},
+            }
+        },
+    ]
+}
+OL_HEARTLESS = {
+    "docs": [
+        {"cover_i": 7, "title": "Heartless", "author_name": ["Marissa Meyer"]},
+        {"title": "no cover"},
+    ]
+}
+
+
+def test_options_from_both_sources_with_their_books(monkeypatch):
+    monkeypatch.setenv("GOOGLE_BOOKS_API_KEY", KEY)
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    def google(request):
+        return httpx.Response(200, json=GOOGLE_HEARTLESS)
+
+    def open_library(request):
+        return httpx.Response(200, json=OL_HEARTLESS)
+
+    options = REAL_SEARCH_OPTIONS(
+        " Heartless Marissa Meyer ", by_host(google, open_library, seen)
+    )
+
+    assert options == [
+        covers.CoverOption(GOOGLE_COVER, "Heartless", "Marissa Meyer", "Google Books"),
+        covers.CoverOption(URL.format(7), "Heartless", "Marissa Meyer", "Open Library"),
+    ]
+    assert [params["q"] for _, params in seen] == ["Heartless Marissa Meyer"] * 2
+
+
+def test_the_same_image_is_listed_once(monkeypatch):
+    monkeypatch.delenv("GOOGLE_BOOKS_API_KEY", raising=False)
+    twice = {"docs": [{"cover_i": 7, "title": "A"}, {"cover_i": 7, "title": "B"}]}
+
+    def open_library(request):
+        return httpx.Response(200, json=twice)
+
+    options = REAL_SEARCH_OPTIONS("x", by_host(open_library, open_library, []))
+
+    assert [(o.url, o.title) for o in options] == [(URL.format(7), "A")]
+
+
+def test_a_failing_source_is_skipped(monkeypatch):
+    monkeypatch.setenv("GOOGLE_BOOKS_API_KEY", KEY)
+
+    def google(request):
+        return httpx.Response(429)
+
+    def open_library(request):
+        return httpx.Response(200, json=OL_HEARTLESS)
+
+    options = REAL_SEARCH_OPTIONS("Heartless", by_host(google, open_library, []))
+
+    assert [o.source for o in options] == ["Open Library"]
+
+
+def test_options_without_a_key_ask_open_library_only(monkeypatch):
+    monkeypatch.delenv("GOOGLE_BOOKS_API_KEY", raising=False)
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    def answer(request):
+        return httpx.Response(200, json=OL_HEARTLESS)
+
+    REAL_SEARCH_OPTIONS("Heartless", by_host(answer, answer, seen))
+
+    assert {host for host, _ in seen} == {"openlibrary.org"}
+
+
+def test_an_empty_search_asks_nobody():
+    def answer(request):
+        raise AssertionError("no request expected")
+
+    assert REAL_SEARCH_OPTIONS("   ", client_answering(answer)) == []
+
+
+def test_get_covers_lists_options_and_saves_nothing(client, monkeypatch):
+    option = covers.CoverOption(
+        URL.format(7), "Heartless", "Marissa Meyer", "Open Library"
+    )
+    monkeypatch.setattr(covers, "search_options", lambda query, client=None: [option])
+
+    reply = client.get("/covers", params={"q": "Heartless"})
+
+    assert reply.status_code == 200
+    assert reply.json() == [
+        {
+            "url": URL.format(7),
+            "title": "Heartless",
+            "author": "Marissa Meyer",
+            "source": "Open Library",
+        }
+    ]
+    assert client.get("/books").json() == []
+
+
+def test_get_covers_needs_a_search(client):
+    assert client.get("/covers", params={"q": ""}).status_code == 422
+    assert client.get("/covers").status_code == 422

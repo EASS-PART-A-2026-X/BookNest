@@ -60,7 +60,7 @@ numbers.metric(
 )
 numbers.metric(t("stats.active_series", lang), active_series(series), border=True)
 
-by_genre = finished_by_genre(books)
+by_genre = finished_by_genre(books, lang)
 by_author = finished_by_author(books)
 none = t("stats.none", lang)
 favourites = st.container(horizontal=True)
@@ -93,7 +93,8 @@ year = st.selectbox(
     key="period",
 )
 story = in_period(books, year)
-story_genres, story_authors = finished_by_genre(story), finished_by_author(story)
+story_genres = finished_by_genre(story, lang)
+story_authors = finished_by_author(story)
 
 genre, author = top(story_genres), top(story_authors)
 if genre is not None and author is not None:

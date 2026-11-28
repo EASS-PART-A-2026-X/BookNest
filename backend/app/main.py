@@ -19,6 +19,7 @@ from app.schemas import (
     BookPublic,
     BookStatus,
     BookUpdate,
+    CoverChoice,
     CoverSearch,
     SeriesDetail,
     SeriesSummary,
@@ -177,6 +178,15 @@ def update_book(book_id: int, body: BookUpdate, session: db.SessionDep) -> BookP
     check_series_slot(session, book, book_id)
     row.sqlmodel_update(book.model_dump() | {"updated_at": datetime.now(UTC)})
     return save(session, row)
+
+
+@app.get("/covers")
+def search_covers(
+    q: Annotated[str, Query(min_length=1, max_length=200)],
+) -> list[CoverChoice]:
+    """Covers to choose from for a free-text search, Google Books first, then
+    Open Library. Saves nothing: the site saves the chosen one with a PATCH."""
+    return [CoverChoice(**option._asdict()) for option in covers.search_options(q)]
 
 
 @app.post("/books/find-covers")

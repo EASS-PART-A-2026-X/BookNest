@@ -203,7 +203,9 @@ def test_seed_series_view(client, session):
         3,
     )
     assert mistborn["next_to_read"]["title"] == "The Well of Ascension"
-    assert kingkiller["name"] == "The Kingkiller Chronicle"
+    # its third book is in Hebrew: one library, one series by its name
+    assert mistborn["known_count"] == 3
+    assert kingkiller["name"] == "רשומות קוטל המלך"
     assert kingkiller["next_to_read"] is None
     assert kingkiller["missing_positions"] == [2]
     assert kingkiller["upcoming_count"] == 1

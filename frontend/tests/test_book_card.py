@@ -137,7 +137,8 @@ def test_start_window_opens_with_its_fields(fake_backend):
 
     at.button(key="quick_start").click().run()
 
-    assert [t.label for t in at.text_input] == ["Title", "Author", "Genre", "Series"]
+    assert [t.label for t in at.text_input] == ["Title", "Author", "Series"]
+    assert at.selectbox(key="qs_genre").label == "Genre"  # chosen from the list
 
 
 def test_back_to_my_story_opens_the_review_window_once(fake_backend):
@@ -164,11 +165,22 @@ def test_card_links_to_the_full_edit_form(fake_backend):
     at = open_card(7)
 
     edits = [
-        link.proto.query_string
+        (link.proto.label, link.proto.query_string)
         for link in at.get("page_link")
         if link.proto.page == "edit_book"
     ]
-    assert edits == ["id=7"]
+    # the whole form, and under the cover: the cover picker, open at once
+    assert edits == [("Edit the book", "id=7"), ("Add a cover", "id=7&cover=1")]
+
+
+def test_a_book_with_a_cover_offers_to_change_it(fake_backend):
+    book = finished_book() | {"cover_url": "https://example.com/c.jpg"}
+    fake_backend.books = [book]
+
+    at = open_card(7)
+
+    labels = [link.proto.label for link in at.get("page_link")]
+    assert "Change cover" in labels
 
 
 def test_card_in_hebrew(fake_backend):

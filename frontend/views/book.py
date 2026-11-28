@@ -25,6 +25,7 @@ from design import (
 )
 from filters import nice_date, series_label
 from forms import start_changes
+from genres import genre_label
 from i18n import STATUS_LABELS, Lang, t
 from quick import finish_book
 from stats import reading_time, shelf_of
@@ -77,6 +78,13 @@ with st.container(key="journal"):
     about, review = st.columns(2, gap="large")
     with about:
         st.html(big_cover(book))
+        # a cover found by itself may be wrong: choose another, or add one
+        st.page_link(
+            "views/edit_book.py",
+            label=t("book.cover.change" if book.cover_url else "book.cover.add", lang),
+            icon=":material/image_search:",
+            query_params={"id": str(book.id), "cover": "1"},
+        )
         status_label = t("field.status", lang)
         st.html(
             journal_heading(t("book.about", lang))
@@ -84,7 +92,7 @@ with st.container(key="journal"):
                 [
                     (t("field.title", lang), book.title),
                     (t("field.author", lang), book.author),
-                    (t("field.genre", lang), book.genre or "—"),
+                    (t("field.genre", lang), genre_label(book.genre, lang) or "—"),
                     (t("field.series_name", lang), series_label(book) or "—"),
                     (status_label, chip(STATUS_LABELS[lang][book.status], book.status)),
                     (t("field.started_at", lang), nice_date(book.started_at, lang)),

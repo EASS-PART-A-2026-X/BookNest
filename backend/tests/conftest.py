@@ -48,5 +48,6 @@ def no_cover_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
     """No test reaches Open Library: adding a book finds no cover, unless a test
     puts its own find_cover in place (tests/test_covers.py)."""
     monkeypatch.setattr(covers, "find_cover", lambda title, author, client=None: None)
+    monkeypatch.setattr(covers, "search_options", lambda query, client=None: [])
     # and no test uses a real Google key from the machine it runs on
     monkeypatch.delenv("GOOGLE_BOOKS_API_KEY", raising=False)

@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from datetime import date
 
 from api import Book, SeriesSummary, Status
+from genres import genre_label
+from i18n import Lang
 
 
 def read_this_year(books: list[Book], today: date) -> int:
@@ -111,8 +113,11 @@ def _most_first(counts: Counter[str]) -> list[tuple[str, int]]:
     return counts.most_common()
 
 
-def finished_by_genre(books: list[Book]) -> list[tuple[str, int]]:
-    return _most_first(Counter(b.genre for b in _finished(books) if b.genre))
+def finished_by_genre(books: list[Book], lang: Lang) -> list[tuple[str, int]]:
+    """Finished books per genre, in the site's language: "Fantasy" and
+    "פנטזיה" saved before the list are one genre."""
+    labels = (genre_label(b.genre, lang) for b in _finished(books))
+    return _most_first(Counter(label for label in labels if label))
 
 
 def finished_by_author(books: list[Book]) -> list[tuple[str, int]]:

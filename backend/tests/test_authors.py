@@ -182,5 +182,5 @@ def test_seed_authors_view(client, session):
     assert (sanderson["name"], sanderson["books_read"]) == ("Brandon Sanderson", 2)
     assert sanderson["average_rating"] == 4.5
     assert sanderson["is_favorite"] is True
-    assert (rothfuss["name"], rothfuss["books_read"]) == ("Patrick Rothfuss", 1)
+    assert (rothfuss["name"], rothfuss["books_read"]) == ("פטריק רותפס", 1)
     assert rothfuss["is_favorite"] is False
