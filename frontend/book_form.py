@@ -23,7 +23,13 @@ def book_form(lang: Lang, book: Book | None, prefix: str) -> dict[str, Any]:
 
     `prefix` keeps each book's widgets apart, so choosing another book refills
     the form. Fields that do not fit the chosen status are not shown at all.
+    The fields stand on a white card (.st-key-form_card in design.py).
     """
+    with st.container(key="form_card"):
+        return _fields(lang, book, prefix)
+
+
+def _fields(lang: Lang, book: Book | None, prefix: str) -> dict[str, Any]:
 
     def key(name: str) -> str:
         return f"{prefix}-{name}"

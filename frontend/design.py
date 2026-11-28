@@ -50,6 +50,28 @@ def book_tile(book: Book, status_label: str, rating: str) -> str:
     )
 
 
+def book_row(
+    book: Book, status_label: str, rating: str, series: str, finished: str
+) -> str:
+    """One book in the All books list: a small cover, the title, author, stars,
+    series and finish date, and the status label at the end of the row.
+    `finished` is the formatted date line, or "" for none. All escaped."""
+    colour = cover_colour(book)
+    light = " lt" if colour in LIGHT else ""
+    title = escape(book.title)
+    dashed = " dashed" if book.status == Status.UNRELEASED else ""
+    extras = [f'<span class="stars">{rating}</span>'] if rating else []
+    extras += [f"<span>{escape(text)}</span>" for text in (series, finished) if text]
+    return (
+        f'<div class="brow"><div class="cover mini{light}" '
+        f'style="--c:{SPINES[colour]}"></div>'
+        f'<div class="meta"><h3>{title}</h3><p class="author">{escape(book.author)}</p>'
+        f'<div class="row">{"".join(extras)}</div></div>'
+        f'<span class="tag{dashed}" style="--c:{STATUS_COLOURS[book.status]}">'
+        f"{escape(status_label)}</span></div>"
+    )
+
+
 def hero(kicker: str, headline: str, body: str, flip: bool) -> str:
     """The illustration at the top of the home page, with words over its dark
     side. The dark side is on the right; in English the picture is mirrored,
@@ -222,7 +244,8 @@ SITE_STYLE = """<style>
 
 /* fields: white, with a light sage border */
 .stMain div:has(>input),.stMain div:has(>textarea),.stMain [data-baseweb="input"],
-.stMain [data-baseweb="input"]>div,.stMain [data-baseweb="select"]>div{background:#fff}
+.stMain [data-baseweb="input"]>div,.stMain [data-baseweb="select"]>div,
+.stMain [data-testid="stDateInputField"]{background:#fff}
 .stMain [data-baseweb="input"],.stMain [data-baseweb="select"]>div,
 .stMain [data-baseweb="textarea"]{border-color:#dce3d3}
 .stMain [data-testid="stWidgetLabel"] p{color:#667a5c}
@@ -365,6 +388,33 @@ SITE_STYLE = """<style>
 .stMain [class*="st-key-book_"] [data-testid="stPageLink"] a:hover>*,
 .stMain [class*="st-key-book_"] [data-testid="stPageLink"] a:focus-visible>*{opacity:1}
 
+/* the All books list: one row per book, the whole row opens its card */
+.stMain .st-key-list{gap:0;border-top:1px solid var(--line)}
+.stMain [class*="st-key-row_"]{position:relative;border-bottom:1px solid var(--line);
+ transition:background .2s;animation:rise .4s both}
+.stMain [class*="st-key-row_"]:hover{background:#fbfcf8}
+.brow{display:flex;align-items:center;gap:18px;padding:14px 6px}
+.brow .cover.mini{width:46px;height:68px;padding:0;border-radius:2px 4px 4px 2px}
+.brow .meta{flex:1;min-width:0}
+.brow h3{font-family:var(--serif);font-size:19px;line-height:1.25;margin:0;padding:0;
+ color:var(--ink);font-weight:600}
+.brow .row{font-size:12px;color:var(--muted);margin-top:4px;gap:4px 14px}
+.brow .tag{position:static;align-self:center}
+.stMain [class*="st-key-row_"] [data-testid="stElementContainer"]:has(
+ [data-testid="stPageLink"]){position:static}
+.stMain [class*="st-key-row_"] [data-testid="stPageLink"]{position:absolute;inset:0;
+ z-index:2}
+.stMain [class*="st-key-row_"] [data-testid="stPageLink"] a{position:absolute;inset:0;
+ background:none}
+.stMain [class*="st-key-row_"] [data-testid="stPageLink"] a>*{opacity:0}
+.stMain .st-key-filters{background:var(--card);border:1px solid var(--line);
+ border-radius:10px;padding:14px 16px}
+
+/* the add and edit forms: the fields on a white card */
+.stMain .st-key-form_card{background:var(--card);border:1px solid var(--line);
+ border-radius:12px;padding:22px 24px 8px;margin-bottom:6px}
+.stMain .st-key-form_card [data-testid="stWidgetLabel"] p{font-size:13px}
+
 /* a book cover drawn in CSS */
 .cover{flex:none;width:78px;height:116px;border-radius:2px 6px 6px 2px;color:#fff;
  background:linear-gradient(90deg,rgba(0,0,0,.3) 0 6px,rgba(255,255,255,.12) 6px 8px,
@@ -395,7 +445,8 @@ SITE_STYLE = """<style>
 @keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}
 50%{transform:translateY(-8px) rotate(-1deg)}}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.9)}}
-.stMain .st-key-journal{background:var(--soft);border-radius:16px;
+.stMain .st-key-journal{background:var(--card);border:1px solid var(--line);
+ border-radius:16px;
  padding:clamp(18px,3vw,36px)}
 .st-key-journal h1{color:var(--ink)}
 .photo{background:var(--paper);border:1px solid var(--line);border-radius:20px;

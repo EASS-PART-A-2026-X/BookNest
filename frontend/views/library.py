@@ -1,15 +1,18 @@
-"""Library: every book in the chosen language, with a status filter and a search box."""
+"""All books: every book in the chosen language as a list, Codex's list view,
+with a search box and a status filter. Each row opens its book card."""
 
 import streamlit as st
 
 from books_data import books_changed, load_books, load_or_stop, show_flash
-from filters import filter_books, series_label, stars
+from design import book_row, eyebrow
+from filters import filter_books, nice_date, series_label, stars
 from i18n import STATUS_LABELS, Lang, t
 
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
 show_flash()  # a message left by the last action, e.g. "'Dune' was added"
 
 
+st.html(eyebrow(t("shelf.eyebrow", lang)))
 title, refresh = st.columns([5, 1], vertical_alignment="bottom")
 title.title(t("library.title", lang))
 if refresh.button(
@@ -28,7 +31,8 @@ if not books:
 
 # persist_state: the filters keep their values while an error hides them
 labels = STATUS_LABELS[lang]
-search, status_filter = st.columns([2, 3], vertical_alignment="bottom")
+filters = st.container(key="filters")
+search, status_filter = filters.columns([2, 3], vertical_alignment="bottom")
 text = search.text_input(
     t("filter.search", lang),
     placeholder=t("filter.search.placeholder", lang),
@@ -56,30 +60,21 @@ if not shown:
     st.stop()
 
 finished = t("column.finished", lang)
-rows = [
-    {
-        t("column.title", lang): book.title,
-        t("column.author", lang): book.author,
-        t("column.status", lang): labels[book.status],
-        t("column.rating", lang): stars(book.rating),
-        t("column.series", lang): series_label(book),
-        finished: book.finished_at,
-    }
-    for book in shown
-]
-columns = list(rows[0])
-st.dataframe(
-    rows,
-    hide_index=True,
-    width="stretch",
-    placeholder="—",  # an empty cell, instead of "None"
-    # Hebrew reads from the right: the title column goes last, at the right edge
-    column_order=columns[::-1] if lang == "he" else columns,
-    # The short columns stay narrow, so the title fits in a small window too
-    column_config={
-        t("column.status", lang): st.column_config.TextColumn(width="small"),
-        t("column.rating", lang): st.column_config.TextColumn(width="small"),
-        t("column.series", lang): st.column_config.TextColumn(width="small"),
-        finished: st.column_config.DateColumn(format=t("date.format", lang)),
-    },
-)
+with st.container(key="list"):
+    for book in shown:
+        done = book.finished_at
+        with st.container(key=f"row_{book.id}"):
+            st.html(
+                book_row(
+                    book,
+                    labels[book.status],
+                    stars(book.rating),
+                    series_label(book),
+                    f"{finished} {nice_date(done, lang)}" if done else "",
+                )
+            )
+            st.page_link(
+                "views/book.py",
+                label=t("shelf.open", lang),
+                query_params={"id": str(book.id)},
+            )

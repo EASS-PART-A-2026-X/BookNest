@@ -24,6 +24,11 @@ from tests.conftest import answer, book_json, refuse
 APP = str(Path(__file__).parent.parent / "streamlit_app.py")
 
 
+def listed(at):
+    """The All books list, as one string of HTML."""
+    return "".join(e.value for e in at.html if 'class="brow"' in e.value)
+
+
 def open_page(page, language="English"):
     at = AppTest.from_file(APP, default_timeout=30)
     if language is not None:
@@ -86,7 +91,7 @@ def test_add_book_saves_it_in_the_chosen_language_and_returns_to_the_library(
     assert at.text_input(key=add("title", round_=1)).value == ""  # ready for the next
 
     at.switch_page("views/library.py").run()
-    assert list(at.dataframe[0].value["Title"]) == ["Dune"]  # fresh, not cached
+    assert "<h3>Dune</h3>" in listed(at)  # fresh, not cached
 
 
 def test_add_book_shows_422_in_words_and_keeps_the_values(fake_backend):
@@ -156,7 +161,7 @@ def test_lost_reply_says_may_have_been_saved_and_keeps_the_form(fake_backend):
     assert at.text_input(key=add("title")).value == "Dune"
     # the library reads the list again, so it shows the book if it was saved
     at.switch_page("views/library.py").run()
-    assert list(at.dataframe[0].value["Title"]) == ["Dune"]
+    assert "<h3>Dune</h3>" in listed(at)
 
 
 def test_fields_follow_the_status(fake_backend):

@@ -188,6 +188,11 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "sort.title": {"he": "לפי שם", "en": "By title"},
     "sort.rating": {"he": "לפי דירוג", "en": "By rating"},
     "shelf.back": {"he": "חזרה לספרייה", "en": "Back to my library"},
+    "add.eyebrow": {"he": "עוד עולם נכנס למדף", "en": "Another world joins the shelf"},
+    "edit.eyebrow": {
+        "he": "לדייק, לשנות, להוסיף מחשבה",
+        "en": "Refine, change, add a thought",
+    },
     "shelf.empty.title": {"he": "אין כאן ספרים כרגע", "en": "No books here yet"},
     "shelf.empty.body": {
         "he": "כשתוסיפו ספר עם הסטטוס הזה, הוא יופיע במדף.",
