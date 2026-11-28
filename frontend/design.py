@@ -267,6 +267,23 @@ def review_paper(review: str | None, placeholder: str) -> str:
     return f'<div class="paper">{text}</div>'
 
 
+def sidebar_brand(tagline: str) -> str:
+    """The logo at the top of the menu: a small open book, BookNest, a tagline."""
+    return (
+        '<div class="brand"><span class="mark" aria-hidden="true"><i></i></span>'
+        '<span class="name" dir="ltr">Book<span>Nest</span></span>'
+        f"<small>{escape(tagline)}</small></div>"
+    )
+
+
+def sidebar_quote(quote: str, signoff: str) -> str:
+    """The quiet card at the bottom of the menu."""
+    return (
+        f'<div class="quote"><span aria-hidden="true">✧</span><p>{escape(quote)}</p>'
+        f"<small>{escape(signoff)}</small></div>"
+    )
+
+
 def nav_style() -> str:
     """Each gold book's spine colour, by the key of its button."""
     rules = "".join(
@@ -335,6 +352,50 @@ SITE_STYLE = """<style>
 .stMain [data-testid="stProgressBarTrack"]{background:#e1e8d7;height:6px}
 .stMain [data-testid="stProgressBarTrack"]>div{animation:fill 1.1s .3s
  cubic-bezier(.2,.8,.2,1) both}
+
+/* the menu: Codex's sidebar */
+[data-testid="stSidebarContent"]{display:flex;flex-direction:column;min-height:100%;
+ position:relative;padding-bottom:250px}
+[data-testid="stSidebarHeader"]{order:-2;margin-bottom:0}
+[data-testid="stSidebarUserContent"]{order:-1;padding-bottom:0;position:static}
+[data-testid="stSidebarUserContent"] *:has(>.st-key-side_quote){position:static}
+.st-key-side_quote{position:absolute;bottom:12px;inset-inline:16px;width:auto}
+.brand{display:grid;grid-template-columns:auto 1fr;column-gap:11px;align-items:center;
+ padding:0 8px 18px}
+.brand .mark{grid-row:span 2;width:42px;height:44px;border-radius:13px 13px 13px 3px;
+ background:#245648;transform:rotate(-5deg);display:grid;place-items:center}
+.brand .mark i{width:24px;height:16px;position:relative;display:block;
+ border:2px solid #f0e6c6;border-radius:2px 2px 6px 6px;border-top:0}
+.brand .mark i::after{content:"";position:absolute;inset:-2px auto 0 50%;width:2px;
+ background:#f0e6c6}
+.brand .name{font-family:Georgia,serif;font-size:26px;font-weight:700;color:var(--ink);
+ letter-spacing:-.8px;line-height:1.05;text-align:start}
+.brand .name span{color:#4e7965}
+.brand small{font-size:11px;color:#7e8c7e;letter-spacing:.3px}
+[data-testid="stNavSectionHeader"]{font-size:11px;color:#8a9389;font-weight:500;
+ margin-top:14px}
+[data-testid="stSidebarNavLink"]{padding:10px 14px;border-radius:9px;
+ margin-bottom:4px;transition:background .2s}
+[data-testid="stSidebarNavLink"] span{color:#6d7c71;font-size:14px}
+[data-testid="stSidebarNavLink"]:hover{background:#f0f3ed}
+[data-testid="stSidebarNavLink"][aria-current="page"]{background:#e9eee5;
+ border-inline-start:3px solid #55715b}
+[data-testid="stSidebarNavLink"][aria-current="page"] span{color:#224e3e;
+ font-weight:600}
+[data-testid="stSidebarNavSeparator"]{border-color:var(--line)}
+.quote{background:#eef2e9;border-radius:12px;padding:22px 18px 18px;text-align:center;
+ margin:20px 4px 10px}
+.quote>span{color:var(--gold);font-size:20px}
+.quote p{font-family:var(--serif);font-size:18px;line-height:1.55;color:var(--ink);
+ margin:6px 0 10px}
+.quote small{font-size:11px;color:#8a9383}
+
+/* the top row: language and "add a book" */
+.st-key-top_row [data-testid="stPageLink"] a{background:var(--accent);color:#fff;
+ padding:6px 16px;border-radius:8px;transition:transform .2s,background .2s}
+.st-key-top_row [data-testid="stPageLink"] a:hover{background:var(--deep);
+ transform:translateY(-1px)}
+.st-key-top_row [data-testid="stPageLink"] a *{color:#fff!important}
 
 /* a book on a shelf page */
 .book{display:flex;gap:14px}

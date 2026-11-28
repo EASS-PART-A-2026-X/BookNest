@@ -17,6 +17,9 @@ LANGUAGE_NAMES: dict[Lang, str] = {"he": "עברית", "en": "English"}
 # and the page puts its columns in reverse order instead.
 RTL_STYLE = """<style>
 .stMain, .stSidebar { direction: rtl; }
+/* The menu stands on the right, as in a Hebrew book */
+[data-testid="stAppViewContainer"] { flex-direction: row-reverse; }
+[data-testid="stSidebar"] { border-left: 1px solid #e3e7df; border-right: 0; }
 .stMain [data-testid="stDataFrame"] { direction: ltr; }
 .stMain [data-testid="stMarkdownContainer"],
 .stMain [data-testid="stCaptionContainer"] { text-align: start; }
@@ -107,8 +110,17 @@ TEXTS: dict[str, dict[Lang, str]] = {
     # --- navigation ---
     "nav.add": {"he": "הוספת ספר", "en": "Add a book"},
     "nav.edit": {"he": "עריכת ספר", "en": "Edit a book"},
-    "nav.series": {"he": "סדרות", "en": "Series"},
-    "nav.stats": {"he": "סטטיסטיקה", "en": "Statistics"},
+    "nav.series": {"he": "הסדרות שלי", "en": "My series"},
+    "nav.stats": {"he": "סיפור הקריאה שלי", "en": "My reading story"},
+    # --- the sidebar ---
+    "nav.section.world": {"he": "העולם שלך, בין הדפים", "en": "Your world, in pages"},
+    "nav.section.more": {"he": "עוד קצת קסם", "en": "A little more magic"},
+    "brand.tagline": {"he": "לכל ספר יש כאן מקום", "en": "A place for every book"},
+    "side.quote": {
+        "he": "יש אלף דרכים ללכת לאיבוד. ספר הוא האהובה עלינו.",
+        "en": "There are a thousand ways to get lost. A book is our favourite.",
+    },
+    "side.signoff": {"he": "רק עוד פרק אחד...", "en": "Just one more chapter..."},
     # --- series ---
     "series.title": {"he": "הסדרות שלי", "en": "My series"},
     "series.progress": {

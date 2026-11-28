@@ -265,8 +265,9 @@ def test_empty_library_links_to_the_add_page(fake_backend):
 
     [(title, _)] = callouts(at.info)
     assert title == "No books yet"
-    [link] = at.get("page_link")
-    assert link.proto.page == "add_book"
+    # One in the top row of every page, one in the empty library itself
+    links = [link.proto.page for link in at.get("page_link")]
+    assert links == ["add_book", "add_book"]
 
 
 # --- Hebrew ---
