@@ -187,8 +187,10 @@ def no_analytics(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.delenv("POSTHOG_API_KEY", raising=False)
     monkeypatch.delenv("POSTHOG_HOST", raising=False)
     analytics._client.cache_clear()
+    analytics._announce.cache_clear()
     yield
     analytics._client.cache_clear()
+    analytics._announce.cache_clear()
 
 
 @dataclass
