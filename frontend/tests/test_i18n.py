@@ -7,7 +7,7 @@ from string import Formatter
 import pytest
 
 from api import Status
-from i18n import LANGUAGES, STATUS_LABELS, TEXTS, t
+from i18n import LANGUAGES, RTL_STYLE, STATUS_LABELS, TEXTS, t
 
 
 def placeholders(text):
@@ -39,3 +39,17 @@ def test_t_fills_placeholders():
 def test_unknown_key_fails_loudly():
     with pytest.raises(KeyError):
         t("no.such.key", "he")
+
+
+def test_hebrew_popups_are_right_to_left():
+    # Lists, calendars, tooltips and windows open outside .stMain, in holders
+    # right under the page body; the Hebrew style must reach them as well
+    assert "body > div:not(#root) *" in RTL_STYLE
+    assert '[data-testid="stDateInputCalendar"]' in RTL_STYLE
+
+
+def test_rtl_style_survives_the_html_sanitizer():
+    # st.html cleans its input: a tag-like word such as "<body>" in a CSS
+    # comment broke the whole style once, and the page went left to right
+    body = RTL_STYLE.removeprefix("<style>").removesuffix("</style>")
+    assert "<" not in body and ">" not in body.replace("body > div", "")

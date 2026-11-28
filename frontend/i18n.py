@@ -17,6 +17,13 @@ LANGUAGE_NAMES: dict[Lang, str] = {"he": "עברית", "en": "English"}
 # and the page puts its columns in reverse order instead.
 RTL_STYLE = """<style>
 .stMain, .stSidebar { direction: rtl; }
+/* Lists, calendars, tooltips and windows open outside the app, in holders
+   right under the page body: right to left too */
+body > div:not(#root), body > div:not(#root) * { direction: rtl; }
+/* The calendar's month arrows point outward: previous on the right */
+[data-testid="stDateInputCalendar"] button[slot] svg { transform: scaleX(-1); }
+/* A web address reads left to right, also in Hebrew */
+.stMain [class*="cover_url"] input { direction: ltr; text-align: left; }
 /* The menu stands on the right, as in a Hebrew book */
 [data-testid="stAppViewContainer"] { flex-direction: row-reverse; }
 [data-testid="stSidebar"] { border-left: 1px solid #e3e7df; border-right: 0; }
