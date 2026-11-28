@@ -26,6 +26,25 @@ STATUS_COLOURS = {
 }
 
 
+def cover(book: Book, classes: str, inner: str = "") -> str:
+    """A book cover: the drawn one (colour, title), and over it the real image
+    when the book has a cover link. If the image cannot load, the drawn cover
+    shows through. Only http(s) links are used, and they are escaped."""
+    colour = cover_colour(book)
+    light = " lt" if colour in LIGHT else ""
+    link = book.cover_url or ""
+    img = (
+        f'<img src="{escape(link, quote=True)}" alt="" loading="lazy" '
+        'referrerpolicy="no-referrer">'
+        if link.startswith(("https://", "http://"))
+        else ""
+    )
+    return (
+        f'<div class="{classes}{light}{" has-img" if img else ""}" '
+        f'style="--c:{SPINES[colour]}">{inner}{img}</div>'
+    )
+
+
 def cover_colour(book: Book) -> int:
     """A steady spine colour per book, so its cover looks the same every visit."""
     return book.id % len(SPINES)
@@ -35,8 +54,6 @@ def book_tile(book: Book, status_label: str, rating: str) -> str:
     """One book in the home page grid: a cover on a soft stage with its status
     label in the corner, then the title, author and stars. Every text from the
     user is escaped."""
-    colour = cover_colour(book)
-    light = " lt" if colour in LIGHT else ""
     title, author = escape(book.title), escape(book.author)
     dashed = " dashed" if book.status == Status.UNRELEASED else ""
     stars = f'<span class="stars">{rating}</span>' if rating else ""
@@ -44,8 +61,8 @@ def book_tile(book: Book, status_label: str, rating: str) -> str:
         f'<div class="tile"><div class="stage s{book.id % 4}">'
         f'<span class="tag{dashed}" style="--c:{STATUS_COLOURS[book.status]}">'
         f"{escape(status_label)}</span>"
-        f'<div class="cover{light}" style="--c:{SPINES[colour]}">'
-        f"<span>{title}</span><small>{author}</small></div></div>"
+        f"{cover(book, 'cover', f'<span>{title}</span><small>{author}</small>')}"
+        "</div>"
         f'<h3>{title}</h3><p class="author">{author}</p>{stars}</div>'
     )
 
@@ -56,15 +73,12 @@ def book_row(
     """One book in the All books list: a small cover, the title, author, stars,
     series and finish date, and the status label at the end of the row.
     `finished` is the formatted date line, or "" for none. All escaped."""
-    colour = cover_colour(book)
-    light = " lt" if colour in LIGHT else ""
     title = escape(book.title)
     dashed = " dashed" if book.status == Status.UNRELEASED else ""
     extras = [f'<span class="stars">{rating}</span>'] if rating else []
     extras += [f"<span>{escape(text)}</span>" for text in (series, finished) if text]
     return (
-        f'<div class="brow"><div class="cover mini{light}" '
-        f'style="--c:{SPINES[colour]}"></div>'
+        f'<div class="brow">{cover(book, "cover mini")}'
         f'<div class="meta"><h3>{title}</h3><p class="author">{escape(book.author)}</p>'
         f'<div class="row">{"".join(extras)}</div></div>'
         f'<span class="tag{dashed}" style="--c:{STATUS_COLOURS[book.status]}">'
@@ -76,9 +90,7 @@ def cover_stack(books: list[Book], limit: int = 4) -> str:
     """Up to `limit` small covers side by side on a soft stage: the books of a
     series card, or the five-star books, in their order."""
     covers = "".join(
-        f'<div class="cover{" lt" if cover_colour(b) in LIGHT else ""}" '
-        f'style="--c:{SPINES[cover_colour(b)]}"><span>{escape(b.title)}</span></div>'
-        for b in books[:limit]
+        cover(b, "cover", f"<span>{escape(b.title)}</span>") for b in books[:limit]
     )
     return f'<div class="covers">{covers}</div>'
 
@@ -176,13 +188,10 @@ def month_chart(counts: list[int], months: list[str]) -> str:
 
 def big_cover(book: Book) -> str:
     """The cover that floats at the top of the book card."""
-    colour = cover_colour(book)
-    light = " lt" if colour in LIGHT else ""
-    return (
-        f'<div class="photo"><div class="bigcover{light}" style="--c:{SPINES[colour]}">'
+    inner = (
         f"<b>{escape(book.title)}</b><span>✦</span><span>{escape(book.author)}</span>"
-        "</div></div>"
     )
+    return f'<div class="photo">{cover(book, "bigcover", inner)}</div>'
 
 
 def journal_heading(text: str) -> str:
@@ -525,6 +534,13 @@ SITE_STYLE = """<style>
 .mbar i{display:block;width:100%;height:var(--p);border-radius:4px;
  background:linear-gradient(#7d9a6f,#4e6d55);animation:rise .8s .2s both}
 .stMain .st-key-period{max-width:220px}
+
+/* a real cover image over the drawn one */
+.cover,.bigcover{position:relative}
+.cover>img,.bigcover>img{position:absolute;inset:0;width:100%;height:100%;
+ object-fit:cover;border-radius:inherit;background:transparent}
+.stage .cover.has-img{width:136px;height:205px}
+.bigcover.has-img{padding:0}
 
 /* a book cover drawn in CSS */
 .cover{flex:none;width:78px;height:116px;border-radius:2px 6px 6px 2px;color:#fff;

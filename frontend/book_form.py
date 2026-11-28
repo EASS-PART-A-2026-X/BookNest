@@ -108,6 +108,13 @@ def _fields(lang: Lang, book: Book | None, prefix: str) -> dict[str, Any]:
         value=book.series_position if book else None,
         key=key("series_position"),
     )
+    values["cover_url"] = st.text_input(
+        label("cover_url"),
+        value=(book.cover_url or "") if book else "",
+        placeholder=t("form.cover.placeholder", lang),
+        help=t("form.cover.help", lang),
+        key=key("cover_url"),
+    )
     return values
 
 

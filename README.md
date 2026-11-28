@@ -182,6 +182,7 @@ Every setting is listed in [.env.example](.env.example). `.env` is git-ignored.
 | `DATABASE_URL` | `sqlite:///./data/booknest.db` | Where the SQLite database lives, relative to the working directory (`backend/` locally, `/app` in Docker, which is the volume mount) |
 | `SEED_DEMO_DATA` | unset (no demo data) | `1` inserts the demo books on startup: six in English and the same six in Hebrew, each set **only into a language that has no books yet**. Off by default so demo books never mix into a real library |
 | `BACKEND_URL` | `http://localhost:8000` | Frontend only: where the Streamlit app finds the backend API |
+| `COVER_LOOKUP` | `1` | Backend only: `0` stops looking up covers in Open Library when a book is added (tests never reach it either way) |
 | `PORT` | `8000` (backend), `8501` (frontend) | The port each Docker image listens on; Render sets it |
 | `POSTHOG_API_KEY` | unset (analytics off) | Frontend only: the PostHog project key (`phc_…`). Without it nothing is sent, which is how tests and CI run |
 | `POSTHOG_HOST` | `https://eu.i.posthog.com` | Frontend only: PostHog's EU cloud |
@@ -261,6 +262,7 @@ Base URL `http://localhost:8000`. Interactive docs at `/docs`.
 | GET | `/books/{id}` | 200 | 404 |
 | PATCH | `/books/{id}` | 200, the updated book | 404, 409, 422 |
 | DELETE | `/books/{id}` | 204, no body | 404 |
+| POST | `/books/{id}/find-cover` | 200, the book (its `cover_url` unchanged when nothing was found) | 404 |
 | GET | `/series` | 200, every series with its progress, sorted by name (filter: `language`) | 422 |
 | GET | `/series/{name}` | 200, one series with its books in position order (any letter case; filter: `language`) | 404, 422 |
 | GET | `/authors` | 200, authors with a finished book, ranked, with `is_favorite` (filter: `language`) | 422 |

@@ -14,6 +14,7 @@ from design import (
     book_tile,
     card_head,
     chip,
+    cover,
     eyebrow,
     hero,
     journal_fields,
@@ -134,3 +135,21 @@ def test_card_head_escapes_and_shows_a_badge_only_when_given():
     assert "&lt;e&gt;" in head and "A &amp; B" in head
     assert 'class="badge"' in head
     assert 'class="badge"' not in card_head("e", "t")
+
+
+def test_a_cover_link_shows_the_image_over_the_drawn_cover():
+    html = cover(book(1, cover_url="https://covers.openlibrary.org/b/id/9-L.jpg"), "c")
+
+    assert 'src="https://covers.openlibrary.org/b/id/9-L.jpg"' in html
+    assert "has-img" in html and 'referrerpolicy="no-referrer"' in html
+
+
+def test_no_link_or_a_strange_one_draws_the_cover_only():
+    assert "<img" not in cover(book(1), "c")
+    assert "<img" not in cover(book(1, cover_url="javascript:alert(1)"), "c")
+
+
+def test_a_cover_link_is_escaped():
+    html = cover(book(1, cover_url='https://x.com/a.jpg"onerror="x'), "c")
+
+    assert '"onerror="' not in html and "&quot;onerror=&quot;" in html

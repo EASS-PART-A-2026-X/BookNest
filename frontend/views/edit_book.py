@@ -42,7 +42,7 @@ if book_id is None:
 book = books[book_id]
 
 values = book_form(lang, book, prefix=f"edit-{book.id}")
-save, delete = st.columns([3, 1])
+save, find, delete = st.columns([2, 2, 1])
 
 if save.button(t("edit.save", lang), type="primary", icon=":material/save:"):
     changes = changed_fields(book, values)
@@ -60,6 +60,22 @@ if save.button(t("edit.save", lang), type="primary", icon=":material/save:"):
             key = "edit.finished" if finished_now else "edit.done"
             flash(t(key, lang, title=saved.title), celebrate=finished_now)
             st.rerun()
+
+# Look for the cover in Open Library again (the backend searches; nothing is
+# typed into the form). The form's cover box is reset, so a later Save does
+# not send the old (empty) link back
+if find.button(t("cover.find", lang), icon=":material/image_search:", key="find_cover"):
+    try:
+        found = api.find_cover(book.id)
+    except api.ApiError as exc:
+        show_save_error(exc, lang, values)
+    else:
+        if found.cover_url and found.cover_url != book.cover_url:
+            books_changed()
+            st.session_state.pop(f"edit-{book.id}-cover_url", None)
+            flash(t("cover.found", lang, title=found.title))
+            st.rerun()
+        st.info(t("cover.none", lang), icon=":material/image_not_supported:")
 
 if delete.button(t("delete.button", lang), icon=":material/delete:", width="stretch"):
     st.session_state[CONFIRM] = book.id

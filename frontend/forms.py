@@ -23,6 +23,7 @@ FIELDS = (
     "finished_at",
     "series_name",
     "series_position",
+    "cover_url",
 )
 FINISHED_ONLY = {"rating", "review", "finished_at"}
 STARTED = {Status.READING, Status.FINISHED}  # books that can have a start date

@@ -418,6 +418,30 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "field.series_name": {"he": "סדרה", "en": "Series"},
     "field.series_position": {"he": "מקום בסדרה", "en": "Number in series"},
     "field.language": {"he": "שפה", "en": "Language"},
+    "field.cover_url": {"he": "קישור לכריכה", "en": "Cover link"},
+    "form.cover.placeholder": {
+        "he": "https://… (ריק: נחפש לבד ב-Open Library)",
+        "en": "https://… (empty: we look in Open Library)",
+    },
+    "form.cover.help": {
+        "he": "קישור לתמונת הכריכה. בספרים באנגלית הכריכה נמצאת לבד ב-Open Library; "
+        "לספרים בעברית אפשר להעתיק כאן את קישור התמונה מאתר ההוצאה או מחנות ספרים.",
+        "en": "A link to the cover image. English books usually get theirs from "
+        "Open Library by themselves; for others, paste the image link from the "
+        "publisher's site or a bookshop.",
+    },
+    "cover.find": {
+        "he": "חיפוש כריכה ב-Open Library",
+        "en": "Find a cover in Open Library",
+    },
+    "cover.found": {
+        "he": "נמצאה כריכה ל-'{title}'",
+        "en": "Found a cover for '{title}'",
+    },
+    "cover.none": {
+        "he": "לא נמצאה כריכה ב-Open Library. אפשר להדביק קישור בשדה 'קישור לכריכה'.",
+        "en": "No cover in Open Library. You can paste a link in 'Cover link'.",
+    },
     "form.optional": {"he": "לא חובה", "en": "Optional"},
     # --- 422 in words ---
     "error.missing": {"he": "שדה חובה", "en": "is required"},
