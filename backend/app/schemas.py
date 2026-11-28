@@ -174,3 +174,13 @@ class CoverSearch(BaseModel):
 
     checked: int
     found: int
+
+
+class CoverChoice(BaseModel):
+    """One cover GET /covers found: the image, and the book it belongs to, so
+    the user can tell a right cover from a wrong one."""
+
+    url: str
+    title: str
+    author: str
+    source: str

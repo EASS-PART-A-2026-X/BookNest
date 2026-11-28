@@ -6,8 +6,9 @@ import streamlit as st
 import api
 from analytics import track
 from api import Status
-from book_form import book_form, show_save_error
+from book_form import book_form, edit_prefix, show_save_error
 from books_data import books_changed, flash, load_books, load_or_stop, show_flash
+from cover_picker import cover_picker, is_open, open_picker
 from design import eyebrow
 from forms import changed_fields
 from i18n import Lang, t
@@ -48,7 +49,7 @@ if book_id is None:
     st.stop()
 book = books[book_id]
 
-values = book_form(lang, book, prefix=f"edit-{book.id}")
+values = book_form(lang, book, prefix=edit_prefix(book.id))
 save, find, delete = st.columns([2, 2, 1])
 
 if save.button(t("edit.save", lang), type="primary", icon=":material/save:"):
@@ -68,21 +69,14 @@ if save.button(t("edit.save", lang), type="primary", icon=":material/save:"):
             flash(t(key, lang, title=saved.title), celebrate=finished_now)
             st.rerun()
 
-# Look for the cover again, in Google Books and Open Library (the backend
-# searches; nothing is typed into the form). The form's cover box is reset, so
-# a later Save does not send the old (empty) link back
-if find.button(t("cover.find", lang), icon=":material/image_search:", key="find_cover"):
-    try:
-        found = api.find_cover(book.id)
-    except api.ApiError as exc:
-        show_save_error(exc, lang, values)
-    else:
-        if found.cover_url and found.cover_url != book.cover_url:
-            books_changed()
-            st.session_state.pop(f"edit-{book.id}-cover_url", None)
-            flash(t("cover.found", lang, title=found.title))
-            st.rerun()
-        st.info(t("cover.none", lang), icon=":material/image_not_supported:")
+# Choose the cover from what Google Books and Open Library find, or remove it
+if find.button(
+    t("picker.open", lang),
+    icon=":material/image_search:",
+    key="find_cover",
+    width="stretch",
+):
+    open_picker(book)
 
 if delete.button(t("delete.button", lang), icon=":material/delete:", width="stretch"):
     st.session_state[CONFIRM] = book.id
@@ -110,3 +104,6 @@ if st.session_state.get(CONFIRM) == book.id:
         if no.button(t("delete.cancel", lang), key="delete-no"):
             del st.session_state[CONFIRM]
             st.rerun()
+
+if is_open(book):
+    cover_picker(book, lang)

@@ -14,6 +14,11 @@
 #            | 422 in words | 409 is friendly
 #   delete:  the first click only asks | Cancel keeps the book | Yes deletes it
 #            and the page asks for a book again | server down: the book stays
+#   covers:  pasting a link sends only that | "Choose a cover" searches the
+#            title and author, shows each cover with its book, and "Use this
+#            cover" saves it | the search can be changed | nothing found says
+#            what to try | the current cover can't be chosen again | "Remove"
+#            clears it | server down: a message, nothing saved
 #   empty:   an empty library links to the Add page
 #   Hebrew:  errors and messages in Hebrew
 # Most tests run in English (?lang=English); the last ones in Hebrew.
@@ -280,27 +285,97 @@ def test_pasting_a_cover_link_sends_only_that(fake_backend):
     assert fake_backend.sent("PATCH") == [{"cover_url": "https://example.com/dune.jpg"}]
 
 
-def test_find_cover_saves_the_cover_and_refills_the_form(fake_backend):
-    library_of_one(fake_backend)
-    fake_backend.covers[1] = "https://covers.openlibrary.org/b/id/9-L.jpg"
+GOOGLE = "https://books.google.com/books/content?id=a&printsec=frontcover&img=1"
+OPEN_LIBRARY = "https://covers.openlibrary.org/b/id/9-L.jpg"
+
+
+def choice(url, title="Dune", author="Frank Herbert", source="Google Books"):
+    return {"url": url, "title": title, "author": author, "source": source}
+
+
+def open_picker(fake_backend, **fields):
+    library_of_one(fake_backend, **fields)
     at = choose(open_page("views/edit_book.py"), 1)
-
-    click(at, "Find a cover")
-
-    assert [toast.value for toast in at.toast] == ["Found a cover for 'Dune'"]
-    box = at.text_input(key="edit-1-cover_url")
-    assert box.value == "https://covers.openlibrary.org/b/id/9-L.jpg"
-    click(at, "Save changes")  # nothing changed: the old empty link is not sent
-    assert fake_backend.sent("PATCH") == []
+    return click(at, "Choose a cover")
 
 
-def test_find_cover_with_nothing_found_says_what_to_do(fake_backend):
-    library_of_one(fake_backend)
-    at = choose(open_page("views/edit_book.py"), 1)
+def picker_covers(at):
+    return [e.value for e in at.html if 'class="pick"' in e.value]
 
-    click(at, "Find a cover")
 
-    assert at.info[0].value.startswith("No cover in Google Books or Open Library")
+def test_choose_a_cover_searches_and_saves_the_chosen_one(fake_backend):
+    fake_backend.cover_choices["Dune Frank Herbert"] = [
+        choice(GOOGLE),
+        choice(OPEN_LIBRARY, "Dune Messiah", source="Open Library"),
+    ]
+    at = open_picker(fake_backend)
+
+    assert at.text_input(key="cover-q-1").value == "Dune Frank Herbert"
+    shown = picker_covers(at)
+    assert len(shown) == 2
+    assert "Dune Messiah" in shown[1] and "Open Library" in shown[1]
+
+    [_, second] = [b for b in at.button if b.label == "Use this cover"]
+    second.click().run()
+
+    assert fake_backend.sent("PATCH") == [{"cover_url": OPEN_LIBRARY}]
+    assert [toast.value for toast in at.toast] == ["The cover of 'Dune' was updated"]
+    assert at.text_input(key="edit-1-r1-cover_url").value == OPEN_LIBRARY
+    click(at, "Save changes")  # the form holds the new link: nothing to send
+    assert fake_backend.sent("PATCH") == [{"cover_url": OPEN_LIBRARY}]
+    assert not picker_covers(at)  # the picker closes after a choice
+
+
+def test_the_search_can_be_changed(fake_backend):
+    fake_backend.cover_choices["Heartless Marissa Meyer"] = [
+        choice(GOOGLE, "Heartless")
+    ]
+    at = open_picker(fake_backend)
+
+    at.text_input(key="cover-q-1").input("Heartless Marissa Meyer")
+    click(at, "Search")
+
+    searched = [
+        r.url.params["q"] for r in fake_backend.requests if r.url.path == "/covers"
+    ]
+    assert searched[-1] == "Heartless Marissa Meyer"
+    assert "Heartless" in picker_covers(at)[0]
+
+
+def test_nothing_found_says_what_to_try(fake_backend):
+    at = open_picker(fake_backend)
+
+    assert at.info[0].value.startswith("No covers found. Try the original title")
+    assert not picker_covers(at)
+
+
+def test_the_current_cover_cannot_be_chosen_again(fake_backend):
+    fake_backend.cover_choices["Dune Frank Herbert"] = [choice(GOOGLE)]
+    at = open_picker(fake_backend, cover_url=GOOGLE)
+
+    [current] = [b for b in at.button if b.key == "picker_use_0"]
+    assert current.label == "Current cover" and current.disabled
+
+
+def test_remove_the_cover(fake_backend):
+    at = open_picker(fake_backend, cover_url=GOOGLE)
+
+    click(at, "Remove the cover (back to the drawn one)")
+
+    assert fake_backend.sent("PATCH") == [{"cover_url": None}]
+    assert [toast.value for toast in at.toast] == ["The cover of 'Dune' was removed"]
+
+
+def test_choose_a_cover_with_the_server_down(fake_backend):
+    fake_backend.cover_choices["Dune Frank Herbert"] = [choice(GOOGLE)]
+    at = open_picker(fake_backend)
+    fake_backend.fail = refuse
+
+    [use] = [b for b in at.button if b.label == "Use this cover"]
+    use.click().run()
+
+    assert not at.exception
+    assert at.error[0].title == "Can't reach the BookNest server"
 
 
 def test_edit_a_book_that_is_gone_is_friendly(fake_backend):

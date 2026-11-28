@@ -18,6 +18,24 @@ from i18n import STATUS_LABELS, Lang, t
 OLDEST = date(1900, 1, 1)  # old reads have old dates; Streamlit's default is 10 years
 
 
+EDIT_ROUNDS = "edit_rounds"  # session_state: book id -> how often its form was refilled
+
+
+def edit_prefix(book_id: int) -> str:
+    """The widget keys of a book's edit form. A new round gives new widgets,
+    filled fresh from the server: a widget keeps what the browser holds for
+    its key, even after the book changed on the server."""
+    rounds = st.session_state.get(EDIT_ROUNDS, {})
+    n = rounds.get(book_id, 0)
+    return f"edit-{book_id}" if n == 0 else f"edit-{book_id}-r{n}"
+
+
+def refill_edit_form(book_id: int) -> None:
+    """After a change made outside the form (a cover chosen or removed)."""
+    rounds = st.session_state.setdefault(EDIT_ROUNDS, {})
+    rounds[book_id] = rounds.get(book_id, 0) + 1
+
+
 def book_form(lang: Lang, book: Book | None, prefix: str) -> dict[str, Any]:
     """Draw the form, filled from `book` (or empty), and return what it holds.
 

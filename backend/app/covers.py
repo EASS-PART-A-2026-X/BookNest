@@ -15,7 +15,8 @@ a save. What is still not found, the user can paste as a link in the form.
 
 import logging
 import os
-from typing import Any
+from collections.abc import Callable
+from typing import Any, NamedTuple
 
 import httpx
 
@@ -59,20 +60,73 @@ def cover_from_reply(data: Any) -> str | None:
     return None
 
 
-def google_cover_from_reply(data: Any) -> str | None:
-    """The cover of the first volume in a Google Books reply that has one, as
-    https and without the page-curl effect Google draws on some images."""
+class CoverOption(NamedTuple):
+    """One cover to choose from: the image, and the book it belongs to."""
+
+    url: str
+    title: str
+    author: str
+    source: str  # "Google Books" | "Open Library"
+
+
+def google_link(info: Any) -> str | None:
+    """A volume's cover, as https and without the page-curl effect Google draws
+    on some images."""
+    links = info.get("imageLinks") if isinstance(info, dict) else None
+    if not isinstance(links, dict):
+        return None
+    link = links.get("thumbnail") or links.get("smallThumbnail")
+    if isinstance(link, str) and link.startswith(("http://", "https://")):
+        return ("https://" + link.split("://", 1)[1]).replace("&edge=curl", "")
+    return None
+
+
+def google_options(data: Any) -> list[CoverOption]:
+    """Every volume in a Google Books reply that has a cover, in reply order."""
     items = data.get("items") if isinstance(data, dict) else None
+    options = []
     for item in items or []:
         info = item.get("volumeInfo") if isinstance(item, dict) else None
-        links = info.get("imageLinks") if isinstance(info, dict) else None
-        if not isinstance(links, dict):
+        link = google_link(info)
+        if link is None or not isinstance(info, dict):
             continue
-        link = links.get("thumbnail") or links.get("smallThumbnail")
-        if isinstance(link, str) and link.startswith(("http://", "https://")):
-            link = "https://" + link.split("://", 1)[1]
-            return link.replace("&edge=curl", "")
-    return None
+        authors = info.get("authors")
+        author = (
+            ", ".join(a for a in authors if isinstance(a, str))
+            if isinstance(authors, list)
+            else ""
+        )
+        title = info.get("title")
+        title = title if isinstance(title, str) else ""
+        options.append(CoverOption(link, title, author, "Google Books"))
+    return options
+
+
+def google_cover_from_reply(data: Any) -> str | None:
+    """The cover of the first volume in a Google Books reply that has one."""
+    options = google_options(data)
+    return options[0].url if options else None
+
+
+def open_library_options(data: Any) -> list[CoverOption]:
+    """Every book in an Open Library reply that has a cover, in reply order."""
+    docs = data.get("docs") if isinstance(data, dict) else None
+    options = []
+    for doc in docs or []:
+        cover_id = doc.get("cover_i") if isinstance(doc, dict) else None
+        if not isinstance(cover_id, int) or cover_id <= 0:
+            continue
+        names = doc.get("author_name")
+        author = (
+            ", ".join(n for n in names if isinstance(n, str))
+            if isinstance(names, list)
+            else ""
+        )
+        title = doc.get("title")
+        title = title if isinstance(title, str) else ""
+        url = COVER_URL.format(cover_id=cover_id)
+        options.append(CoverOption(url, title, author, "Open Library"))
+    return options
 
 
 def search_google(http: httpx.Client, title: str, author: str, key: str) -> str | None:
@@ -130,3 +184,48 @@ def find_cover(
     finally:
         if own:
             http.close()
+
+
+MAX_OPTIONS = 12
+
+
+def search_options(query: str, client: httpx.Client | None = None) -> list[CoverOption]:
+    """Covers to choose from for a free-text search (a title, an author, or
+    both), Google Books first, then Open Library; no image twice. A loose
+    search finds other books too: the user sees each one's title and picks.
+    Never raises: a source that fails is skipped."""
+    query = query.strip()
+    if not query:
+        return []
+    own = client is None
+    http = client or httpx.Client(timeout=TIMEOUT, headers=HEADERS)
+    key = google_key()
+    options: list[CoverOption] = []
+    try:
+        if key is not None:
+            params = {"q": query, "maxResults": "20", "printType": "books", "key": key}
+            options += ask(http, "Google Books", GOOGLE_URL, params, google_options)
+        params = {"q": query, "fields": "cover_i,title,author_name", "limit": "20"}
+        options += ask(http, "Open Library", SEARCH_URL, params, open_library_options)
+    finally:
+        if own:
+            http.close()
+    unique = {option.url: option for option in reversed(options)}  # first wins
+    return [o for o in options if unique[o.url] is o][:MAX_OPTIONS]
+
+
+def ask(
+    http: httpx.Client,
+    source: str,
+    url: str,
+    params: dict[str, str],
+    parse: Callable[[Any], list[CoverOption]],
+) -> list[CoverOption]:
+    try:
+        reply = http.get(url, params=params)
+        reply.raise_for_status()
+        return parse(reply.json())
+    except (httpx.HTTPError, ValueError) as exc:  # ValueError: not JSON
+        code = getattr(getattr(exc, "response", None), "status_code", "")
+        log.warning("%s cover search failed: %s %s", source, type(exc).__name__, code)
+        return []

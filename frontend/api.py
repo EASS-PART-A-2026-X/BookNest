@@ -134,6 +134,21 @@ class SeriesSummary(BaseModel):
     missing_positions: list[int] = []
 
 
+class CoverChoice(BaseModel):
+    """One cover to choose from, as GET /covers sends it: the image and the
+    book it belongs to."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    url: str
+    title: str = ""
+    author: str = ""
+    source: str = ""
+
+
+COVER_CHOICES = TypeAdapter(list[CoverChoice])
+
+
 class CoverSearch(BaseModel):
     """What POST /books/find-covers did: books without a cover, and how many
     of them got one."""
@@ -354,11 +369,15 @@ def update_book(book_id: int, changes: dict[str, Any]) -> Book:
     return to_book(send("PATCH", f"/books/{book_id}", body=changes))
 
 
-def find_cover(book_id: int) -> Book:
-    """Ask the backend to look for the book's cover again (Google Books, then
-    Open Library). Returns the book; its cover_url is unchanged when nothing
-    was found."""
-    return to_book(send("POST", f"/books/{book_id}/find-cover"))
+def search_covers(query: str) -> list[CoverChoice]:
+    """Covers to choose from for a free-text search. Saves nothing."""
+    try:
+        choices: list[CoverChoice] = COVER_CHOICES.validate_python(
+            get_json("/covers", {"q": query})
+        )
+    except ValidationError as exc:
+        raise BadResponse(f"GET /covers sent an unexpected shape: {exc}") from exc
+    return choices
 
 
 def find_missing_covers() -> CoverSearch:

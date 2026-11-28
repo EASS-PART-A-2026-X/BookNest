@@ -630,4 +630,13 @@ SITE_STYLE = """<style>
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;
  transition:none!important}}
+/* the cover picker: each cover with the book it belongs to */
+.st-key-cover_picker{background:var(--card)}
+.pick{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;
+ text-align:center}
+.pick img{width:96px;height:144px;object-fit:cover;border-radius:4px;
+ box-shadow:0 6px 14px rgba(23,63,50,.18);background:var(--soft)}
+.pick figcaption{display:flex;flex-direction:column;gap:2px;font-size:12.5px;
+ line-height:1.3;color:var(--ink);max-width:150px}
+.pick small{color:var(--muted);font-size:11.5px}
 </style>"""
