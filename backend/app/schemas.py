@@ -28,6 +28,13 @@ Review = Annotated[
 SeriesName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
 ]
+# A link to a cover image: http(s), no spaces, at most 500 characters
+CoverUrl = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=500, pattern=r"^https?://\S+$"
+    ),
+]
 # strict: reject "5", 5.5 and True instead of quietly converting them
 Rating = Annotated[int, Field(ge=1, le=5, strict=True)]
 SeriesPosition = Annotated[int, Field(ge=1, le=100, strict=True)]
@@ -63,6 +70,8 @@ class BookCreate(BaseModel):
     series_name: SeriesName | None = None
     series_position: SeriesPosition | None = None
     language: BookLanguage = BookLanguage.EN
+    # Found in Open Library when a book is added, or pasted by the user
+    cover_url: CoverUrl | None = None
 
     @field_validator("started_at", "finished_at")
     @classmethod
@@ -105,6 +114,7 @@ class BookUpdate(BaseModel):
     series_name: SeriesName | None = None
     series_position: SeriesPosition | None = None
     language: BookLanguage | None = None
+    cover_url: CoverUrl | None = None
 
     @field_validator("title", "author", "status", "language")
     @classmethod
