@@ -160,6 +160,13 @@ def answer(status: int, body: Any) -> Callable[[httpx.Request], httpx.Response]:
     return lambda request: httpx.Response(status, json=body)
 
 
+def on_writes(
+    fail: Callable[[httpx.Request], httpx.Response],
+) -> Callable[[httpx.Request], httpx.Response | None]:
+    """Fail only saves (POST, PATCH, DELETE); reads are answered normally."""
+    return lambda request: None if request.method == "GET" else fail(request)
+
+
 def refuse(request: httpx.Request) -> httpx.Response:
     """The server is down: the connection is refused."""
     raise httpx.ConnectError("Connection refused", request=request)
