@@ -72,6 +72,30 @@ def book_row(
     )
 
 
+def cover_stack(books: list[Book]) -> str:
+    """Up to four small covers side by side on a soft stage: the books of a
+    series card, in their order."""
+    covers = "".join(
+        f'<div class="cover{" lt" if cover_colour(b) in LIGHT else ""}" '
+        f'style="--c:{SPINES[cover_colour(b)]}"><span>{escape(b.title)}</span></div>'
+        for b in books[:4]
+    )
+    return f'<div class="covers">{covers}</div>'
+
+
+def page_lead(text: str) -> str:
+    """The big serif line under a page title, as in Codex's design."""
+    return f'<p class="lead">{escape(text)}</p>'
+
+
+def insight(title: str, body: str) -> str:
+    """A soft green box with one short finding."""
+    return (
+        f'<div class="insight"><span aria-hidden="true">✧</span>'
+        f"<div><h3>{escape(title)}</h3><p>{escape(body)}</p></div></div>"
+    )
+
+
 def hero(kicker: str, headline: str, body: str, flip: bool) -> str:
     """The illustration at the top of the home page, with words over its dark
     side. The dark side is on the right; in English the picture is mirrored,
@@ -415,6 +439,27 @@ SITE_STYLE = """<style>
  border-radius:12px;padding:22px 24px 8px;margin-bottom:6px}
 .stMain .st-key-form_card [data-testid="stWidgetLabel"] p{font-size:13px}
 
+/* series and statistics */
+.lead{font-family:var(--serif);font-size:clamp(24px,2.4vw,30px);color:var(--ink);
+ margin:-6px 0 4px;line-height:1.3}
+.stMain [class*="st-key-tile_series_"] h3{margin-bottom:-8px}
+.covers{display:flex;justify-content:center;align-items:flex-end;gap:10px;
+ background:#ebece4;border-radius:10px;padding:22px 12px 18px;margin:6px 0 2px;
+ min-height:150px}
+.covers .cover{width:72px;height:108px;font-size:10px;font-family:var(--serif);
+ box-shadow:-4px 6px 10px #1e2d2b2a,1px 0 0 #aaa38b;transition:transform .3s}
+.covers .cover:hover{transform:translateY(-5px) rotate(-2deg)}
+.insight{display:flex;gap:16px;align-items:flex-start;background:#eef2e9;
+ border:1px solid #dfe7d8;border-radius:12px;padding:18px 22px;margin:4px 0 8px;
+ animation:rise .5s both}
+.insight>span{flex:none;width:40px;height:40px;border-radius:10px;background:#fdfefb;
+ color:var(--gold);display:grid;place-items:center;font-size:20px}
+.insight h3{font-family:var(--serif);font-size:21px;margin:0 0 4px;padding:0;
+ color:var(--ink);font-weight:600}
+.insight p{margin:0;color:#5f6d63;font-size:14px}
+.stMain [class*="st-key-tile_chart_"] p strong,.stMain .st-key-tile_status p strong{
+ font-family:var(--serif);font-size:19px;font-weight:600;color:var(--ink)}
+
 /* a book cover drawn in CSS */
 .cover{flex:none;width:78px;height:116px;border-radius:2px 6px 6px 2px;color:#fff;
  background:linear-gradient(90deg,rgba(0,0,0,.3) 0 6px,rgba(255,255,255,.12) 6px 8px,
@@ -436,7 +481,7 @@ SITE_STYLE = """<style>
 .hrow{display:grid;grid-template-columns:minmax(0,9em) 1fr 2em;gap:10px;
  align-items:center;font-size:14px}
 .hrow b{text-align:end;font-variant-numeric:tabular-nums}
-.bar{height:14px;border-radius:99px;overflow:hidden;
+.bar{height:8px;border-radius:99px;overflow:hidden;
  background:#e1e8d7}
 .bar>i{display:block;height:100%;width:var(--p);background:var(--accent);
  border-radius:inherit;animation:grow 1.1s .3s cubic-bezier(.2,.8,.2,1) both}

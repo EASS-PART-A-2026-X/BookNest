@@ -88,6 +88,8 @@ def test_series_card_shows_progress_next_and_missing(fake_backend):
 
     assert at.subheader[0].value == "Mistborn"
     assert "1 of 3 read" in str(at.get("progress")[0].proto.text)
+    [stack] = [e.value for e in at.html if 'class="covers"' in e.value]
+    assert stack.index("The Final Empire") < stack.index("The Well of Ascension")
     shown = texts(at)
     assert "Next up: **The Well of Ascension**" in shown
     assert "Not in your library yet: book 3 · Not out yet: 1" in shown
@@ -194,6 +196,9 @@ def test_statistics_favourites_and_charts(fake_backend):
     charts = " ".join(element.value for element in at.html)
     assert "<span>Fantasy</span>" in charts and "<span>Romance</span>" not in charts
     assert "<span>2025</span>" in charts and "<span>2026</span>" in charts
+    assert "Top genre: Fantasy (2 books). Top author: Brandon Sanderson (2 books)." in (
+        charts
+    )
 
 
 def test_statistics_with_nothing_finished_says_none_yet(fake_backend):
@@ -204,6 +209,7 @@ def test_statistics_with_nothing_finished_says_none_yet(fake_backend):
     shown = metrics(at)
     assert shown["Genre I read most"] == "None yet"
     assert shown["Average time to finish"] == "—"
+    assert 'class="insight"' not in " ".join(e.value for e in at.html)
 
 
 def test_statistics_numbers(fake_backend):
@@ -258,7 +264,7 @@ def test_statistics_page_in_hebrew(fake_backend):
 
     at = open_page("views/statistics.py", language=None)
 
-    assert at.title[0].value == "סטטיסטיקה"
+    assert at.title[0].value == "סיפור הקריאה שלי"
     assert metrics(at)["בקריאה עכשיו"] == "1"
     assert "אהוב" in at.dataframe[0].value.columns
 

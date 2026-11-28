@@ -1,9 +1,10 @@
-"""Series: one card per series in the chosen language, with progress and what's next."""
+"""Series: one card per series in the chosen language, two to a row as in Codex's
+design: its covers, progress and what's next."""
 
 import streamlit as st
 
 from books_data import load_books, load_or_stop, load_series, show_flash
-from design import status_chips
+from design import cover_stack, eyebrow, page_lead, status_chips
 from filters import stars
 from i18n import STATUS_LABELS, Lang, t
 from stats import series_books
@@ -11,7 +12,9 @@ from stats import series_books
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
 show_flash()
 
+st.html(eyebrow(t("series.eyebrow", lang)))
 st.title(t("series.title", lang))
+st.html(page_lead(t("series.lead", lang)))
 
 all_series = load_or_stop(lang, load_series)
 if not all_series:
@@ -26,9 +29,16 @@ if not all_series:
 books = load_or_stop(lang, load_books)
 labels = STATUS_LABELS[lang]
 
+columns = st.columns(2, gap="medium")
 for index, series in enumerate(all_series):
-    with st.container(key=f"tile_series_{index}"):
+    in_order = series_books(books, series.name)
+    with columns[index % 2].container(key=f"tile_series_{index}"):
         st.subheader(series.name)
+        if in_order:
+            st.caption(
+                t("series.by", lang, author=in_order[0].author, count=len(in_order))
+            )
+            st.html(cover_stack(in_order))
         progress = series.read_count / series.known_count if series.known_count else 0
         st.progress(
             progress,
@@ -53,7 +63,6 @@ for index, series in enumerate(all_series):
             notes.append(t("series.upcoming", lang, count=series.upcoming_count))
         if notes:
             st.caption(" · ".join(notes))
-        in_order = series_books(books, series.name)
         st.html(
             status_chips(
                 [

@@ -123,6 +123,18 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "side.signoff": {"he": "רק עוד פרק אחד...", "en": "Just one more chapter..."},
     # --- series ---
     "series.title": {"he": "הסדרות שלי", "en": "My series"},
+    "series.eyebrow": {
+        "he": "המסע שלך בין העולמות",
+        "en": "Your journey between worlds",
+    },
+    "series.lead": {
+        "he": "תמיד יש לאן להמשיך.",
+        "en": "There is always somewhere to go next.",
+    },
+    "series.by": {
+        "he": "{author} · {count} ספרים באוסף",
+        "en": "{author} · {count} books in your library",
+    },
     "series.progress": {
         "he": "נקראו {read} מתוך {known}",
         "en": "{read} of {known} read",
@@ -267,7 +279,25 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "he": "כל הכבוד! '{title}' עבר למדף 'ספרים שקראתי' 🎉",
         "en": "Well done! '{title}' moved to 'Books I read' 🎉",
     },
-    "stats.title": {"he": "סטטיסטיקה", "en": "Statistics"},
+    "stats.title": {"he": "סיפור הקריאה שלי", "en": "My reading story"},
+    "stats.eyebrow": {
+        "he": "מה אוהבים, כמה קוראים, ואיך זה מרגיש",
+        "en": "What you love, how much you read, and how it feels",
+    },
+    "stats.lead": {
+        "he": "מכירים אותך בין הדפים.",
+        "en": "Getting to know you, page by page.",
+    },
+    "stats.taste.title": {
+        "he": "ככה נראה הטעם הספרותי שלך",
+        "en": "This is what your taste looks like",
+    },
+    "stats.taste.body": {
+        "he": "בראש רשימת הז'אנרים: {genre} ({genre_n} ספרים). "
+        "בראש רשימת הסופרים: {author} ({author_n} ספרים).",
+        "en": "Top genre: {genre} ({genre_n} books). "
+        "Top author: {author} ({author_n} books).",
+    },
     "stats.this_year": {"he": "נקראו השנה", "en": "Read this year"},
     "stats.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
     "stats.average": {"he": "ממוצע דירוגים", "en": "Average rating"},

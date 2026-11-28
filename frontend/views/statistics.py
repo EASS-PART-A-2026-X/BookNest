@@ -5,7 +5,7 @@ from datetime import date
 import streamlit as st
 
 from books_data import load_authors, load_books, load_or_stop, load_series, show_flash
-from design import bars
+from design import bars, eyebrow, insight, page_lead
 from filters import stars
 from i18n import STATUS_LABELS, Lang, t
 from stats import (
@@ -25,7 +25,9 @@ from stats import (
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
 show_flash()
 
+st.html(eyebrow(t("stats.eyebrow", lang)))
 st.title(t("stats.title", lang))
+st.html(page_lead(t("stats.lead", lang)))
 
 books = load_or_stop(lang, load_books)
 series = load_or_stop(lang, load_series)
@@ -67,6 +69,22 @@ favourites.metric(
     border=True,
 )
 favourites.metric(t("stats.total", lang), len(books), border=True)
+
+genre, author = top(by_genre), top(by_author)
+if genre is not None and author is not None:
+    st.html(
+        insight(
+            t("stats.taste.title", lang),
+            t(
+                "stats.taste.body",
+                lang,
+                genre=genre[0],
+                genre_n=genre[1],
+                author=author[0],
+                author_n=author[1],
+            ),
+        )
+    )
 
 labels = STATUS_LABELS[lang]
 charts = [
