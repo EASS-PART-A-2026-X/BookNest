@@ -175,9 +175,9 @@ def test_unknown_error_type_keeps_the_server_message():
 
 
 def test_unknown_field_keeps_its_api_name():
-    errors = [FieldError("cover_url", "url_parsing", "Input should be a valid URL")]
+    errors = [FieldError("isbn", "url_parsing", "Input should be a valid URL")]
 
-    assert error_lines(errors, "he") == ["**cover_url:** Input should be a valid URL"]
+    assert error_lines(errors, "he") == ["**isbn:** Input should be a valid URL"]
 
 
 # --- the quick buttons ---

@@ -17,6 +17,12 @@ LANGUAGE_NAMES: dict[Lang, str] = {"he": "עברית", "en": "English"}
 # and the page puts its columns in reverse order instead.
 RTL_STYLE = """<style>
 .stMain, .stSidebar { direction: rtl; }
+/* The menu stands on the right, as in a Hebrew book */
+[data-testid="stAppViewContainer"] { flex-direction: row-reverse; }
+[data-testid="stSidebar"] { border-left: 1px solid #e3e7df; border-right: 0; }
+/* Streamlit hides a closed menu by moving it left, which on the right side
+   leaves it over the page (phones): hide it instead */
+[data-testid="stSidebar"][data-collapsed="true"] { visibility: hidden; }
 .stMain [data-testid="stDataFrame"] { direction: ltr; }
 .stMain [data-testid="stMarkdownContainer"],
 .stMain [data-testid="stCaptionContainer"] { text-align: start; }
@@ -107,16 +113,32 @@ TEXTS: dict[str, dict[Lang, str]] = {
     # --- navigation ---
     "nav.add": {"he": "הוספת ספר", "en": "Add a book"},
     "nav.edit": {"he": "עריכת ספר", "en": "Edit a book"},
-    "nav.series": {"he": "סדרות", "en": "Series"},
-    "nav.stats": {"he": "סטטיסטיקה", "en": "Statistics"},
+    "nav.series": {"he": "הסדרות שלי", "en": "My series"},
+    "nav.stats": {"he": "סיפור הקריאה שלי", "en": "My reading story"},
+    # --- the sidebar ---
+    "nav.section.world": {"he": "העולם שלך, בין הדפים", "en": "Your world, in pages"},
+    "nav.section.more": {"he": "עוד קצת קסם", "en": "A little more magic"},
+    "brand.tagline": {"he": "לכל ספר יש כאן מקום", "en": "A place for every book"},
     # --- series ---
     "series.title": {"he": "הסדרות שלי", "en": "My series"},
+    "series.eyebrow": {
+        "he": "המסע שלך בין העולמות",
+        "en": "Your journey between worlds",
+    },
+    "series.lead": {
+        "he": "תמיד יש לאן להמשיך.",
+        "en": "There is always somewhere to go next.",
+    },
+    "series.by": {
+        "he": "{author} · {count} ספרים באוסף",
+        "en": "{author} · {count} books in your library",
+    },
     "series.progress": {
         "he": "נקראו {read} מתוך {known}",
         "en": "{read} of {known} read",
     },
     "series.next": {"he": "הבא בתור: **{title}**", "en": "Next up: **{title}**"},
-    "series.done": {"he": "כל הספרים בסדרה נקראו 🎉", "en": "Every book read 🎉"},
+    "series.done": {"he": "כל הספרים בסדרה נקראו", "en": "Every book read"},
     "series.missing": {
         "he": "חסרים בספרייה: {positions}",
         "en": "Not in your library yet: {positions}",
@@ -132,44 +154,51 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "it, and the series shows up here with your progress.",
     },
     # --- statistics ---
-    # --- home: the bookcase ---
+    # --- home: the hero, the summary cards and the shelf ---
     "nav.home": {"he": "הספרייה שלי", "en": "My library"},
     "home.title": {"he": "הספרייה שלי", "en": "My library"},
-    "home.sub": {
-        "he": "רק הספרים עם תווית הזהב נפתחים. רחפו מעל אחד מהם והוא יישלף מהמדף.",
-        "en": "Only the gold-labelled books open. Point at one and it slides off "
-        "the shelf.",
+    "hero.kicker": {
+        "he": "המקום שבו העולם עושה הפסקה",
+        "en": "Where the world takes a break",
     },
-    "home.hint": {
-        "he": "כל שאר הספרים הם קישוט.",
-        "en": "The other books are decoration.",
+    "hero.headline": {
+        "he": "עוד עמוד.\nעוד עולם שלם.",
+        "en": "One more page.\nOne more world.",
     },
+    "hero.body": {
+        "he": "כל הספרים שאהבת, המחשבות ששמרת והסיפורים שעוד מחכים רק לך.",
+        "en": "Every book you loved, every thought you kept, and the stories "
+        "still waiting just for you.",
+    },
+    "hero.button": {"he": "חוזרים לסיפור שלי", "en": "Back to my story"},
+    "home.read_total": {"he": "בסך הכול: {n}", "en": "In all: {n}"},
     "home.series": {"he": "סדרה פעילה", "en": "Active series"},
     "home.series.none": {"he": "אין סדרה באמצע", "en": "No series in progress"},
     "home.empty": {
-        "he": "המדפים עוד ריקים. כשתוסיפו ספר, הוא יופיע במדף שלו.",
-        "en": "The shelves are still empty. Add a book and it appears on its shelf.",
+        "he": "המדף עוד ריק. כשתוסיפו ספר, הוא יופיע כאן.",
+        "en": "The shelf is still empty. Add a book and it appears here.",
     },
-    "gold.finished": {"he": "ספרים שקראתי", "en": "Books I read"},
-    "gold.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
-    "gold.want": {"he": "רוצה לקרוא", "en": "Want to read"},
-    "gold.series": {"he": "הסדרות שלי", "en": "My series"},
-    "gold.stats": {"he": "סטטיסטיקה", "en": "Statistics"},
-    "gold.label": {"he": "{name} · {count}", "en": "{name} · {count}"},
-    "gold.help": {"he": "לחצו לפתיחה", "en": "Click to open"},
-    # --- a shelf page ---
-    "shelf.back": {"he": "חזרה לארון", "en": "Back to the bookcase"},
-    "shelf.sub.finished": {
-        "he": "כל מה שסיימת לקרוא.",
-        "en": "Everything you finished.",
+    "shelf.eyebrow": {
+        "he": "אוסף של עולמות, כולם שלך",
+        "en": "A collection of worlds, all yours",
     },
-    "shelf.sub.reading": {
-        "he": "מה שפתוח עכשיו על השולחן.",
-        "en": "What is open on the desk right now.",
-    },
-    "shelf.sub.want": {
-        "he": "הרשימה לפעם הבאה, כולל ספרים שעוד לא יצאו.",
-        "en": "The list for next time, including books not out yet.",
+    "shelf.title": {"he": "על המדף שלך", "en": "On your shelf"},
+    "shelf.count": {"he": "{count} ספרים", "en": "{count} books"},
+    "shelf.label": {"he": "מדף", "en": "Shelf"},
+    "shelf.tab": {"he": "{name} {count}", "en": "{name} {count}"},
+    "shelf.all": {"he": "הכול", "en": "All"},
+    "shelf.finished": {"he": "קראתי", "en": "Read"},
+    "shelf.reading": {"he": "בקריאה", "en": "Reading"},
+    "shelf.want": {"he": "רוצה לקרוא", "en": "Want to read"},
+    "sort.label": {"he": "סדר המדף", "en": "Shelf order"},
+    "sort.added": {"he": "נוספו לאחרונה", "en": "Recently added"},
+    "sort.title": {"he": "לפי שם", "en": "By title"},
+    "sort.rating": {"he": "לפי דירוג", "en": "By rating"},
+    "shelf.back": {"he": "חזרה לספרייה", "en": "Back to my library"},
+    "add.eyebrow": {"he": "עוד עולם נכנס למדף", "en": "Another world joins the shelf"},
+    "edit.eyebrow": {
+        "he": "לדייק, לשנות, להוסיף מחשבה",
+        "en": "Refine, change, add a thought",
     },
     "shelf.empty.title": {"he": "אין כאן ספרים כרגע", "en": "No books here yet"},
     "shelf.empty.body": {
@@ -180,6 +209,7 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "shelf.open": {"he": "לכרטיס הספר", "en": "Open the book card"},
     "book.kicker": {"he": "כרטיס ספר", "en": "Book card"},
     "book.back": {"he": "חזרה למדף", "en": "Back to the shelf"},
+    "book.edit_all": {"he": "עריכת הספר", "en": "Edit the book"},
     "book.about": {"he": "על הספר", "en": "About the book"},
     "book.time": {"he": "כמה זמן לקח לי", "en": "How long it took me"},
     "book.days": {"he": "ימים", "en": "days"},
@@ -242,10 +272,96 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "'{title}' is on the 'Reading now' shelf",
     },
     "quick.finished": {
-        "he": "כל הכבוד! '{title}' עבר למדף 'ספרים שקראתי' 🎉",
-        "en": "Well done! '{title}' moved to 'Books I read' 🎉",
+        "he": "כל הכבוד! '{title}' עבר למדף 'ספרים שקראתי'",
+        "en": "Well done! '{title}' moved to 'Books I read'",
     },
-    "stats.title": {"he": "סטטיסטיקה", "en": "Statistics"},
+    "stats.title": {"he": "סיפור הקריאה שלי", "en": "My reading story"},
+    "stats.eyebrow": {
+        "he": "מה אוהבים, כמה קוראים, ואיך זה מרגיש",
+        "en": "What you love, how much you read, and how it feels",
+    },
+    "stats.lead": {
+        "he": "מכירים אותך בין הדפים.",
+        "en": "Getting to know you, page by page.",
+    },
+    "stats.period": {"he": "מבט על התקופה", "en": "Period"},
+    "stats.period.all": {"he": "כל השנים", "en": "All years"},
+    "stats.genre.eyebrow": {
+        "he": "העולמות שמושכים אותך",
+        "en": "The worlds that pull you in",
+    },
+    "stats.genre.title": {
+        "he": "איזה ז'אנר קראת הכי הרבה?",
+        "en": "Which genre did you read most?",
+    },
+    "stats.genre.note": {
+        "he": "כל ספר נספר בז'אנר אחד. אפשר לשנות ז'אנר בעריכת הספר.",
+        "en": "Each book counts in one genre. You can change it by editing the book.",
+    },
+    "stats.author.eyebrow": {
+        "he": "שמות שכיף לחזור אליהם",
+        "en": "Names worth coming back to",
+    },
+    "stats.author.title": {
+        "he": "הסופרים שקראת הכי הרבה",
+        "en": "The authors you read most",
+    },
+    "stats.author.note": {
+        "he": "לפי מספר הספרים שסיימת.",
+        "en": "By the number of books you finished.",
+    },
+    "stats.pace.eyebrow": {
+        "he": "עוד סיפור קטן בכל חודש",
+        "en": "A small story every month",
+    },
+    "stats.pace.title": {
+        "he": "קצב הקריאה שלך ב־{year}",
+        "en": "Your reading pace in {year}",
+    },
+    "stats.pace.total": {"he": "{n} ספרים", "en": "{n} books"},
+    "stats.pace.note": {
+        "he": "הגרף סופר ספרים לפי תאריך הסיום, ולא את משך הקריאה.",
+        "en": "The chart counts books by their finish date, not by reading time.",
+    },
+    "stats.months": {
+        "he": "ינו׳,פבר׳,מרץ,אפר׳,מאי,יוני,יולי,אוג׳,ספט׳,אוק׳,נוב׳,דצמ׳",
+        "en": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+    },
+    "stats.rating.eyebrow": {
+        "he": "מה נשאר איתך אחרי העמוד האחרון",
+        "en": "What stays with you after the last page",
+    },
+    "stats.rating.title": {"he": "הרגלי הדירוג שלך", "en": "Your rating habits"},
+    "stats.rating.note": {
+        "he": "{rated} מתוך {total} ספרים דורגו. {waiting} עדיין מחכים לדירוג שלך.",
+        "en": "{rated} of {total} books are rated. {waiting} still wait for yours.",
+    },
+    "stats.five.eyebrow": {
+        "he": "יש ספרים שמקבלים מקום מיוחד",
+        "en": "Some books get a special place",
+    },
+    "stats.five.title": {"he": "חמשת הכוכבים שלך", "en": "Your five stars"},
+    "stats.five.none": {
+        "he": "עוד אין ספר עם חמישה כוכבים בתקופה הזו.",
+        "en": "No five-star book in this period yet.",
+    },
+    "stats.more.eyebrow": {"he": "עוד כמה מבטים", "en": "A few more views"},
+    "stats.footnote": {
+        "he": "כל התובנות מבוססות על הספרים שסומנו 'נקרא'. אין כאן הערכה של ימי "
+        "קריאה בלי תאריכי התחלה וסיום.",
+        "en": "Every insight is based on books marked 'Finished'. Reading time is "
+        "only counted where start and finish dates exist.",
+    },
+    "stats.taste.title": {
+        "he": "ככה נראה הטעם הספרותי שלך",
+        "en": "This is what your taste looks like",
+    },
+    "stats.taste.body": {
+        "he": "בראש רשימת הז'אנרים: {genre} ({genre_n} ספרים). "
+        "בראש רשימת הסופרים: {author} ({author_n} ספרים).",
+        "en": "Top genre: {genre} ({genre_n} books). "
+        "Top author: {author} ({author_n} books).",
+    },
     "stats.this_year": {"he": "נקראו השנה", "en": "Read this year"},
     "stats.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
     "stats.average": {"he": "ממוצע דירוגים", "en": "Average rating"},
@@ -270,8 +386,8 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "stats.by_rating": {"he": "איך דירגתי", "en": "How I rated"},
     "stats.by_status": {"he": "הספרייה לפי סטטוס", "en": "Library by status"},
     "stats.favorite_rule": {
-        "he": "⭐ סופר אהוב: לפחות 2 ספרים מדורגים, בממוצע 4 ומעלה.",
-        "en": "⭐ Favorite: at least 2 rated books, averaging 4 or more.",
+        "he": "★ סופר אהוב: לפחות 2 ספרים מדורגים, בממוצע 4 ומעלה.",
+        "en": "★ Favorite: at least 2 rated books, averaging 4 or more.",
     },
     "column.rank": {"he": "מקום", "en": "Rank"},
     "column.books_read": {"he": "נקראו", "en": "Books read"},
@@ -295,6 +411,30 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "field.series_name": {"he": "סדרה", "en": "Series"},
     "field.series_position": {"he": "מקום בסדרה", "en": "Number in series"},
     "field.language": {"he": "שפה", "en": "Language"},
+    "field.cover_url": {"he": "קישור לכריכה", "en": "Cover link"},
+    "form.cover.placeholder": {
+        "he": "https://… (ריק: נחפש לבד ב-Open Library)",
+        "en": "https://… (empty: we look in Open Library)",
+    },
+    "form.cover.help": {
+        "he": "קישור לתמונת הכריכה. בספרים באנגלית הכריכה נמצאת לבד ב-Open Library; "
+        "לספרים בעברית אפשר להעתיק כאן את קישור התמונה מאתר ההוצאה או מחנות ספרים.",
+        "en": "A link to the cover image. English books usually get theirs from "
+        "Open Library by themselves; for others, paste the image link from the "
+        "publisher's site or a bookshop.",
+    },
+    "cover.find": {
+        "he": "חיפוש כריכה ב-Open Library",
+        "en": "Find a cover in Open Library",
+    },
+    "cover.found": {
+        "he": "נמצאה כריכה ל-'{title}'",
+        "en": "Found a cover for '{title}'",
+    },
+    "cover.none": {
+        "he": "לא נמצאה כריכה ב-Open Library. אפשר להדביק קישור בשדה 'קישור לכריכה'.",
+        "en": "No cover in Open Library. You can paste a link in 'Cover link'.",
+    },
     "form.optional": {"he": "לא חובה", "en": "Optional"},
     # --- 422 in words ---
     "error.missing": {"he": "שדה חובה", "en": "is required"},
@@ -379,8 +519,8 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "edit.nothing": {"he": "אין שינויים לשמירה", "en": "Nothing changed"},
     "edit.done": {"he": "'{title}' נשמר", "en": "'{title}' was saved"},
     "edit.finished": {
-        "he": "כל הכבוד! סיימת את '{title}' 🎉",
-        "en": "Well done! You finished '{title}' 🎉",
+        "he": "כל הכבוד! סיימת את '{title}'",
+        "en": "Well done! You finished '{title}'",
     },
     "delete.button": {"he": "מחיקה", "en": "Delete"},
     "delete.confirm": {

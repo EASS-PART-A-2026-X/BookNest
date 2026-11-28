@@ -49,19 +49,49 @@ def series_books(books: list[Book], name: str) -> list[Book]:
     )
 
 
-# --- the bookcase and the shelf pages ---
+# --- the shelf on the home page: status tabs and order ---
 
 SHELVES: dict[str, tuple[Status, ...]] = {
-    "finished": (Status.FINISHED,),
+    "all": tuple(Status),
     "reading": (Status.READING,),
+    "finished": (Status.FINISHED,),
     # what is still ahead, including books that are not out yet
     "want": (Status.WANT_TO_READ, Status.UNRELEASED),
 }
+ORDERS = ("added", "title", "rating")
 
 
 def shelf_books(books: list[Book], shelf: str) -> list[Book]:
-    """The books on one shelf of the bookcase (a key of SHELVES)."""
+    """The books under one status tab (a key of SHELVES)."""
     return [book for book in books if book.status in SHELVES[shelf]]
+
+
+def sort_books(books: list[Book], order: str) -> list[Book]:
+    """The shelf in one of ORDERS: newest first, by title, or best rated first
+    (unrated books last; ties by title)."""
+    if order == "title":
+        return sorted(books, key=lambda book: book.title.casefold())
+    if order == "rating":
+        return sorted(
+            books, key=lambda book: (-(book.rating or 0), book.title.casefold())
+        )
+    return sorted(books, key=lambda book: (book.created_at, book.id), reverse=True)
+
+
+def finished_total(books: list[Book]) -> int:
+    """How many books I have finished, in all years."""
+    return sum(1 for b in books if b.status == Status.FINISHED)
+
+
+def current_book(books: list[Book]) -> Book | None:
+    """The book I'm reading now: the latest started one (a start date beats
+    none), then the latest changed. None when nothing is being read."""
+    reading = [b for b in books if b.status == Status.READING]
+    return max(
+        reading,
+        key=lambda b: (b.started_at or date.min, b.updated_at),
+        default=None,
+    )
 
 
 def current_series(series: list[SeriesSummary]) -> SeriesSummary | None:
@@ -117,6 +147,57 @@ def rating_counts(books: list[Book]) -> list[tuple[int, int]]:
     return [(stars, ratings[stars]) for stars in range(5, 0, -1)]
 
 
+# --- the period filter and the reading story (Codex's statistics) ---
+
+
+def finished_years(books: list[Book]) -> list[int]:
+    """The years in which a book was finished, newest first."""
+    return sorted(
+        {b.finished_at.year for b in _finished(books) if b.finished_at}, reverse=True
+    )
+
+
+def in_period(books: list[Book], year: int | None) -> list[Book]:
+    """The finished books of one year (by finish date), or all of them for None.
+    Books in other states are left out: the story is about finished books."""
+    finished = _finished(books)
+    if year is None:
+        return finished
+    return [b for b in finished if b.finished_at and b.finished_at.year == year]
+
+
+def pace_year(books: list[Book], year: int | None, today: date) -> int | None:
+    """The year the monthly chart shows: the chosen one; for all years, this
+    year if a book was finished in it, else the latest year; None without any."""
+    if year is not None:
+        return year
+    years = finished_years(books)
+    if not years:
+        return None
+    return today.year if today.year in years else years[0]
+
+
+def per_month(books: list[Book], year: int) -> list[int]:
+    """How many books were finished in each month of `year`, January first."""
+    months = Counter(
+        b.finished_at.month
+        for b in _finished(books)
+        if b.finished_at and b.finished_at.year == year
+    )
+    return [months[month] for month in range(1, 13)]
+
+
+def five_stars(books: list[Book]) -> list[Book]:
+    """The finished books rated 5, newest finish first (no date last)."""
+    best = [b for b in _finished(books) if b.rating == 5]
+    return sorted(best, key=lambda b: b.finished_at or date.min, reverse=True)
+
+
+def rated(books: list[Book]) -> int:
+    """How many finished books have a rating."""
+    return sum(1 for b in _finished(books) if b.rating is not None)
+
+
 def status_counts(books: list[Book]) -> list[tuple[Status, int]]:
     """How many books have each status, in the order of the status buttons."""
     counts = Counter(book.status for book in books)
@@ -125,7 +206,11 @@ def status_counts(books: list[Book]) -> list[tuple[Status, int]]:
 
 def shelf_of(status: Status) -> str:
     """The shelf (a key of SHELVES) a book with this status stands on."""
-    return next(shelf for shelf, statuses in SHELVES.items() if status in statuses)
+    return next(
+        shelf
+        for shelf, statuses in SHELVES.items()
+        if shelf != "all" and status in statuses
+    )
 
 
 # --- the book card ---

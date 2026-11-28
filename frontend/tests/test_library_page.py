@@ -1,6 +1,7 @@
 # Testing strategy for the Library page, run in-process with Streamlit's AppTest
 # against the fake backend in conftest.py (no server, no browser).
-#   list:     the books are shown, with labels and stars | the count
+#   list:     a row per book, with its status label and stars | the count
+#             | each row opens its book card
 #   empty:    empty library -> what to do first | no match -> how to clear the filter
 #   filter:   search box | status buttons
 #   failures: server down -> next step, no traceback | bad reply -> clear message
@@ -11,6 +12,7 @@
 #             switches texts and books | English has no RTL style | the URL
 #             chooses English | errors in Hebrew
 # Most tests run in English (?lang=English); the language tests cover Hebrew.
+import re
 from pathlib import Path
 
 import httpx
@@ -29,14 +31,28 @@ def run_app(language="English"):
     if language is not None:  # None: no ?lang= in the URL, as on a first visit
         at.query_params["lang"] = language
     at.run()
-    # The home page is the bookcase; the Library (the table) has its own page
+    # The home page is the shelf of covers; All books (the list) has its own page
     at.switch_page("views/library.py").run()
     assert not at.exception, at.exception  # never a traceback on screen
     return at
 
 
-def shown_titles(at, column="Title"):
-    return list(at.dataframe[0].value[column])
+def rows(at):
+    return [e.value for e in at.html if 'class="brow"' in e.value]
+
+
+def match_in(pattern, html):
+    match = re.search(pattern, html)
+    assert match is not None, html
+    return match.group(1)
+
+
+def shown_titles(at):
+    return [match_in(r"<h3>(.*?)</h3>", row) for row in rows(at)]
+
+
+def shown_statuses(at):
+    return [match_in(r'class="tag[^"]*"[^>]*>(.*?)<', row) for row in rows(at)]
 
 
 def has_rtl_style(at):
@@ -66,11 +82,23 @@ def test_books_are_listed(fake_backend):
 
     at = run_app()
 
-    table = at.dataframe[0].value
-    assert list(table["Title"]) == ["The Final Empire", "The Name of the Wind"]
-    assert list(table["Status"]) == ["Finished", "Reading"]
-    assert table["Rating"][0] == "★★★★☆"
+    assert shown_titles(at) == ["The Final Empire", "The Name of the Wind"]
+    assert shown_statuses(at) == ["Finished", "Reading"]
+    assert "★★★★☆" in rows(at)[0] and "Mistborn" in rows(at)[0]
     assert at.caption[0].value == "Showing 2 of 2 books"
+
+
+def test_each_row_opens_its_book_card(fake_backend):
+    demo(fake_backend)
+
+    at = run_app()
+
+    links = [
+        link.proto.query_string
+        for link in at.get("page_link")
+        if link.proto.page == "book"
+    ]
+    assert links == ["id=1", "id=2"]
 
 
 # --- empty ---
@@ -82,7 +110,7 @@ def test_empty_library_says_what_to_do_first(fake_backend):
     [(title, body)] = callouts(at.info)
     assert title == "No books yet"
     assert "SEED_DEMO_DATA=1" in body
-    assert len(at.dataframe) == 0
+    assert not rows(at)
 
 
 def test_no_match_says_how_to_clear_the_filter(fake_backend):
@@ -130,7 +158,7 @@ def test_server_down_shows_a_next_step(fake_backend):
     assert title == "Can't reach the BookNest server"
     assert "Check that the backend is running" in body
     assert "wake up" in body  # the deployed server may just be asleep
-    assert len(at.dataframe) == 0
+    assert not rows(at)
 
 
 def test_bad_reply_shows_a_clear_message(fake_backend):
@@ -234,8 +262,8 @@ def test_hebrew_is_the_default(fake_backend):
 
     assert at.title[0].value == "כל הספרים"
     assert has_rtl_style(at)
-    assert shown_titles(at, "שם הספר") == ["האימפריה האחרונה", "שם הרוח"]
-    assert list(at.dataframe[0].value["סטטוס"]) == ["נקרא", "בקריאה"]
+    assert shown_titles(at) == ["האימפריה האחרונה", "שם הרוח"]
+    assert shown_statuses(at) == ["נקרא", "בקריאה"]
     assert at.caption[0].value == "מוצגים 2 מתוך 2 ספרים"
     assert fake_backend.requests[0].url.params["language"] == "he"
 

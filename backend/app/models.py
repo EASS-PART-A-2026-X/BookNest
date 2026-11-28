@@ -27,5 +27,6 @@ class Book(SQLModel, table=True):
         index=True,
         sa_column_kwargs={"server_default": "en"},
     )
+    cover_url: str | None = Field(default=None, sa_type=String(500))
     created_at: datetime
     updated_at: datetime

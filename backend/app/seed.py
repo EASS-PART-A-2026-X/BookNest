@@ -3,6 +3,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.covers import COVER_URL
 from app.models import Book
 from app.schemas import BookCreate, BookLanguage
 
@@ -138,6 +139,16 @@ SEED_HE: list[dict[str, Any]] = [
         "language": "he",
     },
 ]
+
+# Open Library covers of the six books, in the same order (found once, so a seed
+# needs no network). "The Doors of Stone" is not out and has none. The Hebrew
+# books use the original edition's cover: Open Library has no Hebrew ones, and
+# the user can paste the Hebrew cover's link in the form.
+SEED_COVER_IDS = [14658160, 14658341, 14658094, 14658083, 11480483, None]
+for rows in (SEED, SEED_HE):
+    for row, cover_id in zip(rows, SEED_COVER_IDS, strict=True):
+        if cover_id is not None:
+            row["cover_url"] = COVER_URL.format(cover_id=cover_id)
 
 DEMO_BOOKS = {BookLanguage.EN: SEED, BookLanguage.HE: SEED_HE}
 

@@ -114,6 +114,7 @@ class Book(BaseModel):
     updated_at: datetime
     reading_days: int | None = None
     language: Language = Language.EN
+    cover_url: str | None = None  # an image link (Open Library, or pasted)
 
 
 class SeriesSummary(BaseModel):
@@ -324,6 +325,12 @@ def create_book(book: dict[str, Any]) -> Book:
 def update_book(book_id: int, changes: dict[str, Any]) -> Book:
     """PATCH only the changed fields; None clears a field."""
     return to_book(send("PATCH", f"/books/{book_id}", body=changes))
+
+
+def find_cover(book_id: int) -> Book:
+    """Ask the backend to look for the book's cover in Open Library again.
+    Returns the book; its cover_url is unchanged when nothing was found."""
+    return to_book(send("POST", f"/books/{book_id}/find-cover"))
 
 
 def delete_book(book_id: int) -> None:

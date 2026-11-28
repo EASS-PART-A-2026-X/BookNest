@@ -30,7 +30,7 @@ PAGE = "analytics_page"  # session_state: the page last counted as viewed
 # Every event and the only properties it may carry
 EVENTS: dict[str, frozenset[str]] = {
     "page_viewed": frozenset({"page", "lang"}),
-    "gold_book_clicked": frozenset({"target"}),
+    "shelf_filtered": frozenset({"shelf"}),
     "book_added": frozenset({"source", "status", "lang"}),
     "book_started": frozenset({"lang"}),
     "book_finished": frozenset({"rating", "first_time", "lang"}),

@@ -1,8 +1,8 @@
 """The book card (?id=): one book as a page of a reading journal.
 
 In Hebrew the first column stands on the right, so the details are on the right
-and the rating and review on the left, as in the mockup. Not in the menu: a card
-on a shelf page leads here."""
+and the rating and review on the left, as in the mockup. Not in the menu: a
+cover on the home page leads here."""
 
 from datetime import date
 
@@ -41,15 +41,32 @@ if book is None:  # deleted, mistyped, or a book of the other language
         title=t("book.missing.title", lang),
         icon=":material/search_off:",
     )
-    st.page_link("views/home.py", label=t("shelf.back", lang), icon="🏠")
+    st.page_link("views/home.py", label=t("shelf.back", lang), icon=":material/home:")
     st.stop()
 
-st.page_link(
-    "views/shelf.py",
+# Back to the shelf on one side; on the other, the full edit form for this book
+links = st.container(
+    horizontal=True, horizontal_alignment="distribute", key="book_links"
+)
+links.page_link(
+    "views/home.py",
     label=t("book.back", lang),
     icon=":material/arrow_back:",
     query_params={"shelf": shelf_of(book.status)},
 )
+links.page_link(
+    "views/edit_book.py",
+    label=t("book.edit_all", lang),
+    icon=":material/edit:",
+    query_params={"id": str(book.id)},
+)
+
+# From "Back to my story" on the home page: open the review window once.
+# The flag leaves the address at once, so a reload does not open it again
+if st.query_params.get("write") == "1":
+    del st.query_params["write"]
+    if book.status in (Status.READING, Status.FINISHED):
+        finish_book(book, lang)
 
 today = date.today()
 with st.container(key="journal"):

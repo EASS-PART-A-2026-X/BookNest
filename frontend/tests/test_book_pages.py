@@ -24,6 +24,11 @@ from tests.conftest import answer, book_json, refuse
 APP = str(Path(__file__).parent.parent / "streamlit_app.py")
 
 
+def listed(at):
+    """The All books list, as one string of HTML."""
+    return "".join(e.value for e in at.html if 'class="brow"' in e.value)
+
+
 def open_page(page, language="English"):
     at = AppTest.from_file(APP, default_timeout=30)
     if language is not None:
@@ -65,7 +70,7 @@ def choose(at, book_id):
 # --- add ---
 
 
-def test_add_book_saves_it_in_the_chosen_language_and_returns_to_the_library(
+def test_add_book_saves_it_in_the_chosen_language_and_opens_its_card(
     fake_backend,
 ):
     at = open_page("views/add_book.py")
@@ -83,10 +88,15 @@ def test_add_book_saves_it_in_the_chosen_language_and_returns_to_the_library(
         "language": "en",
     }
     assert [toast.value for toast in at.toast] == ["'Dune' was added"]
-    assert at.text_input(key=add("title", round_=1)).value == ""  # ready for the next
+    # the new book's card, in the same language
+    assert at.title[0].value == "Dune"
+    assert at.query_params["id"] == "1"
+    assert at.query_params["lang"] == "English"
 
     at.switch_page("views/library.py").run()
-    assert list(at.dataframe[0].value["Title"]) == ["Dune"]  # fresh, not cached
+    assert "<h3>Dune</h3>" in listed(at)  # fresh, not cached
+    at.switch_page("views/add_book.py").run()
+    assert at.text_input(key=add("title", round_=1)).value == ""  # ready for the next
 
 
 def test_add_book_shows_422_in_words_and_keeps_the_values(fake_backend):
@@ -156,7 +166,7 @@ def test_lost_reply_says_may_have_been_saved_and_keeps_the_form(fake_backend):
     assert at.text_input(key=add("title")).value == "Dune"
     # the library reads the list again, so it shows the book if it was saved
     at.switch_page("views/library.py").run()
-    assert list(at.dataframe[0].value["Title"]) == ["Dune"]
+    assert "<h3>Dune</h3>" in listed(at)
 
 
 def test_fields_follow_the_status(fake_backend):
@@ -175,6 +185,19 @@ def test_fields_follow_the_status(fake_backend):
 
 def library_of_one(fake_backend, **fields):
     fake_backend.books = [book_json(1, "Dune", author="Frank Herbert", **fields)]
+
+
+def test_edit_link_from_a_book_card_chooses_that_book(fake_backend):
+    fake_backend.books = [book_json(1, "Dune"), book_json(2, "Emma")]
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.query_params["lang"] = "English"
+    at.query_params["id"] = "2"
+    at.run()
+    at.switch_page("views/edit_book.py").run()
+
+    assert at.selectbox(key="edit_book").value == 2
+    assert at.text_input(key="edit-2-title").value == "Emma"
+    assert "id" not in at.query_params  # choosing another book is not undone
 
 
 def test_edit_sends_only_the_changed_field(fake_backend):
@@ -206,8 +229,41 @@ def test_finishing_a_book_celebrates(fake_backend):
     click(at, "Save changes")
 
     assert fake_backend.sent("PATCH") == [{"status": "finished"}]
-    assert [toast.value for toast in at.toast] == ["Well done! You finished 'Dune' 🎉"]
+    assert [toast.value for toast in at.toast] == ["Well done! You finished 'Dune'"]
     assert at.get("balloons")
+
+
+def test_pasting_a_cover_link_sends_only_that(fake_backend):
+    library_of_one(fake_backend)
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    at.text_input(key="edit-1-cover_url").input("https://example.com/dune.jpg")
+    click(at, "Save changes")
+
+    assert fake_backend.sent("PATCH") == [{"cover_url": "https://example.com/dune.jpg"}]
+
+
+def test_find_cover_saves_the_cover_and_refills_the_form(fake_backend):
+    library_of_one(fake_backend)
+    fake_backend.covers[1] = "https://covers.openlibrary.org/b/id/9-L.jpg"
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    click(at, "Find a cover in Open Library")
+
+    assert [toast.value for toast in at.toast] == ["Found a cover for 'Dune'"]
+    box = at.text_input(key="edit-1-cover_url")
+    assert box.value == "https://covers.openlibrary.org/b/id/9-L.jpg"
+    click(at, "Save changes")  # nothing changed: the old empty link is not sent
+    assert fake_backend.sent("PATCH") == []
+
+
+def test_find_cover_with_nothing_found_says_what_to_do(fake_backend):
+    library_of_one(fake_backend)
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    click(at, "Find a cover in Open Library")
+
+    assert at.info[0].value.startswith("No cover in Open Library")
 
 
 def test_edit_a_book_that_is_gone_is_friendly(fake_backend):
@@ -265,8 +321,9 @@ def test_empty_library_links_to_the_add_page(fake_backend):
 
     [(title, _)] = callouts(at.info)
     assert title == "No books yet"
-    [link] = at.get("page_link")
-    assert link.proto.page == "add_book"
+    # One in the top row of every page, one in the empty library itself
+    links = [link.proto.page for link in at.get("page_link")]
+    assert links == ["add_book", "add_book"]
 
 
 # --- Hebrew ---

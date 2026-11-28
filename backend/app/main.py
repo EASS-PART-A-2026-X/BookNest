@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlmodel import Session, col, func, select
 
-from app import db
+from app import covers, db
 from app.authors import rank_authors
 from app.models import Book
 from app.schemas import (
@@ -129,6 +129,10 @@ def health() -> dict[str, str]:
 def create_book(body: BookCreate, session: db.SessionDep) -> BookPublic:
     book = build_book(body.model_dump(), old_status=None)
     check_series_slot(session, book, book_id=None)
+    # No cover sent: look for one. Nothing found still saves the book
+    if book.cover_url is None and covers.lookup_enabled():
+        found = covers.find_cover(book.title, book.author)
+        book = book.model_copy(update={"cover_url": found})
     now = datetime.now(UTC)
     row = Book.model_validate(
         book.model_dump() | {"created_at": now, "updated_at": now}
@@ -171,6 +175,19 @@ def update_book(book_id: int, body: BookUpdate, session: db.SessionDep) -> BookP
     book = build_book(data, old_status=BookStatus(row.status))
     check_series_slot(session, book, book_id)
     row.sqlmodel_update(book.model_dump() | {"updated_at": datetime.now(UTC)})
+    return save(session, row)
+
+
+@app.post("/books/{book_id}/find-cover")
+def find_book_cover(book_id: int, session: db.SessionDep) -> BookPublic:
+    """Look for the book's cover in Open Library again and keep it if found.
+    Nothing found leaves the book as it was (with any cover it had): the reply
+    is the book either way, and the caller compares cover_url."""
+    row = get_or_404(session, book_id)
+    found = covers.find_cover(row.title, row.author)
+    if found is None:
+        return to_public(row)
+    row.sqlmodel_update({"cover_url": found, "updated_at": datetime.now(UTC)})
     return save(session, row)
 
 

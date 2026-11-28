@@ -17,11 +17,13 @@ from tests.conftest import book_json, refuse
 APP = str(Path(__file__).parent.parent / "streamlit_app.py")
 
 
-def open_card(book_id, language="English"):
+def open_card(book_id, language="English", **params):
     at = AppTest.from_file(APP, default_timeout=30)
     if language is not None:
         at.query_params["lang"] = language
     at.query_params["id"] = str(book_id)
+    for name, value in params.items():
+        at.query_params[name] = value
     at.run()
     at.switch_page("views/book.py").run()
     assert not at.exception, at.exception
@@ -131,11 +133,41 @@ def test_start_window_opens_with_its_fields(fake_backend):
     at.query_params["lang"] = "English"
     at.query_params["shelf"] = "reading"
     at.run()
-    at.switch_page("views/shelf.py").run()
 
-    at.button[0].click().run()
+    at.button(key="quick_start").click().run()
 
     assert [t.label for t in at.text_input] == ["Title", "Author", "Genre", "Series"]
+
+
+def test_back_to_my_story_opens_the_review_window_once(fake_backend):
+    fake_backend.books = [book_json(1, "Reading", status="reading")]
+
+    at = open_card(1, write="1")
+
+    assert "Save and celebrate" in labels(at)  # the "I finished it" window
+    assert at.text_area[0].label == "Review"
+    assert "write" not in at.query_params  # a reload does not open it again
+
+
+def test_review_window_is_not_opened_for_a_wanted_book(fake_backend):
+    fake_backend.books = [book_json(1, "Later", status="want_to_read")]
+
+    at = open_card(1, write="1")
+
+    assert not at.text_area
+
+
+def test_card_links_to_the_full_edit_form(fake_backend):
+    fake_backend.books = [finished_book()]
+
+    at = open_card(7)
+
+    edits = [
+        link.proto.query_string
+        for link in at.get("page_link")
+        if link.proto.page == "edit_book"
+    ]
+    assert edits == ["id=7"]
 
 
 def test_card_in_hebrew(fake_backend):

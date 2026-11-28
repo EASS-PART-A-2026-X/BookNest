@@ -60,6 +60,7 @@ Browser ──> frontend (Streamlit, :8501) ──HTTP──> backend (FastAPI, 
 | `series_name` | str \| null | 1–120 chars |
 | `series_position` | int \| null | 1–100; requires `series_name` |
 | `language` | enum | `en` or `he`, default `en`: the language the book is listed in. The site shows one language at a time |
+| `cover_url` | str \| null | An `http(s)` link to the cover image, up to 500 chars. When a book is added without one, the backend looks it up in Open Library by title and author; nothing found still saves the book |
 | `created_at`, `updated_at` | datetime | Set by the backend |
 
 Domain rules:
@@ -125,6 +126,7 @@ Saved by the backend only after validation.
 | GET | `/books/{id}` | Read | 200 | 404 |
 | PATCH | `/books/{id}` | Partial update | 200 | 404, 409, 422 |
 | DELETE | `/books/{id}` | Delete | 204 | 404 |
+| POST | `/books/{id}/find-cover` | Look for the cover in Open Library again; keep it if found | 200 | 404 |
 | GET | `/series` | All series with progress | 200 | — |
 | GET | `/series/{name}` | One series in position order | 200 | 404 |
 | GET | `/authors` | Authors ranked, with `is_favorite` | 200 | — |

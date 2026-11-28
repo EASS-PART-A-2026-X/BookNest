@@ -3,12 +3,15 @@
 #   average:   only rated books | None when nothing is rated
 #   active:    started with a next book counts | finished series, not started, no
 #   series:    any letter case | position order, no position last
-#   shelves:   each shelf has its statuses; "want" includes unreleased
+#   shelves:   each tab has its statuses; "want" includes unreleased; "all" all
+#   order:     newest first | by title, any case | best rated first, unrated last
 #   current:   the first started series with a next book | None
 #   top lists: finished books only, most first, a tie keeps the first seen
 #   days:      average of reading_days, books without them skipped | None
 #   per year / ratings / statuses: counted, in a fixed order, zeros kept
 #   shelf_of:  every status has a shelf
+#   period:    years newest first | one year or all finished | the pace year
+#              | per month | five stars newest first | rated count
 #   reading time: finished with both dates | reading (today minus start)
 #              | finished without a start | not started
 from datetime import date
@@ -22,6 +25,12 @@ from stats import (
     finished_by_author,
     finished_by_genre,
     finished_per_year,
+    finished_years,
+    five_stars,
+    in_period,
+    pace_year,
+    per_month,
+    rated,
     rating_counts,
     read_this_year,
     reading_now,
@@ -29,6 +38,7 @@ from stats import (
     series_books,
     shelf_books,
     shelf_of,
+    sort_books,
     status_counts,
     top,
 )
@@ -112,6 +122,34 @@ def test_each_shelf_holds_its_statuses():
     assert [b.id for b in shelf_books(books, "finished")] == [1]
     assert [b.id for b in shelf_books(books, "reading")] == [2]
     assert [b.id for b in shelf_books(books, "want")] == [3, 4]  # still ahead
+    assert [b.id for b in shelf_books(books, "all")] == [1, 2, 3, 4]
+
+
+def test_shelf_order_newest_first():
+    books = [
+        book(1, created_at="2026-01-01T10:00:00Z"),
+        book(2, created_at="2026-03-01T10:00:00Z"),
+        book(3, created_at="2026-02-01T10:00:00Z"),
+    ]
+
+    assert [b.id for b in sort_books(books, "added")] == [2, 3, 1]
+
+
+def test_shelf_order_by_title_ignores_case():
+    books = [book(1, title="b"), book(2, title="C"), book(3, title="A")]
+
+    assert [b.id for b in sort_books(books, "title")] == [3, 1, 2]
+
+
+def test_shelf_order_by_rating_puts_unrated_last():
+    books = [
+        book(1, title="Unrated"),
+        book(2, title="Three", rating=3),
+        book(3, title="Five", rating=5),
+        book(4, title="Also five", rating=5),
+    ]
+
+    assert [b.id for b in sort_books(books, "rating")] == [4, 3, 2, 1]
 
 
 def test_current_series_is_the_first_one_in_progress():
@@ -224,3 +262,50 @@ def test_reading_time_without_dates():
     assert reading_time(book(1, finished_at="2026-01-17"), TODAY).kind == "no_start"
     assert reading_time(book(1, status="want_to_read"), TODAY).kind == "not_yet"
     assert reading_time(book(1, status="reading"), TODAY).kind == "not_yet"
+
+
+# --- the period and the reading story ---
+
+
+def story_books():
+    return [
+        book(1, finished_at="2026-01-20", rating=5),
+        book(2, finished_at="2026-01-05", rating=3),
+        book(3, finished_at="2025-11-02", rating=5),
+        book(4, finished_at=None),  # finished, date unknown
+        book(5, status="reading"),
+    ]
+
+
+def test_finished_years_newest_first():
+    assert finished_years(story_books()) == [2026, 2025]
+    assert finished_years([book(1, status="reading")]) == []
+
+
+def test_period_keeps_finished_books_of_that_year():
+    assert [b.id for b in in_period(story_books(), 2026)] == [1, 2]
+    assert [b.id for b in in_period(story_books(), None)] == [1, 2, 3, 4]
+
+
+def test_pace_year_prefers_this_year_then_the_latest():
+    books = story_books()
+
+    assert pace_year(books, 2025, date(2026, 5, 1)) == 2025  # chosen
+    assert pace_year(books, None, date(2026, 5, 1)) == 2026  # this year
+    assert pace_year(books, None, date(2027, 5, 1)) == 2026  # latest with books
+    assert pace_year([], None, date(2026, 5, 1)) is None
+
+
+def test_per_month_counts_by_finish_month():
+    months = per_month(story_books(), 2026)
+
+    assert months[0] == 2 and sum(months) == 2
+    assert per_month(story_books(), 2025)[10] == 1  # November
+
+
+def test_five_stars_newest_first():
+    assert [b.id for b in five_stars(story_books())] == [1, 3]
+
+
+def test_rated_counts_finished_books_with_a_rating():
+    assert rated(story_books()) == 3

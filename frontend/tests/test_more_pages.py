@@ -88,6 +88,8 @@ def test_series_card_shows_progress_next_and_missing(fake_backend):
 
     assert at.subheader[0].value == "Mistborn"
     assert "1 of 3 read" in str(at.get("progress")[0].proto.text)
+    [stack] = [e.value for e in at.html if 'class="covers"' in e.value]
+    assert stack.index("The Final Empire") < stack.index("The Well of Ascension")
     shown = texts(at)
     assert "Next up: **The Well of Ascension**" in shown
     assert "Not in your library yet: book 3 · Not out yet: 1" in shown
@@ -113,7 +115,7 @@ def test_finished_series_says_so(fake_backend):
 
     at = open_page("views/series.py")
 
-    assert "Every book read 🎉" in texts(at)
+    assert "Every book read" in texts(at)
 
 
 def test_no_series_says_what_to_do(fake_backend):
@@ -194,6 +196,56 @@ def test_statistics_favourites_and_charts(fake_backend):
     charts = " ".join(element.value for element in at.html)
     assert "<span>Fantasy</span>" in charts and "<span>Romance</span>" not in charts
     assert "<span>2025</span>" in charts and "<span>2026</span>" in charts
+    assert "Top genre: Fantasy (2 books). Top author: Brandon Sanderson (2 books)." in (
+        charts
+    )
+
+
+def story(fake_backend):
+    fake_backend.books = [
+        book_json(1, "A", genre="Fantasy", rating=5, finished_at="2026-01-20"),
+        book_json(2, "B", genre="Thriller", rating=5, finished_at="2025-11-02"),
+        book_json(
+            3,
+            "C",
+            genre="Thriller",
+            author="Lee Child",
+            rating=3,
+            finished_at="2025-04-01",
+        ),
+        book_json(4, "D", status="reading"),
+    ]
+
+
+def html_of(at):
+    return " ".join(element.value for element in at.html)
+
+
+def test_reading_story_shows_shares_months_and_five_stars(fake_backend):
+    story(fake_backend)
+
+    at = open_page("views/statistics.py")
+
+    page = html_of(at)
+    assert at.selectbox(key="period").options == ["All years", "2026", "2025"]
+    assert "<small>67%</small>" in page  # Thriller: 2 of 3 finished books
+    assert page.count('class="mcol"') == 12
+    [stack] = [e.value for e in at.html if 'class="covers"' in e.value]
+    assert stack.index(">A<") < stack.index(">B<")  # newest five-star first
+    assert "3 of 3 books are rated. 0 still wait for yours." in texts(at)
+
+
+def test_period_filter_narrows_the_story_to_one_year(fake_backend):
+    story(fake_backend)
+    at = open_page("views/statistics.py")
+
+    at.selectbox(key="period").set_value(2025).run()
+
+    page = html_of(at)
+    assert "Top genre: Thriller (2 books)" in page
+    assert "Your reading pace in 2025" in page
+    [stack] = [e.value for e in at.html if 'class="covers"' in e.value]
+    assert ">B<" in stack and ">A<" not in stack
 
 
 def test_statistics_with_nothing_finished_says_none_yet(fake_backend):
@@ -204,6 +256,7 @@ def test_statistics_with_nothing_finished_says_none_yet(fake_backend):
     shown = metrics(at)
     assert shown["Genre I read most"] == "None yet"
     assert shown["Average time to finish"] == "—"
+    assert 'class="insight"' not in " ".join(e.value for e in at.html)
 
 
 def test_statistics_numbers(fake_backend):
@@ -227,7 +280,7 @@ def test_only_a_favorite_author_gets_a_star(fake_backend):
 
     table = at.dataframe[0].value
     assert list(table["Author"]) == ["Brandon Sanderson", "Patrick Rothfuss"]
-    assert list(table["Favorite"]) == ["⭐", ""]
+    assert list(table["Favorite"]) == ["★", ""]
     assert list(table["Average"]) == ["★★★★☆", "★★★☆☆"]
 
 
@@ -258,7 +311,7 @@ def test_statistics_page_in_hebrew(fake_backend):
 
     at = open_page("views/statistics.py", language=None)
 
-    assert at.title[0].value == "סטטיסטיקה"
+    assert at.title[0].value == "סיפור הקריאה שלי"
     assert metrics(at)["בקריאה עכשיו"] == "1"
     assert "אהוב" in at.dataframe[0].value.columns
 

@@ -32,20 +32,28 @@ def create_db_and_tables() -> None:
     add_missing_columns(engine)
 
 
+# Columns added after the live library (Neon) was made, with the SQL that adds
+# them. create_all makes missing tables but never adds a column to a table that
+# exists, so each start adds what is missing here. Safe to run every time.
+NEW_COLUMNS = {
+    # rows from before it existed are English
+    "language": [
+        "ALTER TABLE book ADD COLUMN language VARCHAR(2) NOT NULL DEFAULT 'en'",
+        "CREATE INDEX ix_book_language ON book (language)",
+    ],
+    # rows from before it existed have no cover
+    "cover_url": ["ALTER TABLE book ADD COLUMN cover_url VARCHAR(500)"],
+}
+
+
 def add_missing_columns(engine: Engine) -> None:
-    """create_all makes missing tables but never adds a column to a table that
-    exists. A library made before books had a language (the live one in Neon)
-    gets the column here; its books become English. Safe to run on every start."""
     columns = {column["name"] for column in inspect(engine).get_columns("book")}
-    if "language" in columns:
-        return
-    with engine.begin() as connection:
-        connection.execute(
-            text(
-                "ALTER TABLE book ADD COLUMN language VARCHAR(2) NOT NULL DEFAULT 'en'"
-            )
-        )
-        connection.execute(text("CREATE INDEX ix_book_language ON book (language)"))
+    for name, statements in NEW_COLUMNS.items():
+        if name in columns:
+            continue
+        with engine.begin() as connection:
+            for statement in statements:
+                connection.execute(text(statement))
 
 
 def get_session() -> Iterator[Session]:

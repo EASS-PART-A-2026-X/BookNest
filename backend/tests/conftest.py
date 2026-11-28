@@ -7,6 +7,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
+from app import covers
 from app.db import get_session, make_engine
 from app.main import app
 
@@ -40,3 +41,10 @@ def client(session: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
     yield TestClient(app)  # no `with`: the lifespan does not run
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_cover_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test reaches Open Library: adding a book finds no cover, unless a test
+    puts its own find_cover in place (tests/test_covers.py)."""
+    monkeypatch.setattr(covers, "find_cover", lambda title, author, client=None: None)

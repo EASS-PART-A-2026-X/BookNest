@@ -1,7 +1,7 @@
-"""Add a book: the form, then a short message and an empty form for the next one.
+"""Add a book: the form; once saved, the new book's card opens.
 
-(No jump to the library: st.switch_page cannot keep the ?lang= that the language
-button binds to the address, so the page stays and links to the library instead.)"""
+(?lang= comes along with st.switch_page by itself: the language button binds it.
+The next visit to this page starts with an empty form.)"""
 
 import streamlit as st
 
@@ -9,6 +9,7 @@ import api
 from analytics import track
 from book_form import book_form, show_save_error
 from books_data import books_changed, flash, show_flash
+from design import eyebrow
 from forms import book_payload
 from i18n import Lang, t
 
@@ -17,6 +18,7 @@ show_flash()  # a message left by the last action, e.g. "'Dune' was added"
 
 ROUND = "add_round"  # session_state: a new number gives a new, empty form
 
+st.html(eyebrow(t("add.eyebrow", lang)))
 st.title(t("add.title", lang))
 st.caption(t("add.language", lang))
 round_ = st.session_state.setdefault(ROUND, 0)
@@ -32,6 +34,8 @@ if st.button(t("add.save", lang), type="primary", icon=":material/add:"):
         track("book_added", source="form", status=book.status, lang=lang)
         flash(t("add.done", lang, title=book.title))
         st.session_state[ROUND] = round_ + 1
-        st.rerun()
+        st.switch_page("views/book.py", query_params={"id": str(book.id)})
 
-st.page_link("views/library.py", label=t("add.to_library", lang), icon="📚")
+st.page_link(
+    "views/library.py", label=t("add.to_library", lang), icon=":material/book_2:"
+)
