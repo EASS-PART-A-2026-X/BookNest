@@ -137,7 +137,8 @@ def test_start_window_opens_with_its_fields(fake_backend):
 
     at.button(key="quick_start").click().run()
 
-    assert [t.label for t in at.text_input] == ["Title", "Author", "Genre", "Series"]
+    assert [t.label for t in at.text_input] == ["Title", "Author", "Series"]
+    assert at.selectbox(key="qs_genre").label == "Genre"  # chosen from the list
 
 
 def test_back_to_my_story_opens_the_review_window_once(fake_backend):

@@ -62,7 +62,7 @@ curl -sS --retry 10 --retry-all-errors --retry-delay 1 localhost:8000/health
 
 Expected: `{"status":"ok"}` (one or two `curl: (52)` lines while the server starts are normal).
 Open <http://localhost:8000/docs> to try every route in the browser; with
-`SEED_DEMO_DATA=1` an empty library starts with six demo books.
+`SEED_DEMO_DATA=1` an empty library starts with six demo books, three in English and three in Hebrew.
 
 Stop and remove the container (the data stays in the `booknest-data` volume):
 
@@ -264,6 +264,7 @@ Base URL `http://localhost:8000`. Interactive docs at `/docs`.
 | DELETE | `/books/{id}` | 204, no body | 404 |
 | POST | `/books/{id}/find-cover` | 200, the book (its `cover_url` unchanged when nothing was found) | 404 |
 | POST | `/books/find-covers` | 200, `{"checked": n, "found": m}`: looks for a cover for every book without one | |
+| GET | `/covers?q=` | 200, up to 12 covers from Google Books and Open Library, each with its book's title and author (the edit page's "Choose a cover"); saves nothing | 422 |
 | GET | `/series` | 200, every series with its progress, sorted by name (filter: `language`) | 422 |
 | GET | `/series/{name}` | 200, one series with its books in position order (any letter case; filter: `language`) | 404, 422 |
 | GET | `/authors` | 200, authors with a finished book, ranked, with `is_favorite` (filter: `language`) | 422 |

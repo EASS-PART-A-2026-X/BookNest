@@ -275,6 +275,28 @@ def test_finishing_a_book_celebrates(fake_backend):
     assert at.get("balloons")
 
 
+def test_genre_is_chosen_from_the_list(fake_backend):
+    library_of_one(fake_backend)
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    at.selectbox(key="edit-1-genre").select("science_fiction").run()
+    click(at, "Save changes")
+
+    assert fake_backend.sent("PATCH") == [{"genre": "science_fiction"}]
+
+
+def test_a_free_text_genre_from_before_the_list_is_no_change(fake_backend):
+    # "Fantasy" typed before the list is the list's "fantasy": saving without
+    # touching anything sends nothing, and the box shows it
+    library_of_one(fake_backend, genre="Fantasy")
+    at = choose(open_page("views/edit_book.py"), 1)
+
+    assert at.selectbox(key="edit-1-genre").value == "fantasy"
+    click(at, "Save changes")
+
+    assert fake_backend.sent("PATCH") == []
+
+
 def test_pasting_a_cover_link_sends_only_that(fake_backend):
     library_of_one(fake_backend)
     at = choose(open_page("views/edit_book.py"), 1)

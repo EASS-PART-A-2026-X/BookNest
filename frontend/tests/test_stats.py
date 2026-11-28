@@ -180,8 +180,20 @@ def test_top_genre_counts_finished_books_most_first():
         book(6, genre=None),  # no genre: not counted
     ]
 
-    assert finished_by_genre(books) == [("Fantasy", 2), ("Thriller", 1)]
-    assert top(finished_by_genre(books)) == ("Fantasy", 2)
+    assert finished_by_genre(books, "en") == [("Fantasy", 2), ("Thriller and crime", 1)]
+    assert top(finished_by_genre(books, "en")) == ("Fantasy", 2)
+
+
+def test_genres_in_two_languages_are_one_genre():
+    # free text from before the list, in both languages, and the list's code
+    books = [
+        book(1, genre="Fantasy"),
+        book(2, genre="פנטזיה"),
+        book(3, genre="fantasy"),
+        book(4, genre="Cookbooks"),  # not on the list: kept as written
+    ]
+
+    assert finished_by_genre(books, "he") == [("פנטזיה", 3), ("Cookbooks", 1)]
 
 
 def test_a_tie_keeps_the_first_author_seen():

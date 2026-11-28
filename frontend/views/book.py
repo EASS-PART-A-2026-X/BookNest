@@ -25,6 +25,7 @@ from design import (
 )
 from filters import nice_date, series_label
 from forms import start_changes
+from genres import genre_label
 from i18n import STATUS_LABELS, Lang, t
 from quick import finish_book
 from stats import reading_time, shelf_of
@@ -84,7 +85,7 @@ with st.container(key="journal"):
                 [
                     (t("field.title", lang), book.title),
                     (t("field.author", lang), book.author),
-                    (t("field.genre", lang), book.genre or "—"),
+                    (t("field.genre", lang), genre_label(book.genre, lang) or "—"),
                     (t("field.series_name", lang), series_label(book) or "—"),
                     (status_label, chip(STATUS_LABELS[lang][book.status], book.status)),
                     (t("field.started_at", lang), nice_date(book.started_at, lang)),

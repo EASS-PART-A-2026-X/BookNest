@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any
 
 from api import Book, FieldError, Status
+from genres import genre_code
 from i18n import Lang, t
 
 # Every field the form edits, in form order
@@ -65,10 +66,13 @@ def book_payload(values: dict[str, Any], language: str) -> dict[str, Any]:
 def changed_fields(original: Book, values: dict[str, Any]) -> dict[str, Any]:
     """The body of a PATCH: only what changed. A cleared field is sent as None,
     which the backend reads as 'remove it'."""
+    before = {name: getattr(original, name) for name in FIELDS}
+    # a genre saved as free text ("Fantasy") is the list's "fantasy": no change
+    before["genre"] = genre_code(original.genre)
     return {
         name: value
         for name, value in form_book(values).items()
-        if value != getattr(original, name)
+        if value != before.get(name)
     }
 
 

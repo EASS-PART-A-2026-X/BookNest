@@ -13,6 +13,7 @@ from analytics import current_page, track
 from api import Book, Status
 from books_data import books_changed, show_load_error
 from forms import allowed_fields, error_lines
+from genres import genre_code, genre_label, genre_options
 from i18n import STATUS_LABELS, Lang, t
 
 OLDEST = date(1900, 1, 1)  # old reads have old dates; Streamlit's default is 10 years
@@ -106,12 +107,7 @@ def _fields(lang: Lang, book: Book | None, prefix: str) -> dict[str, Any]:
         )
 
     genre, series, position = st.columns([2, 2, 1])
-    values["genre"] = genre.text_input(
-        label("genre"),
-        value=(book.genre or "") if book else "",
-        placeholder=t("form.optional", lang),
-        key=key("genre"),
-    )
+    values["genre"] = genre_select(genre, label("genre"), book, lang, key("genre"))
     values["series_name"] = series.text_input(
         label("series_name"),
         value=(book.series_name or "") if book else "",
@@ -144,6 +140,22 @@ SAVE_ERROR_KINDS: dict[type[api.ApiError], str] = {
     api.OutcomeUnknown: "unknown_outcome",
     api.BackendUnavailable: "unavailable",
 }
+
+
+def genre_select(
+    place: Any, label: str, book: Book | None, lang: Lang, key: str
+) -> str | None:
+    """The genre, chosen from the list (genres.py); empty means no genre."""
+    current = genre_code(book.genre) if book else None
+    options = genre_options(current)
+    return place.selectbox(  # type: ignore[no-any-return]
+        label,
+        options=options,
+        index=options.index(current) if current in options else None,
+        format_func=lambda code: genre_label(code, lang) or code,
+        placeholder=t("form.optional", lang),
+        key=key,
+    )
 
 
 def show_save_error(exc: api.ApiError, lang: Lang, values: dict[str, Any]) -> None:

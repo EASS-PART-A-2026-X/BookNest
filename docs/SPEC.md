@@ -51,7 +51,7 @@ Browser ──> frontend (Streamlit, :8501) ──HTTP──> backend (FastAPI, 
 | `id` | int | Assigned by the backend |
 | `title` | str | Required, 1–200 chars, trimmed |
 | `author` | str | Required, 1–120 chars, trimmed |
-| `genre` | str \| null | 1–50 chars |
+| `genre` | str \| null | 1–50 chars. The site saves a code from its list (`fantasy`, `science_fiction`, …, `other`, in `frontend/genres.py`) and shows it in the site's language; older free text is kept |
 | `status` | enum | `reading`, `finished`, `want_to_read`, `unreleased`; default `finished` |
 | `rating` | int \| null | 1–5; allowed only when `status = finished` |
 | `review` | str \| null | Up to 5,000 chars; allowed only when `status = finished` |
@@ -128,6 +128,7 @@ Saved by the backend only after validation.
 | DELETE | `/books/{id}` | Delete | 204 | 404 |
 | POST | `/books/{id}/find-cover` | Look for the cover again (Google Books, then Open Library); keep it if found | 200 | 404 |
 | POST | `/books/find-covers` | Look for a cover for every book without one; reply `{"checked", "found"}` | 200 | |
+| GET | `/covers?q=` | Covers to choose from for any search, each with its book's title and author; saves nothing | 200 | 422 |
 | GET | `/series` | All series with progress | 200 | — |
 | GET | `/series/{name}` | One series in position order | 200 | 404 |
 | GET | `/authors` | Authors ranked, with `is_favorite` | 200 | — |
