@@ -7,3 +7,5 @@ data/
 *.db
 .neon
 node_modules/
+# Playwright traces and screenshots from failed e2e tests
+test-results/

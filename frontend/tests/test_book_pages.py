@@ -6,10 +6,14 @@
 #            | reply lost after sending: "may have been saved", the form is
 #            kept and the library reads the list again
 #            | fields follow the status
+#            | 500 on save: a server bug, the form is kept | a reply that is not
+#            a book: a clear message, the form is kept | 502 from the proxy on
+#            save: "may have been saved"
 #   edit:    only the changed field is sent | no change sends nothing
 #            | finishing a book celebrates | the book is gone (404) -> friendly
+#            | 422 in words | 409 is friendly
 #   delete:  the first click only asks | Cancel keeps the book | Yes deletes it
-#            and the page asks for a book again
+#            and the page asks for a book again | server down: the book stays
 #   empty:   an empty library links to the Add page
 #   Hebrew:  errors and messages in Hebrew
 # Most tests run in English (?lang=English); the last ones in Hebrew.
@@ -19,7 +23,7 @@ import httpx
 from streamlit.testing.v1 import AppTest
 
 from api import Status
-from tests.conftest import answer, book_json, refuse
+from tests.conftest import answer, book_json, on_writes, refuse
 
 APP = str(Path(__file__).parent.parent / "streamlit_app.py")
 
@@ -169,6 +173,39 @@ def test_lost_reply_says_may_have_been_saved_and_keeps_the_form(fake_backend):
     assert "<h3>Dune</h3>" in listed(at)
 
 
+def test_add_book_500_says_server_bug_and_keeps_the_form(fake_backend):
+    at = fill_add_form(open_page("views/add_book.py"))
+    fake_backend.fail = on_writes(answer(500, {"detail": "Internal Server Error"}))
+
+    click(at, "Add to library")
+
+    [(title, _)] = callouts(at.error)
+    assert title == "The server hit an error"
+    assert at.text_input(key=add("title")).value == "Dune"
+
+
+def test_add_book_reply_that_is_not_a_book_is_clear(fake_backend):
+    at = fill_add_form(open_page("views/add_book.py"))
+    fake_backend.fail = on_writes(answer(201, {"unexpected": "shape"}))
+
+    click(at, "Add to library")
+
+    [(title, _)] = callouts(at.error)
+    assert title == "Something went wrong on the server"
+    assert at.text_input(key=add("title")).value == "Dune"
+
+
+def test_proxy_502_on_save_says_may_have_been_saved(fake_backend):
+    at = fill_add_form(open_page("views/add_book.py"))
+    fake_backend.fail = on_writes(answer(502, {"detail": "Bad Gateway"}))
+
+    click(at, "Add to library")
+
+    [(title, _)] = callouts(at.warning)
+    assert title == "This may have been saved"
+    assert not at.error
+
+
 def test_fields_follow_the_status(fake_backend):
     at = open_page("views/add_book.py")
     assert at.feedback(key=add("rating"))  # finished: rating shown
@@ -279,6 +316,45 @@ def test_edit_a_book_that_is_gone_is_friendly(fake_backend):
     assert "deleted in another window" in body
 
 
+def test_edit_shows_422_in_words(fake_backend):
+    library_of_one(fake_backend, rating=3)
+    at = choose(open_page("views/edit_book.py"), 1)
+    fake_backend.fail = on_writes(
+        answer(
+            422,
+            {
+                "detail": [
+                    {
+                        "loc": ["body", "title"],
+                        "msg": "String should have at least 1 character",
+                        "type": "string_too_short",
+                        "ctx": {"min_length": 1},
+                    }
+                ]
+            },
+        )
+    )
+
+    at.feedback(key="edit-1-rating").set_value(4)
+    click(at, "Save changes")
+
+    [(title, body)] = callouts(at.error)
+    assert title == "A few things need fixing"
+    assert body.startswith("- **Title:**")
+
+
+def test_edit_409_is_friendly(fake_backend):
+    library_of_one(fake_backend, series_name="Dune", series_position=2)
+    at = choose(open_page("views/edit_book.py"), 1)
+    fake_backend.fail = on_writes(answer(409, {"detail": "Position 1 is taken"}))
+
+    at.number_input(key="edit-1-series_position").set_value(1)
+    click(at, "Save changes")
+
+    [(title, _)] = callouts(at.error)
+    assert title == "That place is taken"
+
+
 # --- delete ---
 
 
@@ -311,6 +387,20 @@ def test_after_delete_the_chooser_is_empty(fake_backend):
     assert at.selectbox(key="edit_book").value is None
     assert at.selectbox(key="edit_book").options == ["Emma · Brandon Sanderson"]
     assert not at.text_input  # no form until a book is chosen
+
+
+def test_delete_with_the_server_down_keeps_the_book(fake_backend):
+    library_of_one(fake_backend)
+    at = choose(open_page("views/edit_book.py"), 1)
+    fake_backend.fail = on_writes(refuse)
+
+    click(at, "Delete")
+    click(at, "Yes, delete")
+
+    [(title, _)] = callouts(at.error)
+    assert title == "Can't reach the BookNest server"
+    assert len(fake_backend.books) == 1
+    assert not at.toast
 
 
 # --- empty ---
