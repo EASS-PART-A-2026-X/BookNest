@@ -250,8 +250,10 @@ site stores its data.
 
 The live site counts how BookNest is used with [PostHog](https://posthog.com), from the
 Streamlit server (`frontend/analytics.py`). No JavaScript and no cookies.
-Events from the live site in PostHog:
-[docs/images/posthog-activity.png](docs/images/posthog-activity.png).
+Events from the live site in PostHog → Activity, 29 Nov 2026 (each from `posthog-python`,
+the visitor a random id):
+
+![PostHog Activity: page_viewed, book_finished and book_updated from the live site](docs/images/posthog-activity.png)
 
 - **Off without a key.** No `POSTHOG_API_KEY` means no PostHog client and no network
   call. Tests remove the key, so they never send anything.
