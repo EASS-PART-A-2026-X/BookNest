@@ -199,9 +199,9 @@ Status: ☐ planned · ◐ in progress · ☑ done and verified.
 |---|---|---|---|
 | P1 | One narrow domain grown through EX1–EX3 | Personal reading tracker | ☐ |
 | P2 | Backend: FastAPI, Pydantic validation, domain logic, persistence, tests, calls the third service | `backend/` — series and author rules, SQLite, calls to ai-service | ☐ |
-| P3 | Browser frontend through the backend API only; loading, empty, error states | `frontend/` Streamlit; one HTTP module | ☐ |
+| P3 | Browser frontend through the backend API only; loading, empty, error states | `frontend/` Streamlit; `api.py` is the only module that calls the backend; E2.2, E2.3 | ☑ |
 | P4 | Independent third service with Pydantic AI and a clear contract, called over HTTP | `ai-service/` recommendations and series suggestions | ☐ |
-| P5 | Only the backend touches storage | ai-service stateless; frontend has no DB code | ☐ |
+| P5 | Only the backend touches storage | frontend has no DB code (E2.7); ai-service stateless (EX3) | ◐ |
 | P6 | Data survives the documented restart | Docker volume for SQLite; restart test | ☑ |
 | P7 | Input validation, secret management, permissions | `extra="forbid"`, field limits, `.env` ignored, non-root containers | ☐ |
 | P8 | Repository in the EASS-PART-A-2026-X organization; graders can clone | `EASS-PART-A-2026-X/BookNest` (private: confirm grader access) | ◐ |
@@ -223,14 +223,16 @@ Status: ☐ planned · ◐ in progress · ☑ done and verified.
 
 | # | Requirement | Evidence | Status |
 |---|---|---|---|
-| E2.1 | Create, edit, delete through the UI; state persists in the backend after reload | Backend log: POST 201, PATCH 200, DELETE 204 | ☐ |
-| E2.2 | Every list has an empty state that says what to do first | `test_empty_state` | ☐ |
-| E2.3 | Backend stopped → a next step, no traceback; recovers after restart | README manual checks | ☐ |
-| E2.4 | 422 shown in words naming the field | Test | ☐ |
-| E2.5 | Lost reply after a write says the outcome is unknown | Test | ☐ |
-| E2.6 | One automated UI or integration flow; each test fails when its rule breaks | `uv run pytest` in `frontend/` | ☐ |
-| E2.7 | No database code in the frontend | `grep` prints nothing | ☐ |
-| E2.8 | README "Test the frontend" with exact commands; reproducible run instructions | README | ☐ |
+| E2.1 | Create, edit, delete through the UI; state persists in the backend after reload | e2e `test_add_edit_delete_survive_a_reload` (add → reload → edit → reload → delete → reload) and `test_start_and_finish_windows_save`; backend log `POST 201`, `PATCH 200`, `DELETE 204`; checked on the live site; PRs #18, #24, #30 | ☑ |
+| E2.2 | Every list has an empty state that says what to do first | `test_empty_library_says_what_to_do_first`, `test_empty_tab_points_to_adding_a_book`, `test_no_series_says_what_to_do`, `test_no_finished_books_says_what_to_do` | ☑ |
+| E2.3 | Backend stopped → a next step, no traceback; recovers after restart | `test_server_down_shows_a_next_step`, `test_refresh_after_the_server_is_back_shows_the_books`, `test_sleeping_server_says_it_is_waking_up`, `test_no_page_shows_a_traceback` (every page × 4 failures); README manual checks; live incident and fix in [INCIDENTS.md](INCIDENTS.md); PRs #19, #20, #29 | ☑ |
+| E2.4 | 422 shown in words naming the field | `test_add_book_shows_422_in_words_and_keeps_the_values`, `test_edit_shows_422_in_words` | ☑ |
+| E2.5 | Lost reply after a write says the outcome is unknown | `test_lost_reply_says_may_have_been_saved_and_keeps_the_form`, `test_proxy_502_on_save_says_may_have_been_saved`; a save is never retried | ☑ |
+| E2.6 | One automated UI or integration flow; each test fails when its rule breaks | AppTest in `frontend/tests/`, Playwright in `frontend/e2e/` (traces kept on failure, run in CI); `scripts/break_checks.py` and the e2e breaks: every break caught ([TEST-BREAKS.md](TEST-BREAKS.md)); PRs #29, #30 | ☑ |
+| E2.7 | No database code in the frontend | `grep -nE 'httpx\|sqlmodel\|sqlite\|st\.connection' streamlit_app.py views/*.py` prints nothing; a CI step on every PR | ☑ |
+| E2.8 | README "Test the frontend" with exact commands; reproducible run instructions | README sections "Run locally", "Test" and "Test the frontend", followed from a clean clone | ☑ |
+| E2.9 | Free deployment, working end to end | <https://booknest-web-s36g.onrender.com> (Render + Neon), README "Deployment" | ☑ |
+| E2.10 | PostHog: real events from the live site | `frontend/analytics.py` (off without a key, no personal data); events from the live site: [images/posthog-activity.png](images/posthog-activity.png); PRs #25, #26 | ☑ |
 
 ### EX3 — Complete product
 

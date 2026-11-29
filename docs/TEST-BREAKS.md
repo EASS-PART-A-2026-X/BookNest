@@ -34,5 +34,17 @@ the line to break has moved (then the script needs updating).
 | Delete fails | A delete with the server down shows no message | `views/edit_book.py` | `test_delete_with_the_server_down_keeps_the_book` |
 | X11 | Analytics sends without a key | `analytics.py` | `test_without_a_key_nothing_is_made_or_sent` |
 
+## e2e in a browser (task 10): 3 of 3 caught
+
+First run in PR #30; run again on 29 Nov 2026 on `main` after the one-library change
+(PR #31) and the genre list (PR #32). Each failed test kept a Playwright trace
+(`test-results/…/trace.zip`, with screenshots, the page and the network).
+
+| Requirement | What is broken | File | Test that fails |
+|---|---|---|---|
+| E2.1 edit | Saving an edit drops the genre | `views/edit_book.py` | `test_add_edit_delete_survive_a_reload` |
+| E2.1 delete | "Yes, delete" sends nothing | `views/edit_book.py` | `test_add_edit_delete_survive_a_reload` |
+| The finish window | "I finished it" doesn't save | `quick.py` | `test_start_and_finish_windows_save` |
+
 Earlier PRs ran their own breaks too (for example PR #19 for the waking server and
 PR #25 and #26 for analytics); they are described in those PRs.

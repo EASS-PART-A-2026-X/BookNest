@@ -7,10 +7,12 @@ and get AI recommendations for real books you have not read yet.
 Built for the EASS course (HIT, Class X, 2026–2027) with FastAPI, Pydantic,
 Pydantic AI and Docker.
 
-> **Status:** EX1 (backend) complete — a validated, tested, persistent CRUD API for books,
-> with a Docker image. EX2 in progress: series and authors views in the API, and a
-> Streamlit frontend in Hebrew and English (library, add, edit and delete), deployed for free on Render with a Neon
-> Postgres database (see [Deployment](#deployment)). The AI service (EX3) comes next.
+> **Status:** EX1 (backend) and EX2 (website) complete. The API keeps the books, series
+> and favorite authors; the Streamlit site, in Hebrew and English, shows one library with
+> covers, a reading journal for each book, series and reading statistics, and lets you
+> add, edit and delete books. It is live for free on Render with a Neon Postgres database
+> (see [Deployment](#deployment)), counts its use with PostHog, and is tested down to a
+> real browser (see [Test the frontend](#test-the-frontend)). The AI service (EX3) comes next.
 > Full scope, API and requirement checklist: [docs/SPEC.md](docs/SPEC.md).
 
 ## Features
@@ -20,6 +22,10 @@ Pydantic AI and Docker.
 - **Series tracking** _(EX2)_: see where you are in each series, the next book, books you
   have not read yet and books not released yet.
 - **Favorite authors** _(EX2)_: ranked automatically from the books you read and how you rated them.
+- **Website** _(EX2)_: a home page with the shelf of covers and status tabs, all books
+  with search, each book's card as a page of a reading journal, quick "I started a new
+  book" and "I finished it" windows, series, and the story of your reading in numbers.
+  Hebrew (right to left) or English; covers from Google Books and Open Library.
 - **AI recommendations** _(EX3)_: an agent suggests real, published books based on your authors,
   genres, ratings and reviews, each with a reason.
 - **AI series suggestions** _(EX3)_: the agent proposes missing books in a series; you confirm
@@ -94,8 +100,9 @@ uv sync
 uv run streamlit run streamlit_app.py
 ```
 
-Open <http://localhost:8501>. The **Library** page lists every book, with a search box
-(title, author or series) and status buttons. To point the frontend at another backend, set
+Open <http://localhost:8501>. The home page shows the shelf of covers with status tabs;
+**All books** lists every book, with a search box (title, author or series) and status
+buttons; a cover opens the book's card. To point the frontend at another backend, set
 `BACKEND_URL` (for example `BACKEND_URL=http://localhost:9000 uv run streamlit run streamlit_app.py`).
 If the backend is stopped or asleep, the page first waits for it (up to about 75 s, trying
 again after short pauses), then says what happened and offers **Refresh**; nothing crashes.
@@ -147,8 +154,8 @@ uv run ruff format --check .
 uv run mypy .
 ```
 
-Expected: `100 passed`, `All checks passed!`, `… files already formatted`,
-`Success: no issues found` (frontend: `35 passed`). ruff is the linter and formatter; mypy
+Expected: `166 passed`, `All checks passed!`, `… files already formatted`,
+`Success: no issues found` (frontend: `759 passed`; the numbers grow as tests are added). ruff is the linter and formatter; mypy
 checks types (strict for the code, lighter for tests). The backend tests need no
 network and no running server: each test gets its own in-memory database, and the
 restart and seed tests use a temporary file. The frontend tests need no server either:
@@ -169,8 +176,57 @@ TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:55432/booknest_test uv ru
 docker rm -f booknest-pg-test
 ```
 
-CI runs the same commands for both services, the grep check and a backend Docker build
-on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+CI runs on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)):
+the four commands for both services, the backend tests on Postgres, the grep check, the
+e2e tests in a browser, a Docker build of both images (each must run as a non-root user),
+and a check of `render.yaml`.
+
+## Test the frontend
+
+From `frontend/`. Three kinds of tests, from fast to real:
+
+**1. Unit and page tests** (no server, no browser, under a minute):
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy .
+grep -nE 'httpx|sqlmodel|sqlite|st\.connection' streamlit_app.py views/*.py
+```
+
+Expected: `759 passed`, `All checks passed!`, `… files already formatted`,
+`Success: no issues found`, and nothing from `grep` (the pages have no HTTP or database
+code). `api.py` talks to a fake backend (httpx `MockTransport`) and every page runs in
+Streamlit's `AppTest`: the empty states, a 422 in words, a 409, a 404, a 500, a reply in the
+wrong shape, the server down or asleep, a reply lost after a save, both languages, and
+`tests/test_every_page.py`, which opens every page with every kind of failure and checks
+that none shows a traceback.
+
+**2. End to end, in a real browser** (Playwright, under a minute):
+
+```bash
+uv run playwright install chromium
+uv run pytest e2e
+```
+
+Expected: `3 passed`. The tests start the real backend (with an empty SQLite file in a
+temporary folder, and no cover lookups) and the real Streamlit site on free ports, and drive
+Chromium: add a book, reload, edit it, reload, delete it, reload; save from the "I started a
+new book" and "I finished it" windows; a Hebrew book shows in both languages. They never
+touch the live site. A failed test keeps a Playwright trace in `test-results/`; open it with
+`uv run playwright show-trace test-results/<test>/trace.zip` (in CI it is uploaded as the
+`playwright-traces` artifact).
+
+**3. Deliberate breaks** (each test must fail when its feature breaks):
+
+```bash
+uv run python scripts/break_checks.py
+```
+
+Expected: every line starts with `CAUGHT`. The script breaks one line of the app per
+requirement, runs the tests that should notice, and always puts the line back. The results,
+and the e2e breaks, are in [docs/TEST-BREAKS.md](docs/TEST-BREAKS.md).
 
 ## Configuration
 
@@ -194,6 +250,8 @@ site stores its data.
 
 The live site counts how BookNest is used with [PostHog](https://posthog.com), from the
 Streamlit server (`frontend/analytics.py`). No JavaScript and no cookies.
+Events from the live site in PostHog:
+[docs/images/posthog-activity.png](docs/images/posthog-activity.png).
 
 - **Off without a key.** No `POSTHOG_API_KEY` means no PostHog client and no network
   call. Tests remove the key, so they never send anything.
@@ -316,38 +374,59 @@ With the server running (Docker or local, on port 8000):
 | Persistence | create a book, `docker rm -f backend`, `docker run …` again, `curl localhost:8000/books` | the book is still there; demo books are not doubled |
 | Non-root | `docker exec backend id` | `uid=10001(appuser) …` |
 
+And the website, with both servers running locally (backend on 8000, site on 8501):
+
+| Check | What to do | Expected |
+|---|---|---|
+| Add, edit, delete persist | **Add a book**, then reload; edit it on its card or **Edit a book**, reload; delete it, reload | each change is still there after the reload; the backend log shows `POST /books 201`, `PATCH 200`, `DELETE 204` |
+| Server stopped | stop the backend (**Ctrl+C**), then press **Refresh** on **All books** | a spinner while it tries again (about 75 s), then "Can't reach the BookNest server" with what to do; no traceback |
+| Server back | start the backend again, press **Refresh** | the books are back, no error |
+| Lost reply | (covered by `test_lost_reply_says_may_have_been_saved_and_keeps_the_form`) | "This may have been saved" and the form keeps what was typed |
+| Languages | press **English**, then **עברית** | only the words change; every book shows in both, as it was typed |
+
 ## Project structure
 
 ```
 .env.example           every setting, no secrets
 render.yaml            Render Blueprint: the two deployed services
-.github/workflows/     CI: lint, format, types, tests (also on Postgres), Docker builds,
-                       render.yaml check on every PR
+.github/workflows/     CI on every PR: lint, format, types, tests (backend also on Postgres),
+                       the no-database grep, e2e in a browser, Docker builds, render.yaml check
 backend/
   app/main.py          routes, date rules, series check, startup
   app/series.py        the series view: progress, next book, gaps
   app/authors.py       the authors view: ranking and the favorite rule
+  app/covers.py        cover lookups in Google Books and Open Library
   app/schemas.py       Pydantic models: every validation rule
-  app/models.py        the SQLite table
+  app/models.py        the database table
   app/db.py            DATABASE_URL, engine, session
   app/seed.py          demo books (validated, idempotent)
-  tests/               API, series, authors, schema, restart and seed tests
+  tests/               API, series, authors, covers, schema, restart and seed tests
   Dockerfile           Python 3.14 + uv, non-root user, /app/data volume
 frontend/
-  streamlit_app.py     page setup, the language button and navigation
-  i18n.py              every text in Hebrew and English, status labels, right-to-left style
-  views/library.py     the Library page: list, search, status filter, empty and error states
-  views/add_book.py    add a book; views/edit_book.py: edit (PATCH only changes) or delete
-  book_form.py         the form both pages share, and how a failed save is shown
-  forms.py             what is sent, and the 422 in words (no Streamlit, no HTTP)
-  books_data.py        the cached book list every page shares, and the after-save message
+  streamlit_app.py     page setup, the language button, the menu and navigation
+  views/               the pages: home.py (shelf of covers), library.py (all books, search),
+                       book.py (one book's card), add_book.py, edit_book.py, series.py,
+                       statistics.py
   api.py               the only module that calls the backend; checks replies, names failures
-  filters.py           search, stars and series labels (no Streamlit, no HTTP)
-  tests/               api, forms, filters, i18n and page (AppTest) tests against a fake backend
-  .streamlit/          port 8501 and the BookNest colors
+  books_data.py        the cached data every page shares, error messages, after-save messages
+  book_form.py         the add/edit form, and how a failed save is shown
+  quick.py             the "I started a new book" and "I finished it" windows
+  cover_picker.py      choosing a book's cover
+  forms.py             what is sent, and the 422 in words (no Streamlit, no HTTP)
+  stats.py, filters.py the numbers, search, dates and labels (no Streamlit, no HTTP)
+  design.py            the look: CSS and HTML pieces (no Streamlit, no HTTP)
+  i18n.py, genres.py   every text in Hebrew and English; the genre list
+  quotes.py            real quotes about reading, for the menu and home page
+  analytics.py         PostHog events: off without a key, no personal data
+  tests/               AppTest and unit tests against a fake backend (no server)
+  e2e/                 Playwright tests against real servers and a temporary database
+  scripts/             break_checks.py: the deliberate breaks
+  .streamlit/          port 8501, the colors and the Heebo font
   Dockerfile           Python 3.14 + uv, non-root user, listens on $PORT
 docs/SPEC.md           product specification and requirement checklist
 docs/EX2-PLAN.md       EX2 plan: requirements, extras and task list (Hebrew)
+docs/TEST-BREAKS.md    every deliberate break and the test that caught it
+docs/INCIDENTS.md      problems on the live site: what was seen, the cause, the fix
 ```
 
 ## AI-use note
@@ -356,12 +435,20 @@ docs/EX2-PLAN.md       EX2 plan: requirements, extras and task list (Hebrew)
 - **Help received:** extracting the assignment requirements from the course site; drafting
   the specification; writing the backend code, tests, Dockerfile, CI workflow and this README
   in small, pre-agreed steps, each in its own pull request with an explanation of every change.
+  For EX2: the Streamlit site and its design, the Hebrew and English texts, the Render and
+  Neon deployment, the PostHog analytics, the AppTest and Playwright tests, and finding the
+  causes of the live-site incidents. Some steps ran in parallel Claude Code sessions, each in
+  its own branch (and its own folder) and its own pull request.
 - **Checks performed:**
   - every change was reviewed and merged by me through a pull request;
   - each test was shown to fail by breaking the rule it protects on purpose
     (recorded in each PR description), and CI was shown to go red on a broken commit;
   - every step was also run by hand: the real server with `curl` and `/docs`,
     a restart that keeps data, the Docker container recreated on the same volume;
+  - the site was checked on the live deployment after each merge, and the events were
+    checked in PostHog; problems found there are in [docs/INCIDENTS.md](docs/INCIDENTS.md);
+  - `scripts/break_checks.py` and the e2e breaks show that the tests catch real bugs
+    ([docs/TEST-BREAKS.md](docs/TEST-BREAKS.md));
   - this README was followed from a clean clone before submission.
 
 ## Open-source contributions
