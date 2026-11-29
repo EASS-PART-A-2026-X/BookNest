@@ -439,6 +439,21 @@ SITE_STYLE = """<style>
  background:#f7ede1;color:#b18f53}
 .stMain .st-key-summary .st-key-tile_series::before{content:"✦";background:#f4eae4;
  color:#be9177}
+/* a narrow card wraps its words and numbers instead of cutting them with "…" */
+.stMain [data-testid="stMetric"] :is([data-testid="stMetricLabel"],
+ [data-testid="stMetricValue"],[data-testid="stMetricDelta"]),
+.stMain [data-testid="stMetric"] :is([data-testid="stMetricLabel"],
+ [data-testid="stMetricValue"],[data-testid="stMetricDelta"]) p{
+ white-space:normal;overflow:visible;text-overflow:clip}
+/* phones: the icon above the words, so the words get the card's whole width */
+@media (max-width:640px){
+ .stMain .st-key-summary [data-testid="stMetric"],
+ .stMain .st-key-summary .st-key-tile_series{padding-inline-start:16px;
+  padding-top:66px}
+ .stMain .st-key-summary [data-testid="stMetric"]::before,
+ .stMain .st-key-summary .st-key-tile_series::before{inset-inline-start:16px;
+  top:16px}
+}
 
 /* the shelf: status tabs and the cover grid */
 .stMain .st-key-shelf_tab button{font-size:13px;padding:4px 12px}
