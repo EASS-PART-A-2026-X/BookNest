@@ -24,6 +24,12 @@ body > div:not(#root), body > div:not(#root) * { direction: rtl; }
 [data-testid="stDateInputCalendar"] button[slot] svg { transform: scaleX(-1); }
 /* A web address reads left to right, also in Hebrew */
 .stMain [class*="cover_url"] input { direction: ltr; text-align: left; }
+/* ...but while it is empty, its Hebrew hint reads right to left */
+.stMain [class*="cover_url"] input:placeholder-shown {
+  direction: rtl; text-align: right; }
+/* Streamlit's English "Press Enter to apply" sits on the right edge of a field,
+   over the start of Hebrew text: not shown in Hebrew */
+.stMain [data-testid="InputInstructions"] { display: none; }
 /* The menu stands on the right, as in a Hebrew book */
 [data-testid="stAppViewContainer"] { flex-direction: row-reverse; }
 [data-testid="stSidebar"] { border-left: 1px solid #e3e7df; border-right: 0; }
@@ -38,6 +44,9 @@ body > div:not(#root), body > div:not(#root) * { direction: rtl; }
 .stSidebar [data-testid="stMarkdownContainer"],
 body > div:not(#root) [data-testid="stMarkdownContainer"],
 body > div:not(#root) [data-testid="stCaptionContainer"] { text-align: start; }
+/* Lists too: in an error box Streamlit aligns them left, so the bullet stood
+   on the right and the words on the far left */
+.stMain li, body > div:not(#root) li { text-align: start; }
 .stMain [data-testid="stProgressBarTrack"] { transform: scaleX(-1); }
 </style>"""
 
