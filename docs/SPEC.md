@@ -262,7 +262,7 @@ Status: ☐ planned · ◐ in progress · ☑ done and verified.
 | O1 | Three merged PRs in repositories with >10,000 stars, open-source license, not forks | apache/airflow#76562, python-poetry/poetry#11212 and #11210; `gh pr view` / `gh repo view` (30 Nov 2026) | ☑ |
 | O2 | Merged into the main development branch | all three merged into `main`; `gh api …/compare` → `ahead` | ☑ |
 | O3 | Seven-field evidence table in the README | README "Open-source contributions" | ☑ |
-| O4 | All maintainer-facing text written by me; CONTRIBUTING and AI policy read first | — | ☐ |
+| O4 | All maintainer-facing text written by me; CONTRIBUTING and AI policy read first | Confirmed by Ron for PRs apache/airflow#76562, python-poetry/poetry#11212 and #11210 | ☑ |
 
 ## Quality bar (beyond the minimum)
 
