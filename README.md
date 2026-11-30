@@ -455,6 +455,23 @@ docs/INCIDENTS.md      problems on the live site: what was seen, the cause, the 
 
 ## Open-source contributions
 
+Three merged pull requests, each in the project's official repository and merged into
+its main development branch (`main`).
+
 | Student (GitHub) | Repository | License | Stars (date checked) | PR | Summary | Merge evidence |
 |---|---|---|---|---|---|---|
-| @ron14y-sys | — | — | — | — | — | — |
+| Ron ([@ron14y-sys](https://github.com/ron14y-sys)) | [apache/airflow](https://github.com/apache/airflow) | [Apache-2.0](https://github.com/apache/airflow/blob/main/LICENSE) | 47,756 (30 Nov 2026) | [#76562](https://github.com/apache/airflow/pull/76562) | UI: completed the missing Hebrew (`he`) translations of the Airflow web interface, in 8 locale files | Merged 11 Nov 2026 into `main` as [`961da0f`](https://github.com/apache/airflow/commit/961da0f3b104f1fa6fbd96ae43cd36eca9e9c991) |
+| Ron ([@ron14y-sys](https://github.com/ron14y-sys)) | [python-poetry/poetry](https://github.com/python-poetry/poetry) | [MIT](https://github.com/python-poetry/poetry/blob/main/LICENSE) | 34,316 (30 Nov 2026) | [#11212](https://github.com/python-poetry/poetry/pull/11212) | Tests: the source tests now check the expected priority (`tests/config/test_source.py`) | Merged 9 Nov 2026 into `main` as [`eb98043`](https://github.com/python-poetry/poetry/commit/eb98043ef46be3d509be285cf00c5972c09c1ce3) |
+| Ron ([@ron14y-sys](https://github.com/ron14y-sys)) | [python-poetry/poetry](https://github.com/python-poetry/poetry) | [MIT](https://github.com/python-poetry/poetry/blob/main/LICENSE) | 34,316 (30 Nov 2026) | [#11210](https://github.com/python-poetry/poetry/pull/11210) | Tests: removed an unnecessary `if` statement in `test_find_packages_only_prereleases` | Merged 9 Nov 2026 into `main` as [`9a4453d`](https://github.com/python-poetry/poetry/commit/9a4453d8c6d035c7c412bdd3ba4ab6a67e3d743c) |
+
+To check it again (each prints `MERGED main`, then `ahead`, meaning `main` contains the merge commit):
+
+```bash
+gh pr view 76562 -R apache/airflow --json state,baseRefName --jq '"\(.state) \(.baseRefName)"'
+gh api repos/apache/airflow/compare/961da0f3b104f1fa6fbd96ae43cd36eca9e9c991...main --jq .status
+```
+
+The same for `python-poetry/poetry` with PR `11212` / commit `eb98043ef46be3d509be285cf00c5972c09c1ce3`
+and PR `11210` / commit `9a4453d8c6d035c7c412bdd3ba4ab6a67e3d743c`. Both repositories are
+originals (not forks), well above 10,000 stars. The PRs were opened on 5 Nov 2026; the
+star counts above were read on 30 Nov 2026.
