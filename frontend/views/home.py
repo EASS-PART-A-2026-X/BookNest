@@ -47,10 +47,11 @@ with st.container(key="hero"):
             flip=lang == "en",
         )
     )
-    # "Back to my story": the book I'm reading now, with its review window
-    # open (?write=1). Reading nothing: start a new book instead
+    # "Back to my book": the book I'm reading now, with its review window
+    # open (?write=1). Reading nothing: start a new book instead. Beside it,
+    # "Add a book" (on the other pages it is in the top row)
     reading = current_book(books)
-    with st.container(key="hero_button"):
+    with st.container(key="hero_button", horizontal=True):
         if reading is not None:
             st.page_link(
                 "views/book.py",
@@ -60,6 +61,12 @@ with st.container(key="hero"):
             )
         elif st.button(t("quick.start.button", lang), icon=":material/add:"):
             start_new_book(lang)
+        with st.container(key="hero_add", width="content"):
+            st.page_link(
+                "views/add_book.py",
+                label=t("nav.add", lang),
+                icon=":material/add_circle:",
+            )
 
 if not books:
     st.info(t("home.empty", lang), icon=":material/menu_book:")

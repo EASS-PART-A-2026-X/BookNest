@@ -413,7 +413,7 @@ SITE_STYLE = """<style>
 .quote blockquote{font-size:16px;line-height:1.55;color:var(--ink);margin:6px 0 10px;
  padding:0;border:0}
 .quote figcaption{font-size:12px;color:#8a9383}
-.qline{font-size:13px}
+.qline{font-size:15px}
 .qline b{font-weight:500;color:#6f7d72}
 
 /* segmented buttons (language, shelf tabs) as separate pills, like Codex's
@@ -426,7 +426,12 @@ SITE_STYLE = """<style>
 .stMain [data-testid="stButtonGroup"] button:hover{background:#e9eee2}
 .stMain [data-testid="stButtonGroup"] button[aria-checked="true"]{
  border-color:var(--accent)!important;background:#e4ece0}
-/* the language button: small and quiet */
+/* the language button: small and quiet, pinned to the top corner of the page
+   (left in Hebrew, right in English), level with the menu button and over
+   Streamlit's top bar */
+.stMain [data-testid="stMainBlockContainer"]{position:relative}
+.stMain .st-key-lang{position:absolute;top:14px;inset-inline-end:16px;z-index:999991;
+ width:auto}
 .stMain .st-key-lang button{min-height:26px;padding:1px 10px;font-size:12px}
 .stMain .st-key-lang button p{font-size:12px}
 
@@ -464,7 +469,12 @@ SITE_STYLE = """<style>
 .hero p{font-size:15px;color:#e3e7dc;margin:0;line-height:1.6}
 .stMain .st-key-hero{position:relative;gap:0}
 .stMain .st-key-hero_button{position:absolute;bottom:30px;inset-inline-start:40px;
- z-index:2;width:auto}
+ z-index:2;width:auto;flex-wrap:wrap;gap:10px}
+/* "Add a book" beside it: the same ivory, as an outline */
+.stMain .st-key-hero_button .st-key-hero_add a{background:transparent;
+ border:1px solid #f3ead2}
+.stMain .st-key-hero_button .st-key-hero_add a *{color:#f3ead2!important}
+.stMain .st-key-hero_button .st-key-hero_add a:hover *{color:#173f32!important}
 .stMain .st-key-hero_button button,.stMain .st-key-hero_button a{
  background:#f3ead2;color:#203c35;border:0;border-radius:8px;padding:8px 18px;
  transition:transform .2s,background .2s}

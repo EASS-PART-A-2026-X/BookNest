@@ -198,7 +198,7 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "Every book you loved, every thought you kept, and the stories "
         "still waiting just for you.",
     },
-    "hero.button": {"he": "חוזרים לסיפור שלי", "en": "Back to my story"},
+    "hero.button": {"he": "חזרה לספר שלי", "en": "Back to my book"},
     "home.read_total": {"he": "בסך הכול: {n}", "en": "In all: {n}"},
     "home.series": {"he": "סדרה פעילה", "en": "Active series"},
     "home.series.none": {"he": "אין סדרה באמצע", "en": "No series in progress"},

@@ -1,6 +1,6 @@
 # Testing strategy for the home page (AppTest).
 #   numbers: read this year (and in all), reading now, average, active series
-#   hero:    the illustration | "Back to my story" opens the book I'm reading
+#   hero:    the illustration | "Back to my book" opens the book I'm reading
 #            now, with its review window | reading nothing -> start a new book
 #   bookcase: only finished books, by author | each links to its book card
 #            | a series book shows its number | nothing finished -> says so
@@ -108,7 +108,7 @@ def test_back_to_my_story_opens_the_book_i_am_reading(fake_backend):
 
     at = open_home()
 
-    assert hero_link(at) == [("Back to my story", "book", "id=3&write=1")]
+    assert hero_link(at) == [("Back to my book", "book", "id=3&write=1")]
 
 
 def test_back_to_my_story_picks_the_latest_started_book(fake_backend):
@@ -227,7 +227,7 @@ def side_links(at):
         (link.label, link.proto.query_string)
         for link in at.get("page_link")
         if link.proto.page == "book"
-        and link.label not in ("Open the book card", "Back to my story")
+        and link.label not in ("Open the book card", "Back to my book")
     ]
 
 
@@ -291,5 +291,5 @@ def test_home_in_hebrew(fake_backend):
     assert at.title[0].value == "הספרייה שלי"
     assert len(shelf(at)) == 2
     assert "**רוצה לקרוא · 2**" in [m.value for m in at.markdown]
-    assert hero_link(at)[0][0] == "חוזרים לסיפור שלי"
+    assert hero_link(at)[0][0] == "חזרה לספר שלי"
     assert 'class="hero flip"' not in "".join(e.value for e in at.html)

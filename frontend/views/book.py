@@ -61,7 +61,7 @@ links.page_link(
     query_params={"id": str(book.id)},
 )
 
-# From "Back to my story" on the home page: open the review window once.
+# From "Back to my book" on the home page: open the review window once.
 # The flag leaves the address at once, so a reload does not open it again
 if st.query_params.get("write") == "1":
     del st.query_params["write"]
