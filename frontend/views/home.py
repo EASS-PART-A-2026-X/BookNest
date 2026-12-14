@@ -22,9 +22,9 @@ from stats import (
     current_series,
     finished_total,
     read_this_year,
+    reading_books,
     reading_now,
-    shelf_books,
-    sort_books,
+    want_books,
 )
 
 WANT_SHOWN = 6  # covers on the "Want to read" card; the rest are on All books
@@ -132,8 +132,8 @@ def mini_covers(shown: list[Book]) -> None:
                 )
 
 
-ahead = sort_books(shelf_books(books, "want"), "added")  # newest first
-now = sort_books(shelf_books(books, "reading"), "added")
+ahead = want_books(books)
+now = reading_books(books)
 with st.container(horizontal=True, key="side", gap="medium"):
     with st.container(key="card_reading"):
         st.markdown(f"**{t('side.reading', lang)}**")

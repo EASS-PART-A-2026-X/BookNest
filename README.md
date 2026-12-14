@@ -22,8 +22,8 @@ Pydantic AI and Docker.
 - **Series tracking** _(EX2)_: see where you are in each series, the next book, books you
   have not read yet and books not released yet.
 - **Favorite authors** _(EX2)_: ranked automatically from the books you read and how you rated them.
-- **Website** _(EX2)_: a home page with the shelf of covers and status tabs, all books
-  with search, each book's card as a page of a reading journal, quick "I started a new
+- **Website** _(EX2)_: a home page with a wooden bookcase of the books you read (each
+  author in a corner of their own, each series in order), all books with search, each book's card as a page of a reading journal, quick "I started a new
   book" and "I finished it" windows, series, and the story of your reading in numbers.
   Hebrew (right to left) or English; covers from Google Books and Open Library.
 - **AI recommendations** _(EX3)_: an agent suggests real, published books based on your authors,
@@ -100,8 +100,9 @@ uv sync
 uv run streamlit run streamlit_app.py
 ```
 
-Open <http://localhost:8501>. The home page shows the shelf of covers with status tabs;
-**All books** lists every book, with a search box (title, author or series) and status
+Open <http://localhost:8501>. The home page shows the books you read on a bookcase of
+three shelves (a long shelf turns with arrows), then your numbers and the books you are
+reading or want to read; **All books** lists every book, with a search box (title, author or series) and status
 buttons; a cover opens the book's card. To point the frontend at another backend, set
 `BACKEND_URL` (for example `BACKEND_URL=http://localhost:9000 uv run streamlit run streamlit_app.py`).
 If the backend is stopped or asleep, the page first waits for it (up to about 75 s, trying
@@ -267,7 +268,7 @@ the visitor a random id):
 | Event | When | Properties |
 |---|---|---|
 | `page_viewed` | Moving to a page (once, not on every click) | `page`, `lang` |
-| `shelf_filtered` | A status tab on the home page shelf | `shelf` (`all` / `reading` / `finished` / `want`) |
+| `shelf_turned` | An arrow on a home page bookcase shelf | `direction` (`next` / `back`) |
 | `book_added` | A new book is saved | `source` (`form` / `quick`), `status`, `lang` |
 | `book_started` | "Start reading" on a wanted book | `lang` |
 | `book_finished` | "I finished it" is saved | `rating`, `first_time`, `lang` |
@@ -406,7 +407,7 @@ backend/
   Dockerfile           Python 3.14 + uv, non-root user, /app/data volume
 frontend/
   streamlit_app.py     page setup, the language button, the menu and navigation
-  views/               the pages: home.py (shelf of covers), library.py (all books, search),
+  views/               the pages: home.py (the bookcase), library.py (all books, search),
                        book.py (one book's card), add_book.py, edit_book.py, series.py,
                        statistics.py
   api.py               the only module that calls the backend; checks replies, names failures
@@ -414,6 +415,7 @@ frontend/
   book_form.py         the add/edit form, and how a failed save is shown
   quick.py             the "I started a new book" and "I finished it" windows
   cover_picker.py      choosing a book's cover
+  bookcase_view.py     the home page bookcase: shelves, arrows, a link on every book
   forms.py             what is sent, and the 422 in words (no Streamlit, no HTTP)
   stats.py, filters.py the numbers, search, dates and labels (no Streamlit, no HTTP)
   design.py            the look: CSS and HTML pieces (no Streamlit, no HTTP)

@@ -3,13 +3,11 @@
 #   average:   only rated books | None when nothing is rated
 #   active:    started with a next book counts | finished series, not started, no
 #   series:    any letter case | position order, no position last
-#   shelves:   each tab has its statuses; "want" includes unreleased; "all" all
-#   order:     newest first | by title, any case | best rated first, unrated last
+#   cards:     reading now | want to read includes unreleased | newest first
 #   current:   the first started series with a next book | None
 #   top lists: finished books only, most first, a tie keeps the first seen
 #   days:      average of reading_days, books without them skipped | None
 #   per year / ratings / statuses: counted, in a fixed order, zeros kept
-#   shelf_of:  every status has a shelf
 #   bookcase:  finished books only | authors alphabetical, any letter case is one
 #              | series in position order, then books without a position
 #              | unread positions become one gap per run, also before the first
@@ -46,16 +44,15 @@ from stats import (
     rated,
     rating_counts,
     read_this_year,
+    reading_books,
     reading_now,
     reading_time,
     series_books,
-    shelf_books,
-    shelf_of,
     shelf_page,
     shelf_pages,
-    sort_books,
     status_counts,
     top,
+    want_books,
 )
 from tests.conftest import book_json, series_json
 
@@ -126,7 +123,7 @@ def test_series_books_any_letter_case_in_position_order():
 # --- shelves and the home page ---
 
 
-def test_each_shelf_holds_its_statuses():
+def test_the_cards_hold_reading_and_still_ahead():
     books = [
         book(1, status="finished"),
         book(2, status="reading"),
@@ -134,37 +131,18 @@ def test_each_shelf_holds_its_statuses():
         book(4, status="unreleased"),
     ]
 
-    assert [b.id for b in shelf_books(books, "finished")] == [1]
-    assert [b.id for b in shelf_books(books, "reading")] == [2]
-    assert [b.id for b in shelf_books(books, "want")] == [3, 4]  # still ahead
-    assert [b.id for b in shelf_books(books, "all")] == [1, 2, 3, 4]
+    assert [b.id for b in reading_books(books)] == [2]
+    assert [b.id for b in want_books(books)] == [4, 3]  # not out yet: still ahead
 
 
-def test_shelf_order_newest_first():
+def test_the_cards_show_the_newest_first():
     books = [
-        book(1, created_at="2026-01-01T10:00:00Z"),
-        book(2, created_at="2026-03-01T10:00:00Z"),
-        book(3, created_at="2026-02-01T10:00:00Z"),
+        book(1, status="want_to_read", created_at="2026-01-01T10:00:00Z"),
+        book(2, status="want_to_read", created_at="2026-03-01T10:00:00Z"),
+        book(3, status="want_to_read", created_at="2026-02-01T10:00:00Z"),
     ]
 
-    assert [b.id for b in sort_books(books, "added")] == [2, 3, 1]
-
-
-def test_shelf_order_by_title_ignores_case():
-    books = [book(1, title="b"), book(2, title="C"), book(3, title="A")]
-
-    assert [b.id for b in sort_books(books, "title")] == [3, 1, 2]
-
-
-def test_shelf_order_by_rating_puts_unrated_last():
-    books = [
-        book(1, title="Unrated"),
-        book(2, title="Three", rating=3),
-        book(3, title="Five", rating=5),
-        book(4, title="Also five", rating=5),
-    ]
-
-    assert [b.id for b in sort_books(books, "rating")] == [4, 3, 2, 1]
+    assert [b.id for b in want_books(books)] == [2, 3, 1]
 
 
 def test_current_series_is_the_first_one_in_progress():
@@ -256,13 +234,6 @@ def test_status_counts_every_status_in_order():
         (Status.WANT_TO_READ, 0),
         (Status.UNRELEASED, 0),
     ]
-
-
-def test_every_status_has_a_shelf():
-    assert shelf_of(Status.FINISHED) == "finished"
-    assert shelf_of(Status.READING) == "reading"
-    assert shelf_of(Status.WANT_TO_READ) == "want"
-    assert shelf_of(Status.UNRELEASED) == "want"
 
 
 # --- the book card ---

@@ -51,33 +51,23 @@ def series_books(books: list[Book], name: str) -> list[Book]:
     )
 
 
-# --- the shelf on the home page: status tabs and order ---
-
-SHELVES: dict[str, tuple[Status, ...]] = {
-    "all": tuple(Status),
-    "reading": (Status.READING,),
-    "finished": (Status.FINISHED,),
-    # what is still ahead, including books that are not out yet
-    "want": (Status.WANT_TO_READ, Status.UNRELEASED),
-}
-ORDERS = ("added", "title", "rating")
+# --- the two small cards under the bookcase: books not on the shelves yet ---
 
 
-def shelf_books(books: list[Book], shelf: str) -> list[Book]:
-    """The books under one status tab (a key of SHELVES)."""
-    return [book for book in books if book.status in SHELVES[shelf]]
-
-
-def sort_books(books: list[Book], order: str) -> list[Book]:
-    """The shelf in one of ORDERS: newest first, by title, or best rated first
-    (unrated books last; ties by title)."""
-    if order == "title":
-        return sorted(books, key=lambda book: book.title.casefold())
-    if order == "rating":
-        return sorted(
-            books, key=lambda book: (-(book.rating or 0), book.title.casefold())
-        )
+def _newest_first(books: list[Book]) -> list[Book]:
     return sorted(books, key=lambda book: (book.created_at, book.id), reverse=True)
+
+
+def reading_books(books: list[Book]) -> list[Book]:
+    """The books I'm reading now, the latest added first."""
+    return _newest_first([b for b in books if b.status == Status.READING])
+
+
+def want_books(books: list[Book]) -> list[Book]:
+    """What is still ahead, books that are not out yet included; the latest
+    added first."""
+    ahead = (Status.WANT_TO_READ, Status.UNRELEASED)
+    return _newest_first([b for b in books if b.status in ahead])
 
 
 def finished_total(books: list[Book]) -> int:
@@ -366,15 +356,6 @@ def status_counts(books: list[Book]) -> list[tuple[Status, int]]:
     """How many books have each status, in the order of the status buttons."""
     counts = Counter(book.status for book in books)
     return [(status, counts[status]) for status in Status]
-
-
-def shelf_of(status: Status) -> str:
-    """The shelf (a key of SHELVES) a book with this status stands on."""
-    return next(
-        shelf
-        for shelf, statuses in SHELVES.items()
-        if shelf != "all" and status in statuses
-    )
 
 
 # --- the book card ---

@@ -28,7 +28,7 @@ from forms import start_changes
 from genres import genre_label
 from i18n import STATUS_LABELS, Lang, t
 from quick import finish_book
-from stats import reading_time, shelf_of
+from stats import reading_time
 
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
 show_flash()
@@ -53,7 +53,6 @@ links.page_link(
     "views/home.py",
     label=t("book.back", lang),
     icon=":material/arrow_back:",
-    query_params={"shelf": shelf_of(book.status)},
 )
 links.page_link(
     "views/edit_book.py",

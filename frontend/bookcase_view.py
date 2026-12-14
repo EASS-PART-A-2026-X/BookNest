@@ -14,6 +14,7 @@ case_series_N_M_K, case_b_ID, case_prev_N, case_next_N and case_invite."""
 
 import streamlit as st
 
+from analytics import track
 from api import Book
 from design import (
     author_plate,
@@ -63,8 +64,10 @@ def _empty_shelf(i: int, invite: bool, lang: Lang) -> None:
                     st.page_link("views/add_book.py", label=t("nav.add", lang))
 
 
-def _turn(key: str, page: int) -> None:
+def _turn(key: str, page: int, direction: str) -> None:
+    """An arrow: show another part of the shelf, and count the click."""
     st.session_state[key] = page
+    track("shelf_turned", direction=direction)
 
 
 def _shelf(i: int, shelf: list[AuthorShelf], lang: Lang) -> None:
@@ -90,7 +93,7 @@ def _shelf(i: int, shelf: list[AuthorShelf], lang: Lang) -> None:
                 icon=f":material/arrow_{back}:",
                 key=f"case_prev_{i}",
                 on_click=_turn,
-                args=(key, page - 1),
+                args=(key, page - 1, "back"),
             )
         if page < pages - 1:
             st.button(
@@ -98,7 +101,7 @@ def _shelf(i: int, shelf: list[AuthorShelf], lang: Lang) -> None:
                 icon=f":material/arrow_{on}:",
                 key=f"case_next_{i}",
                 on_click=_turn,
-                args=(key, page + 1),
+                args=(key, page + 1, "next"),
             )
         if pages > 1:
             st.html(shelf_turn(page + 1, pages))
