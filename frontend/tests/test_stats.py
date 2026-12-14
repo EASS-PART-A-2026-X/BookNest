@@ -10,6 +10,11 @@
 #   days:      average of reading_days, books without them skipped | None
 #   per year / ratings / statuses: counted, in a fixed order, zeros kept
 #   shelf_of:  every status has a shelf
+#   bookcase:  finished books only | authors alphabetical, any letter case is one
+#              | series in position order, then books without a position
+#              | unread positions become one gap per run, also before the first
+#              | two editions at one position stand together | other books after
+#              the series, oldest finish first, no date last | empty library
 #   period:    years newest first | one year or all finished | the pace year
 #              | per month | five stars newest first | rated count
 #   reading time: finished with both dates | reading (today minus start)
@@ -18,9 +23,13 @@ from datetime import date
 
 from api import Book, SeriesSummary, Status
 from stats import (
+    AuthorShelf,
+    Gap,
+    SeriesRun,
     active_series,
     average_days,
     average_rating,
+    bookcase,
     current_series,
     finished_by_author,
     finished_by_genre,
@@ -321,3 +330,66 @@ def test_five_stars_newest_first():
 
 def test_rated_counts_finished_books_with_a_rating():
     assert rated(story_books()) == 3
+
+
+def test_bookcase_holds_only_finished_books():
+    books = [
+        book(1, title="Read"),
+        book(2, title="Reading", status="reading"),
+        book(3, title="Want", status="want_to_read"),
+        book(4, title="Not out", status="unreleased"),
+    ]
+
+    assert bookcase(books) == [AuthorShelf("Brandon Sanderson", [], [books[0]])]
+
+
+def test_bookcase_authors_in_alphabetical_order_any_letter_case_is_one():
+    rothfuss = book(1, author="Patrick Rothfuss")
+    christie = book(2, author="Agatha Christie")
+    christie_again = book(3, author=" agatha christie ")
+
+    shelves = bookcase([rothfuss, christie, christie_again])
+
+    assert [s.author for s in shelves] == ["Agatha Christie", "Patrick Rothfuss"]
+    assert shelves[0].single == [christie, christie_again]
+
+
+def test_bookcase_series_in_order_with_gaps_for_unread_books():
+    two = book(1, series_name="Mistborn", series_position=2)
+    five = book(2, series_name="Mistborn", series_position=5)
+    six = book(3, series_name="mistborn", series_position=6)
+    unnumbered = book(4, series_name="Mistborn")
+
+    [shelf] = bookcase([unnumbered, six, five, two])
+
+    assert shelf.series == [
+        SeriesRun("Mistborn", [Gap(1, 1), two, Gap(3, 4), five, six, unnumbered])
+    ]
+
+
+def test_bookcase_two_editions_at_one_position_stand_together():
+    english = book(1, series_name="Mistborn", series_position=1)
+    hebrew = book(2, series_name="Mistborn", series_position=1, language="he")
+    two = book(3, series_name="Mistborn", series_position=2)
+
+    [shelf] = bookcase([two, hebrew, english])
+
+    assert shelf.series[0].slots == [english, hebrew, two]
+
+
+def test_bookcase_series_alphabetical_then_other_books_by_finish_date():
+    stormlight = book(1, series_name="Stormlight", series_position=1)
+    mistborn = book(2, series_name="Mistborn", series_position=1)
+    no_date = book(3, title="Warbreaker")
+    later = book(4, title="Elantris", finished_at="2026-03-01")
+    earlier = book(5, title="Tress", finished_at="2025-05-01")
+
+    [shelf] = bookcase([stormlight, no_date, later, mistborn, earlier])
+
+    assert [run.name for run in shelf.series] == ["Mistborn", "Stormlight"]
+    assert shelf.single == [earlier, later, no_date]
+
+
+def test_bookcase_of_an_empty_library():
+    assert bookcase([]) == []
+    assert bookcase([book(1, status="reading")]) == []

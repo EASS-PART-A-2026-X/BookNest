@@ -101,6 +101,87 @@ def current_series(series: list[SeriesSummary]) -> SeriesSummary | None:
     return next((s for s in series if s.read_count > 0 and s.next_to_read), None)
 
 
+# --- the bookcase on the home page: finished books, by author and series ---
+
+
+@dataclass(frozen=True)
+class Gap:
+    """Series books not read yet, between read ones: one empty place on the
+    shelf for the run of positions first..last (first == last for one book)."""
+
+    first: int
+    last: int
+
+
+@dataclass(frozen=True)
+class SeriesRun:
+    """One series on the shelf: its read books in order, with gaps where a
+    book was not read yet. Books without a position stand at the end."""
+
+    name: str
+    slots: list[Book | Gap]
+
+
+@dataclass(frozen=True)
+class AuthorShelf:
+    """One author's corner of the bookcase: their series, then the books
+    outside any series, oldest finish first (no finish date last)."""
+
+    author: str
+    series: list[SeriesRun]
+    single: list[Book]
+
+
+def _key(text: str) -> str:
+    """Names match in any letter case and with spaces around them."""
+    return text.strip().casefold()
+
+
+def _series_run(name: str, books: list[Book]) -> SeriesRun:
+    placed = sorted(
+        (b.series_position, b.id, b) for b in books if b.series_position is not None
+    )
+    slots: list[Book | Gap] = []
+    expected = 1  # the next position the shelf is waiting for
+    for position, _, book in placed:
+        if position > expected:
+            slots.append(Gap(expected, position - 1))
+        slots.append(book)
+        expected = max(expected, position + 1)
+    unnumbered = [b for b in books if b.series_position is None]
+    unnumbered.sort(key=lambda b: b.id)
+    slots += unnumbered
+    return SeriesRun(name, slots)
+
+
+def bookcase(books: list[Book]) -> list[AuthorShelf]:
+    """The finished books, arranged for the shelves: authors in alphabetical
+    order, each with their series (alphabetical) and then their other books.
+    An author or series written in two letter cases is one, shown as first
+    seen."""
+    authors: dict[str, list[Book]] = {}
+    for book in _finished(books):
+        authors.setdefault(_key(book.author), []).append(book)
+
+    shelves = []
+    for key in sorted(authors):
+        own = authors[key]
+        series: dict[str, list[Book]] = {}
+        for book in own:
+            if book.series_name:
+                series.setdefault(_key(book.series_name), []).append(book)
+        runs = [
+            _series_run((series[name][0].series_name or "").strip(), series[name])
+            for name in sorted(series)
+        ]
+        single = sorted(
+            (b for b in own if not b.series_name),
+            key=lambda b: (b.finished_at is None, b.finished_at or date.min, b.id),
+        )
+        shelves.append(AuthorShelf(own[0].author.strip(), runs, single))
+    return shelves
+
+
 # --- the Statistics page ---
 
 
