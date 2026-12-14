@@ -36,6 +36,13 @@ body > div:not(#root), body > div:not(#root) * { direction: rtl; }
 /* Streamlit hides a closed menu by moving it left, which on the right side
    leaves it over the page (phones): hide it instead */
 [data-testid="stSidebar"][data-collapsed="true"] { visibility: hidden; }
+/* ...and the button that opens it stands on the right too */
+[data-testid="stHeader"] { direction: rtl; }
+/* ...so its arrows point the way it moves: closing to the right, opening to
+   the left (Streamlit draws them for a menu on the left) */
+[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"],
+[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"] {
+  transform: scaleX(-1); }
 .stMain [data-testid="stDataFrame"] { direction: ltr; }
 /* Streamlit aligns text left by itself: in Hebrew it starts on the right,
    on the page, in the menu and in windows */

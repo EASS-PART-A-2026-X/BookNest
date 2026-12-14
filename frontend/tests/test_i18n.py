@@ -2,6 +2,8 @@
 #   texts:    every key in both languages | placeholders the same in both
 #   statuses: every status has a label in both languages
 #   t():      fills placeholders | an unknown key fails loudly
+#   Hebrew:   the menu's open and close arrows point the way it moves, and
+#             the open button stands on the right
 from string import Formatter
 
 import pytest
@@ -46,6 +48,15 @@ def test_hebrew_popups_are_right_to_left():
     # right under the page body; the Hebrew style must reach them as well
     assert "body > div:not(#root) *" in RTL_STYLE
     assert '[data-testid="stDateInputCalendar"]' in RTL_STYLE
+
+
+def test_hebrew_menu_arrows_point_the_way_the_menu_moves():
+    # the menu stands on the right in Hebrew: close points right, open left
+    for button in ("stSidebarCollapseButton", "stExpandSidebarButton"):
+        assert f'[data-testid="{button}"] [data-testid="stIconMaterial"]' in RTL_STYLE
+    assert "transform: scaleX(-1); }" in RTL_STYLE
+    # ...and the button that opens it stands on the right, where it opens
+    assert '[data-testid="stHeader"] { direction: rtl; }' in RTL_STYLE
 
 
 def test_rtl_style_survives_the_html_sanitizer():
