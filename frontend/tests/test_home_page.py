@@ -3,7 +3,8 @@
 #   hero:    the illustration | "Back to my book" opens the book I'm reading
 #            now, with its review window | reading nothing -> start a new book
 #   bookcase: only finished books, by author | each links to its book card
-#            | a series book shows its number | nothing finished -> says so
+#            | a series book shows its number
+#            | nothing finished -> the first shelf invites
 #            | a long shelf turns with arrows: next, then back, with "2 / 2"
 #            | always 3 shelves: the first empty one invites to add a book,
 #            a full case has no invitation
@@ -143,7 +144,7 @@ def test_bookcase_holds_only_finished_books(fake_backend):
     shown = shelf(at)
     assert len(shown) == 2
     assert "Elantris" in shown[0] and "The Final Empire" in shown[1]  # no series first
-    assert "Books on the shelves: 2" in [c.value for c in at.caption][0]
+    assert "Books on the shelves" not in str([c.value for c in at.caption])
 
 
 def test_each_book_on_the_shelf_links_to_its_card(fake_backend):
@@ -176,7 +177,7 @@ def test_nothing_finished_says_the_shelves_wait(fake_backend):
     at = open_home()
 
     assert not shelf(at)
-    assert "Books you finish will stand here." in [c.value for c in at.caption]
+    assert len(invitations(at)) == 1  # the first, empty shelf invites a book
 
 
 def test_a_long_shelf_turns_with_arrows(fake_backend):

@@ -344,6 +344,12 @@ SITE_STYLE = """<style>
  animation:rise .5s both}
 .stMain [data-testid="stMetricValue"]{font-family:var(--font);color:#29483c}
 .stMain [data-testid="stMetricLabel"] p{color:#8b9486;font-size:13px}
+/* on the home page the cards are smaller, their words and numbers bigger */
+.stMain .st-key-summary [data-testid="stMetricLabel"] p,
+.stMain .st-key-tile_series [data-testid="stCaptionContainer"] p{font-size:15px}
+.stMain .st-key-summary [data-testid="stMetricValue"]{font-size:34px;line-height:1.1}
+.stMain .st-key-summary [data-testid="stMetricDelta"] p,
+.stMain .st-key-tile_series [data-testid="stProgress"] p{font-size:15px}
 .stMain [data-testid="stVerticalBlock"][class*="st-key-card"],
 .stMain [class*="st-key-tile"]{background:var(--card);border:1px solid var(--line);
  border-radius:10px;padding:16px;animation:rise .45s cubic-bezier(.2,.8,.2,1) both;
@@ -483,13 +489,20 @@ SITE_STYLE = """<style>
  background:#fffaf0;color:#173f32;transform:translateY(-1px)}
 
 /* the summary cards, each with a soft icon, all the same width */
-.stMain .st-key-summary>div{flex:1 1 0;min-width:160px}
+.stMain .st-key-summary{align-items:stretch}
+.stMain .st-key-summary>div{flex:1 1 0;min-width:160px;display:flex;
+ flex-direction:column}
+/* ...and all the same height, the series card too */
+.stMain .st-key-summary>div>div,.stMain .st-key-summary [data-testid="stMetric"],
+.stMain .st-key-summary .st-key-tile_series{flex:1 1 auto}
+/* Streamlit pads the inside of a bordered metric again: once is enough */
+.stMain .st-key-summary [data-testid="stMetric"]>div{padding:0}
 .stMain .st-key-summary [data-testid="stMetric"],
 .stMain .st-key-summary .st-key-tile_series{position:relative;
- padding-inline-start:70px;min-height:96px}
+ padding:12px 14px;padding-inline-start:64px;min-height:0}
 .stMain .st-key-summary [data-testid="stMetric"]::before,
 .stMain .st-key-summary .st-key-tile_series::before{position:absolute;
- inset-inline-start:18px;top:22px;width:39px;height:39px;border-radius:10px;
+ inset-inline-start:14px;top:14px;width:39px;height:39px;border-radius:10px;
  display:grid;place-items:center;font-size:18px;background:#eef2e9;color:#6f8668}
 .stMain .st-key-summary>div:nth-child(1) [data-testid="stMetric"]::before{content:"✓"}
 .stMain .st-key-summary>div:nth-child(2) [data-testid="stMetric"]::before{content:"❧";
@@ -508,10 +521,10 @@ SITE_STYLE = """<style>
 @media (max-width:640px){
  .stMain .st-key-summary [data-testid="stMetric"],
  .stMain .st-key-summary .st-key-tile_series{padding-inline-start:16px;
-  padding-top:66px}
+  padding-top:62px}
  .stMain .st-key-summary [data-testid="stMetric"]::before,
  .stMain .st-key-summary .st-key-tile_series::before{inset-inline-start:16px;
-  top:16px}
+  top:14px}
 }
 
 /* the shelf: status tabs and the cover grid */

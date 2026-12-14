@@ -221,15 +221,6 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "case.gap": {"he": "עוד לא נקרא", "en": "Not read yet"},
     "case.eyebrow": {"he": "כל מה שכבר קראתי", "en": "Everything I've read"},
     "case.title": {"he": "על המדפים", "en": "On the shelves"},
-    "case.count": {
-        "he": "ספרים על המדפים: {count} · כל סופר בפינה שלו, וספרי סדרה לפי הסדר",
-        "en": "Books on the shelves: {count} · each author in a corner of their "
-        "own, each series in order",
-    },
-    "case.empty": {
-        "he": "ספרים שסיימת לקרוא יעמדו כאן.",
-        "en": "Books you finish will stand here.",
-    },
     "case.all": {"he": "לכל הספרים", "en": "All books"},
     "case.invite": {
         "he": "המדף הזה מחכה לספרים הבאים שלך",

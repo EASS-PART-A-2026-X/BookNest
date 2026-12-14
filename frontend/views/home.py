@@ -81,9 +81,6 @@ with st.container(
     with st.container(gap=None):
         st.html(eyebrow(t("case.eyebrow", lang)))
         st.subheader(t("case.title", lang))
-        st.caption(
-            t("case.count", lang, count=finished) if finished else t("case.empty", lang)
-        )
     st.page_link(
         "views/library.py", label=t("case.all", lang), icon=":material/book_2:"
     )
