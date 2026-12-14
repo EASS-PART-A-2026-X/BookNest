@@ -120,6 +120,21 @@ def author_plate(name: str) -> str:
     return f'<span class="plate">{escape(name)}</span>'
 
 
+def shelf_invite(text: str, action: str) -> str:
+    """The first empty shelf of the bookcase: an empty place with a "+" and
+    a short invitation to add a book."""
+    return (
+        '<div class="sinvite"><div class="sbook gap"><div class="cover">'
+        '<b aria-hidden="true">+</b></div></div>'
+        f"<p>{escape(text)}<span>{escape(action)}</span></p></div>"
+    )
+
+
+def shelf_turn(page: int, pages: int) -> str:
+    """The small "2 / 3" on a shelf that turns with arrows."""
+    return f'<span class="cturn">{page} / {pages}</span>'
+
+
 def cover_stack(books: list[Book], limit: int = 4) -> str:
     """Up to `limit` small covers side by side on a soft stage: the books of a
     series card, or the five-star books, in their order."""
@@ -690,20 +705,23 @@ SITE_STYLE = """<style>
 .pick small{color:var(--muted);font-size:11.5px}
 
 /* the bookcase on the home page: wood around a deep green back, a shelf every
-   --row. Every book stands in a box exactly --row high, so when the books wrap
-   onto a new line they land on the next shelf. Streamlit's layout wrappers
-   step aside (display:contents) so the keyed containers are the flex items */
-.stMain .st-key-case{--cover-h:150px;--cover-w:100px;--plank:24px;
- --row:calc(var(--cover-h) + var(--plank) + 38px);
- --top:calc(var(--row) - var(--plank)); /* where a plank starts in each row */
+   --row (always three, see bookcase_view.py). Every book stands in a box
+   exactly --row high, on the plank. Streamlit's layout wrappers step aside
+   (display:contents) so the keyed containers are the flex items */
+.stMain .st-key-case{--plank:24px;
  --wood:#6e4b2e;--wood-hi:#94683f;--wood-lo:#4a311d;--back:#173a2f;
- position:relative;border-radius:14px;padding:18px 22px 22px;
+ container-type:inline-size;position:relative;border-radius:14px;padding:18px 22px 22px;
  background:linear-gradient(180deg,var(--wood-hi),var(--wood) 40%,var(--wood-lo));
  box-shadow:0 22px 40px -22px rgba(20,35,30,.55),inset 0 1px 0 rgba(255,255,255,.18);
  animation:rise .5s both}
 .stMain .st-key-case [data-testid="stLayoutWrapper"]{display:contents}
-.stMain .st-key-case_shelves{flex-wrap:wrap;align-items:flex-end;
- align-content:flex-start;gap:0 6px;padding:0 14px;min-height:var(--row);
+.stMain .st-key-case_shelves{
+ /* books shrink with the case so a full turn of a shelf (7) always fits */
+ --cover-w:clamp(56px,calc((100cqw - 300px) / 7),100px);
+ --cover-h:calc(var(--cover-w) * 1.5);
+ --row:calc(var(--cover-h) + var(--plank) + 38px);
+ --top:calc(var(--row) - var(--plank)); /* where a plank starts in each row */
+ gap:0;padding:0 14px;min-height:var(--row);
  border-radius:4px;background:
   repeating-linear-gradient(180deg,
    transparent 0 calc(var(--top) - 4px),
@@ -717,11 +735,34 @@ SITE_STYLE = """<style>
    rgba(0,0,0,.35)),
   repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 9px),
   var(--back)}
+/* one shelf: the books of this turn, with arrows at the ends when it turns */
+.stMain [class*="st-key-case_row_"]{position:relative;height:var(--row);
+ flex-wrap:nowrap}
+.stMain [class*="st-key-case_strip_"]{flex:1 1 auto;min-width:0;height:var(--row);
+ flex-wrap:nowrap;gap:0 6px;padding:0 50px;overflow-x:auto;overflow-y:hidden;
+ scrollbar-width:thin;scrollbar-color:rgba(230,214,170,.35) transparent}
+.stMain :is([class*="st-key-case_next_"],[class*="st-key-case_prev_"]){
+ position:absolute;top:calc(var(--top) / 2 - 4px);z-index:6;width:auto}
+.stMain [class*="st-key-case_next_"]{inset-inline-end:2px}
+.stMain [class*="st-key-case_prev_"]{inset-inline-start:2px}
+.stMain :is([class*="st-key-case_next_"],[class*="st-key-case_prev_"]) button{
+ width:38px;height:38px;min-height:38px;padding:0;border:0;border-radius:50%;
+ color:#3b2a12;background:linear-gradient(180deg,#f0d9a0,#c9a35c);
+ box-shadow:0 3px 8px rgba(0,0,0,.5);transition:transform .2s,filter .2s}
+.stMain :is([class*="st-key-case_next_"],[class*="st-key-case_prev_"]) button:hover{
+ color:#3b2a12;filter:brightness(1.08);transform:scale(1.07)}
+/* the arrow's words stay for screen readers only */
+.stMain :is([class*="st-key-case_next_"],[class*="st-key-case_prev_"])
+ [data-testid="stMarkdownContainer"]{position:absolute;width:1px;height:1px;
+ overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stMain [class*="st-key-case_row_"]>[data-testid="stElementContainer"]:has(.cturn){
+ position:absolute;top:calc(var(--top) + 5px);inset-inline-end:10px;width:auto}
+.cturn{font-size:11px;color:#f3ead2;opacity:.85;direction:ltr;unicode-bidi:isolate}
 /* one author: their books, the name plate on the shelf, a brass bookend after */
 .stMain [class*="st-key-case_author_"]{position:relative;flex:none;width:auto;
- flex-wrap:wrap;align-items:flex-end;gap:0 10px;padding:0 4px;
+ flex-wrap:nowrap;align-items:flex-end;gap:0 10px;padding:0 4px;
  padding-inline-end:26px}
-/* the bookend stands apart from the books, so it never wraps onto a shelf alone */
+/* the bookend stands apart from the books, drawn by the author's box */
 .stMain [class*="st-key-case_author_"]::after{content:"";position:absolute;
  bottom:var(--plank);inset-inline-end:6px;width:12px;height:64px;
  border-radius:3px 3px 0 0;
@@ -736,7 +777,7 @@ SITE_STYLE = """<style>
  box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 1px 2px rgba(0,0,0,.5)}
 /* one series: its books touch, under a thin gold line with its name */
 .stMain [class*="st-key-case_series_"]{position:relative;flex:none;width:auto;
- flex-wrap:wrap;align-items:flex-end;gap:0 2px}
+ flex-wrap:nowrap;align-items:flex-end;gap:0 2px}
 .stMain [class*="st-key-case_series_"]>[data-testid="stElementContainer"]:has(.sline){
  position:absolute;top:8px;inset-inline:0;width:auto}
 /* a long name on a short series takes two lines rather than being cut */
@@ -754,9 +795,9 @@ SITE_STYLE = """<style>
  justify-content:flex-end}
 .sbook{position:relative;width:var(--cover-w);height:var(--cover-h);
  transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-.sbook .cover{width:100%;height:100%;font-size:12px;
+.sbook .cover{width:100%;height:100%;font-size:calc(var(--cover-w) * .12);
  box-shadow:-3px 4px 8px rgba(0,0,0,.45)}
-.sbook .cover small{font-size:10px}
+.sbook .cover small{font-size:calc(var(--cover-w) * .1)}
 .cover.rtl{padding:10px 12px 8px 8px;background:linear-gradient(270deg,
  rgba(0,0,0,.3) 0 6px,rgba(255,255,255,.12) 6px 8px,transparent 8px),var(--c)}
 .sbook .num{position:absolute;top:-8px;inset-inline-end:-6px;z-index:2;
@@ -768,17 +809,16 @@ SITE_STYLE = """<style>
  box-shadow:none;color:rgba(230,214,170,.75);align-items:center;
  justify-content:center;text-align:center;font-weight:500;padding:8px}
 .stMain [class*="st-key-case_b_"]:hover .sbook{transform:translateY(-10px)}
-/* hover: the title, author and stars in a small ivory card above the book */
-.sbook .tip{position:absolute;bottom:calc(100% + 10px);left:50%;z-index:5;
- transform:translate(-50%,4px);width:max-content;max-width:200px;
- background:#fffdf3;color:var(--ink);border-radius:8px;padding:7px 11px;
- font-size:12px;line-height:1.35;text-align:center;
- box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;
+/* hover: the title, author and stars over the foot of the cover (inside the
+   book, so a shelf that scrolls sideways never cuts it) */
+.sbook .tip{position:absolute;inset:auto 0 0;z-index:2;padding:16px 6px 7px;
+ border-radius:0 0 5px 2px;color:#fffdf3;font-size:11px;line-height:1.3;
+ text-align:center;background:linear-gradient(transparent,rgba(12,24,19,.92) 22%);
+ opacity:0;transform:translateY(4px);pointer-events:none;
  transition:opacity .2s,transform .2s}
-.sbook .tip b{display:block;font-size:13px}
-.sbook .tip .stars{display:block;font-size:12px}
-.stMain [class*="st-key-case_b_"]:hover{z-index:5}
-.stMain [class*="st-key-case_b_"]:hover .tip{opacity:1;transform:translate(-50%,0)}
+.sbook .tip b{display:block;font-size:12px}
+.sbook .tip .stars{display:block;font-size:11px}
+.stMain [class*="st-key-case_b_"]:hover .tip{opacity:1;transform:none}
 /* the whole book is the link to its card; the link's words stay hidden */
 .stMain [class*="st-key-case_b_"] [data-testid="stElementContainer"]:has(
  [data-testid="stPageLink"]){position:absolute;inset:0;z-index:3;width:auto}
@@ -803,11 +843,33 @@ SITE_STYLE = """<style>
 .stMain [class*="st-key-mini_"] [data-testid="stPageLink"] a{position:absolute;
  inset:0;background:none}
 .stMain [class*="st-key-mini_"] [data-testid="stPageLink"] a>*{opacity:0}
-/* phones: smaller books on the same shelves */
+/* the first empty shelf: an empty place with a "+" and an invitation; the
+   whole of it is a link to the Add a book page */
+.stMain .st-key-case_invite{position:relative;height:var(--row);
+ padding-bottom:var(--plank);justify-content:flex-end}
+.sinvite{display:flex;align-items:flex-end;gap:14px}
+.sinvite .cover b{font-size:calc(var(--cover-w) * .4);font-weight:300;line-height:1}
+.sinvite p{margin:0 0 10px;color:#e6d6aa;font-size:14px;line-height:1.5;
+ max-width:220px}
+.sinvite p span{display:block;margin-top:6px;width:max-content;font-size:13px;
+ font-weight:600;color:#3b2a12;padding:4px 12px;border-radius:6px;
+ background:linear-gradient(180deg,#f0d9a0,#c9a35c);
+ box-shadow:0 2px 6px rgba(0,0,0,.4);transition:filter .2s}
+.stMain .st-key-case_invite:hover .sinvite p span{filter:brightness(1.08)}
+.stMain .st-key-case_invite:hover .sbook.gap .cover{border-color:rgba(230,214,170,.8);
+ color:#f3ead2}
+.stMain .st-key-case_invite [data-testid="stElementContainer"]:has(
+ [data-testid="stPageLink"]){position:absolute;inset:0;z-index:3;width:auto}
+.stMain .st-key-case_invite [data-testid="stPageLink"],
+.stMain .st-key-case_invite [data-testid="stPageLink"] a{position:absolute;inset:0;
+ background:none}
+.stMain .st-key-case_invite [data-testid="stPageLink"] a>*{opacity:0}
+/* phones: the smallest books; a shelf also scrolls sideways by finger */
 @media (max-width:640px){
- .stMain .st-key-case{--cover-h:105px;--cover-w:70px;padding:16px 10px 18px}
+ .stMain .st-key-case{padding:16px 10px 18px}
  .stMain .st-key-case_shelves{padding:0 6px}
- .sbook .cover{font-size:9px;padding:7px 6px 6px 8px}
+ .stMain [class*="st-key-case_strip_"]{scrollbar-width:none;padding:0 40px}
+ .sbook .cover{padding:7px 6px 6px 8px}
  .sbook .cover.rtl{padding:7px 8px 6px 6px}
 }
 </style>"""

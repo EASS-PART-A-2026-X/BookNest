@@ -4,6 +4,9 @@
 #            now, with its review window | reading nothing -> start a new book
 #   bookcase: only finished books, by author | each links to its book card
 #            | a series book shows its number | nothing finished -> says so
+#            | a long shelf turns with arrows: next, then back, with "2 / 2"
+#            | always 3 shelves: the first empty one invites to add a book,
+#            a full case has no invitation
 #   side:    "Reading now" shows the books being read, and always offers to
 #            start one | "Want to read" includes unreleased, newest first, with
 #            the count | each small cover links to its card | empty -> says so
@@ -174,6 +177,45 @@ def test_nothing_finished_says_the_shelves_wait(fake_backend):
 
     assert not shelf(at)
     assert "Books you finish will stand here." in [c.value for c in at.caption]
+
+
+def test_a_long_shelf_turns_with_arrows(fake_backend):
+    fake_backend.books = [book_json(n, f"Book {n:02}") for n in range(1, 11)]
+
+    at = open_home()
+
+    assert len(shelf(at)) == 7
+    assert "case_prev_0" not in [b.key for b in at.button]  # nothing back yet
+    at.button(key="case_next_0").click().run()
+
+    shown = shelf(at)
+    assert len(shown) == 3 and "Book 08" in shown[0]
+    assert '<span class="cturn">2 / 2</span>' in [e.value for e in at.html]
+    at.button(key="case_prev_0").click().run()
+    assert len(shelf(at)) == 7
+
+
+def invitations(at):
+    return [e.value for e in at.html if 'class="sinvite"' in e.value]
+
+
+def test_the_first_empty_shelf_invites_to_add_a_book(fake_backend):
+    demo(fake_backend)
+
+    at = open_home()
+
+    [invite] = invitations(at)
+    assert "This shelf is waiting for your next books" in invite
+    assert "add_book" in [link.proto.page for link in at.get("page_link")]
+
+
+def test_a_full_case_has_no_invitation(fake_backend):
+    fake_backend.books = [book_json(n, author=f"Author {n // 7}") for n in range(21)]
+
+    at = open_home()
+
+    assert not invitations(at)
+    assert len(shelf(at)) == 21
 
 
 # --- reading now and want to read ---

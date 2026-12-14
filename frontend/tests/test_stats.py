@@ -15,6 +15,9 @@
 #              | unread positions become one gap per run, also before the first
 #              | two editions at one position stand together | other books after
 #              the series, oldest finish first, no date last | empty library
+#   shelves:   a small case is one shelf | as few shelves as fit 7 each | at
+#              most 3, as even as they can be | an author is never split
+#              | pages of 7 places | a page cuts a series and shows both parts
 #   period:    years newest first | one year or all finished | the pace year
 #              | per month | five stars newest first | rated count
 #   reading time: finished with both dates | reading (today minus start)
@@ -30,6 +33,7 @@ from stats import (
     average_days,
     average_rating,
     bookcase,
+    case_shelves,
     current_series,
     finished_by_author,
     finished_by_genre,
@@ -47,6 +51,8 @@ from stats import (
     series_books,
     shelf_books,
     shelf_of,
+    shelf_page,
+    shelf_pages,
     sort_books,
     status_counts,
     top,
@@ -393,3 +399,63 @@ def test_bookcase_series_alphabetical_then_other_books_by_finish_date():
 def test_bookcase_of_an_empty_library():
     assert bookcase([]) == []
     assert bookcase([book(1, status="reading")]) == []
+
+
+def author(name, count, first_id=1):
+    """An author's corner with `count` books outside any series."""
+    books = [book(first_id + n, author=name) for n in range(count)]
+    return AuthorShelf(name, [], books)
+
+
+def sizes(shelves):
+    return [[len(a.single) for a in shelf] for shelf in shelves]
+
+
+def test_a_small_case_is_one_shelf():
+    case = [author("A", 3), author("B", 4)]
+
+    assert sizes(case_shelves(case)) == [[3, 4]]
+    assert case_shelves([]) == []
+
+
+def test_as_few_shelves_as_fit_seven_books_each():
+    case = [author("A", 4), author("B", 4), author("C", 4)]
+
+    # two shelves would need 8 on one; three fit with no arrows
+    assert sizes(case_shelves(case)) == [[4], [4], [4]]
+
+
+def test_at_most_three_shelves_as_even_as_they_can_be():
+    case = [author(name, 5) for name in "ABCDEF"]
+
+    assert sizes(case_shelves(case)) == [[5, 5], [5, 5], [5, 5]]
+
+
+def test_one_big_author_stays_on_one_shelf():
+    case = [author("A", 2), author("B", 12), author("C", 2)]
+
+    shelves = case_shelves(case)
+
+    assert sizes(shelves) == [[2], [12], [2]]
+    assert [shelf_pages(shelf) for shelf in shelves] == [1, 2, 1]
+
+
+def test_a_page_shows_seven_places_and_the_next_one_the_rest():
+    shelf = [author("A", 5), author("B", 4, first_id=10)]
+
+    first, second = shelf_page(shelf, 0), shelf_page(shelf, 1)
+
+    assert [(a.author, len(a.single)) for a in first] == [("A", 5), ("B", 2)]
+    assert [(a.author, len(a.single)) for a in second] == [("B", 2)]
+    assert shelf_pages(shelf) == 2
+
+
+def test_a_page_edge_cuts_a_series_and_names_it_on_both_pages():
+    slots = [book(n, series_name="Saga", series_position=n) for n in range(1, 10)]
+    shelf = [AuthorShelf("A", [SeriesRun("Saga", [Gap(10, 10), *slots])], [])]
+
+    first, second = shelf_page(shelf, 0), shelf_page(shelf, 1)
+
+    assert first[0].series[0].name == second[0].series[0].name == "Saga"
+    assert first[0].series[0].slots == [Gap(10, 10), *slots[:6]]
+    assert second[0].series[0].slots == slots[6:]

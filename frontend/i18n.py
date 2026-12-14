@@ -241,6 +241,12 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "Books you finish will stand here.",
     },
     "case.all": {"he": "לכל הספרים", "en": "All books"},
+    "case.invite": {
+        "he": "המדף הזה מחכה לספרים הבאים שלך",
+        "en": "This shelf is waiting for your next books",
+    },
+    "case.next": {"he": "להמשך המדף", "en": "More on this shelf"},
+    "case.prev": {"he": "אחורה במדף", "en": "Back along this shelf"},
     "side.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
     "side.reading.none": {"he": "אין ספר בקריאה כרגע", "en": "Nothing being read"},
     "side.want": {"he": "רוצה לקרוא · {count}", "en": "Want to read · {count}"},

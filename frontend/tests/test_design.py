@@ -8,7 +8,7 @@
 #             | field values escaped, except HTML this module made
 #   bookcase: a shelf book escapes the user's words, shows its number and stars
 #             only when it has them | a Hebrew book has its spine on the right
-#             | the gap, series line and author plate are escaped
+#             | the gap, series line, author plate and invitation are escaped
 import re
 
 from api import Book, Status
@@ -29,6 +29,7 @@ from design import (
     series_line,
     shelf_book,
     shelf_gap,
+    shelf_invite,
     sidebar_brand,
     sidebar_quote,
 )
@@ -200,3 +201,9 @@ def test_gap_series_line_and_plate_are_escaped():
         series_line("<i>Saga</i>") == '<div class="sline">&lt;i&gt;Saga&lt;/i&gt;</div>'
     )
     assert author_plate("A & B") == '<span class="plate">A &amp; B</span>'
+
+
+def test_the_invitation_is_escaped():
+    html = shelf_invite("<i>Room</i>", "Add & go")
+
+    assert "&lt;i&gt;Room&lt;/i&gt;" in html and "Add &amp; go" in html

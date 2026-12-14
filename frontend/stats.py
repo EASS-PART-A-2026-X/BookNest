@@ -182,6 +182,84 @@ def bookcase(books: list[Book]) -> list[AuthorShelf]:
     return shelves
 
 
+# A shelf shows this many places (books and empty places) at once; a longer
+# shelf turns with arrows. The bookcase has this many shelves at most, so a big
+# library does not make a long page
+SHELF_PLACES = 7
+CASE_SHELVES = 3
+
+
+def places(author: AuthorShelf) -> int:
+    """How many places an author takes on a shelf: books and empty places."""
+    return sum(len(run.slots) for run in author.series) + len(author.single)
+
+
+def _balanced(sizes: list[int], parts: int) -> list[int]:
+    """Where to cut `sizes` into `parts` runs in a row, so the biggest run is
+    as small as it can be: the index each run after the first starts at."""
+    n = len(sizes)
+    total = [0]
+    for size in sizes:
+        total.append(total[-1] + size)
+    # best[k][j]: the biggest run when the first j sizes make k runs
+    best = [[float("inf")] * (n + 1) for _ in range(parts + 1)]
+    cut = [[0] * (n + 1) for _ in range(parts + 1)]
+    best[0][0] = 0
+    for k in range(1, parts + 1):
+        for j in range(k, n + 1):
+            for i in range(k - 1, j):
+                biggest = max(best[k - 1][i], total[j] - total[i])
+                if biggest < best[k][j]:
+                    best[k][j], cut[k][j] = biggest, i
+    starts, j = [], n
+    for k in range(parts, 1, -1):
+        j = cut[k][j]
+        starts.append(j)
+    return starts[::-1]
+
+
+def case_shelves(case: list[AuthorShelf]) -> list[list[AuthorShelf]]:
+    """The authors on the shelves, in their order, never one author on two
+    shelves: as few shelves as can hold everyone without arrows, up to
+    CASE_SHELVES; past that the shelves are as even as they can be."""
+    sizes = [places(author) for author in case]
+    shelves: list[list[AuthorShelf]] = []
+    for parts in range(1, min(CASE_SHELVES, len(case)) + 1):
+        edges = [0, *_balanced(sizes, parts), len(case)]
+        shelves = [case[a:b] for a, b in zip(edges, edges[1:], strict=False)]
+        if max(sum(places(a) for a in shelf) for shelf in shelves) <= SHELF_PLACES:
+            break
+    return shelves
+
+
+def shelf_pages(shelf: list[AuthorShelf]) -> int:
+    """How many turns of the arrows one shelf has: 1 for a shelf that fits."""
+    return max(1, -(-sum(places(author) for author in shelf) // SHELF_PLACES))
+
+
+def shelf_page(shelf: list[AuthorShelf], page: int) -> list[AuthorShelf]:
+    """The part of one shelf seen at once: places page*SHELF_PLACES onward, at
+    most SHELF_PLACES. An author or series cut by the edge shows on both turns,
+    each with its own name plate or series line."""
+    start, end = page * SHELF_PLACES, (page + 1) * SHELF_PLACES
+    seen, before = [], 0  # before: places of the shelf before this author/run
+
+    def cut[T](items: list[T]) -> list[T]:
+        return items[max(0, start - before) : max(0, end - before)]
+
+    for author in shelf:
+        runs = []
+        for run in author.series:
+            if slots := cut(run.slots):
+                runs.append(SeriesRun(run.name, slots))
+            before += len(run.slots)
+        single = cut(author.single)
+        before += len(author.single)
+        if runs or single:
+            seen.append(AuthorShelf(author.author, runs, single))
+    return seen
+
+
 # --- the Statistics page ---
 
 
