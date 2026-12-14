@@ -1,7 +1,7 @@
 # End-to-end: a real browser, the real Streamlit site, the real API and a real
 # (temporary) database. Every change must survive a page reload (E2.1).
 #   crud:     add -> reload -> edit -> reload -> delete -> reload
-#   windows:  "I started a new book" saves it on the Reading shelf | "I finished
+#   windows:  "I started a new book" saves it under "Reading now" | "I finished
 #             it" saves the stars and the review (AppTest can't click inside a
 #             window, so this is the only test of those saves)
 #   Hebrew:   one library: a book added in Hebrew shows in Hebrew and in English
@@ -84,8 +84,8 @@ def test_start_and_finish_windows_save(page: Page, base_url: str) -> None:
     title = unique("Mistborn")
     add_book(page, base_url, unique("Elantris"), "en")  # an empty home has no shelf
 
-    # "I started a new book", from the Reading shelf of the home page
-    open_page(page, base_url, "", "en", shelf="reading")
+    # "I started a new book", from the "Reading now" card of the home page
+    open_page(page, base_url, "", "en")
     page.locator(".st-key-quick_start button").click()
     window = page.get_by_role("dialog")
     window.get_by_label(t("field.title", "en")).fill(title)
@@ -96,7 +96,7 @@ def test_start_and_finish_windows_save(page: Page, base_url: str) -> None:
     expect(page.get_by_text(title).first).to_be_visible()
 
     # its card: "I finished it!" with 4 stars and a review
-    cover = page.locator('[class*="st-key-book_"]', has_text=title).first
+    cover = page.locator('[class*="st-key-mini_"]', has_text=title).first
     link = cover.locator("a").first.get_attribute("href")
     found = re.search(r"id=(\d+)", link or "")
     assert found, link

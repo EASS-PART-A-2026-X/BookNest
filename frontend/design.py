@@ -739,9 +739,10 @@ SITE_STYLE = """<style>
  flex-wrap:wrap;align-items:flex-end;gap:0 2px}
 .stMain [class*="st-key-case_series_"]>[data-testid="stElementContainer"]:has(.sline){
  position:absolute;top:8px;inset-inline:0;width:auto}
-.sline{position:relative;font-size:11px;line-height:1.3;color:#e6d6aa;
- text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
- border-top:1px solid rgba(230,214,170,.55);padding:3px 6px 0}
+/* a long name on a short series takes two lines rather than being cut */
+.sline{position:relative;font-size:11px;line-height:1.2;color:#e6d6aa;
+ text-align:center;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;
+ -webkit-line-clamp:2;border-top:1px solid rgba(230,214,170,.55);padding:3px 4px 0}
 .sline::before,.sline::after{content:"";position:absolute;top:0;width:1px;
  height:6px;background:rgba(230,214,170,.55)}
 .sline::before{left:0}.sline::after{right:0}
@@ -785,6 +786,23 @@ SITE_STYLE = """<style>
 .stMain [class*="st-key-case_b_"] [data-testid="stPageLink"] a{position:absolute;
  inset:0;background:none}
 .stMain [class*="st-key-case_b_"] [data-testid="stPageLink"] a>*{opacity:0}
+/* the bookcase head: the title on one side, "All books" on the other */
+.stMain .st-key-case_head{justify-content:space-between;flex-wrap:wrap;
+ margin-top:10px}
+.stMain .st-key-case_head>div{width:auto;flex:1 1 auto}
+.stMain .st-key-case_head [data-testid="stPageLink"]{flex:none}
+/* below the bookcase: small covers on two cards, each cover a link */
+.stMain .st-key-side>div{flex:1 1 0;min-width:240px}
+.stMain [class*="st-key-mini_"]{position:relative;transition:transform .25s}
+.stMain [class*="st-key-mini_"]:hover{transform:translateY(-4px)}
+.stMain [class*="st-key-mini_"] .cover.mini{width:54px;height:80px;font-size:8px;
+ padding:6px 5px 5px 9px}
+.stMain [class*="st-key-mini_"] [data-testid="stElementContainer"]:has(
+ [data-testid="stPageLink"]){position:absolute;inset:0;z-index:2;width:auto}
+.stMain [class*="st-key-mini_"] [data-testid="stPageLink"],
+.stMain [class*="st-key-mini_"] [data-testid="stPageLink"] a{position:absolute;
+ inset:0;background:none}
+.stMain [class*="st-key-mini_"] [data-testid="stPageLink"] a>*{opacity:0}
 /* phones: smaller books on the same shelves */
 @media (max-width:640px){
  .stMain .st-key-case{--cover-h:105px;--cover-w:70px;padding:16px 10px 18px}

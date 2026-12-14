@@ -229,6 +229,22 @@ TEXTS: dict[str, dict[Lang, str]] = {
     # --- the book card ---
     "shelf.open": {"he": "לכרטיס הספר", "en": "Open the book card"},
     "case.gap": {"he": "עוד לא נקרא", "en": "Not read yet"},
+    "case.eyebrow": {"he": "כל מה שכבר קראתי", "en": "Everything I've read"},
+    "case.title": {"he": "על המדפים", "en": "On the shelves"},
+    "case.count": {
+        "he": "ספרים על המדפים: {count} · כל סופר בפינה שלו, וספרי סדרה לפי הסדר",
+        "en": "Books on the shelves: {count} · each author in a corner of their "
+        "own, each series in order",
+    },
+    "case.empty": {
+        "he": "ספרים שסיימת לקרוא יעמדו כאן.",
+        "en": "Books you finish will stand here.",
+    },
+    "case.all": {"he": "לכל הספרים", "en": "All books"},
+    "side.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
+    "side.reading.none": {"he": "אין ספר בקריאה כרגע", "en": "Nothing being read"},
+    "side.want": {"he": "רוצה לקרוא · {count}", "en": "Want to read · {count}"},
+    "side.want.none": {"he": "הרשימה ריקה", "en": "The list is empty"},
     "book.kicker": {"he": "כרטיס ספר", "en": "Book card"},
     "book.back": {"he": "חזרה למדף", "en": "Back to the shelf"},
     "book.edit_all": {"he": "עריכת הספר", "en": "Edit the book"},
