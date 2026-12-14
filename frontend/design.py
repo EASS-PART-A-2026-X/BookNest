@@ -86,6 +86,40 @@ def book_row(
     )
 
 
+def shelf_book(book: Book, number: str, rating: str) -> str:
+    """One finished book standing on the home page bookcase, cover out: a small
+    number for a series book ("" for none) and, on hover, a card with the title,
+    author and stars. A Hebrew book has its spine on the right. All escaped."""
+    title, author = escape(book.title), escape(book.author)
+    badge = f'<span class="num">{escape(number)}</span>' if number else ""
+    stars = f'<span class="stars">{rating}</span>' if rating else ""
+    spine = " rtl" if book.language == "he" else ""
+    words = f"<span>{title}</span><small>{author}</small>"
+    return (
+        f'<div class="sbook">{badge}{cover(book, f"cover{spine}", words)}'
+        f'<div class="tip"><b>{title}</b>{author}{stars}</div></div>'
+    )
+
+
+def shelf_gap(numbers: str, label: str) -> str:
+    """An empty place on the bookcase for series books not read yet, with their
+    numbers ("3" or "3–4") so the order stays clear."""
+    return (
+        f'<div class="sbook gap"><span class="num">{escape(numbers)}</span>'
+        f'<div class="cover"><span>{escape(label)}</span></div></div>'
+    )
+
+
+def series_line(name: str) -> str:
+    """The thin gold line with the series name over its books on the bookcase."""
+    return f'<div class="sline">{escape(name)}</div>'
+
+
+def author_plate(name: str) -> str:
+    """The brass name plate on the shelf under one author's books."""
+    return f'<span class="plate">{escape(name)}</span>'
+
+
 def cover_stack(books: list[Book], limit: int = 4) -> str:
     """Up to `limit` small covers side by side on a soft stage: the books of a
     series card, or the five-star books, in their order."""
@@ -654,4 +688,108 @@ SITE_STYLE = """<style>
 .pick figcaption{display:flex;flex-direction:column;gap:2px;font-size:12.5px;
  line-height:1.3;color:var(--ink);max-width:150px}
 .pick small{color:var(--muted);font-size:11.5px}
+
+/* the bookcase on the home page: wood around a deep green back, a shelf every
+   --row. Every book stands in a box exactly --row high, so when the books wrap
+   onto a new line they land on the next shelf. Streamlit's layout wrappers
+   step aside (display:contents) so the keyed containers are the flex items */
+.stMain .st-key-case{--cover-h:150px;--cover-w:100px;--plank:24px;
+ --row:calc(var(--cover-h) + var(--plank) + 38px);
+ --top:calc(var(--row) - var(--plank)); /* where a plank starts in each row */
+ --wood:#6e4b2e;--wood-hi:#94683f;--wood-lo:#4a311d;--back:#173a2f;
+ position:relative;border-radius:14px;padding:18px 22px 22px;
+ background:linear-gradient(180deg,var(--wood-hi),var(--wood) 40%,var(--wood-lo));
+ box-shadow:0 22px 40px -22px rgba(20,35,30,.55),inset 0 1px 0 rgba(255,255,255,.18);
+ animation:rise .5s both}
+.stMain .st-key-case [data-testid="stLayoutWrapper"]{display:contents}
+.stMain .st-key-case_shelves{flex-wrap:wrap;align-items:flex-end;
+ align-content:flex-start;gap:0 6px;padding:0 14px;min-height:var(--row);
+ border-radius:4px;background:
+  repeating-linear-gradient(180deg,
+   transparent 0 calc(var(--top) - 4px),
+   rgba(0,0,0,.35) calc(var(--top) - 4px) var(--top),
+   var(--wood-hi) var(--top) calc(var(--top) + 3px),
+   var(--wood) calc(var(--top) + 3px) calc(var(--row) - 4px),
+   var(--wood-lo) calc(var(--row) - 4px) var(--row)),
+  repeating-linear-gradient(180deg,rgba(0,0,0,.45) 0,transparent 26px,
+   transparent var(--row)),
+  linear-gradient(90deg,rgba(0,0,0,.35),transparent 7%,transparent 93%,
+   rgba(0,0,0,.35)),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 9px),
+  var(--back)}
+/* one author: their books, the name plate on the shelf, a brass bookend after */
+.stMain [class*="st-key-case_author_"]{position:relative;flex:none;width:auto;
+ flex-wrap:wrap;align-items:flex-end;gap:0 10px;padding:0 4px;
+ padding-inline-end:26px}
+/* the bookend stands apart from the books, so it never wraps onto a shelf alone */
+.stMain [class*="st-key-case_author_"]::after{content:"";position:absolute;
+ bottom:var(--plank);inset-inline-end:6px;width:12px;height:64px;
+ border-radius:3px 3px 0 0;
+ background:linear-gradient(90deg,#b8924f,#e2c487 45%,#a07c3c);
+ box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.stMain [class*="st-key-case_author_"]>[data-testid="stElementContainer"]:has(.plate){
+ position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+ width:max-content;pointer-events:none}
+.plate{white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.2px;
+ color:#3b2a12;padding:2px 10px;border-radius:3px;
+ background:linear-gradient(180deg,#f0d9a0,#c9a35c);
+ box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 1px 2px rgba(0,0,0,.5)}
+/* one series: its books touch, under a thin gold line with its name */
+.stMain [class*="st-key-case_series_"]{position:relative;flex:none;width:auto;
+ flex-wrap:wrap;align-items:flex-end;gap:0 2px}
+.stMain [class*="st-key-case_series_"]>[data-testid="stElementContainer"]:has(.sline){
+ position:absolute;top:8px;inset-inline:0;width:auto}
+.sline{position:relative;font-size:11px;line-height:1.3;color:#e6d6aa;
+ text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ border-top:1px solid rgba(230,214,170,.55);padding:3px 6px 0}
+.sline::before,.sline::after{content:"";position:absolute;top:0;width:1px;
+ height:6px;background:rgba(230,214,170,.55)}
+.sline::before{left:0}.sline::after{right:0}
+/* a book, or an empty place: a box one shelf high, the cover on the plank */
+.stMain [class*="st-key-case_b_"],
+.stMain [class*="st-key-case_series_"]>[data-testid="stElementContainer"]:has(.gap){
+ position:relative;flex:none;width:var(--cover-w);height:var(--row);
+ padding-bottom:var(--plank);display:flex;flex-direction:column;
+ justify-content:flex-end}
+.sbook{position:relative;width:var(--cover-w);height:var(--cover-h);
+ transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.sbook .cover{width:100%;height:100%;font-size:12px;
+ box-shadow:-3px 4px 8px rgba(0,0,0,.45)}
+.sbook .cover small{font-size:10px}
+.cover.rtl{padding:10px 12px 8px 8px;background:linear-gradient(270deg,
+ rgba(0,0,0,.3) 0 6px,rgba(255,255,255,.12) 6px 8px,transparent 8px),var(--c)}
+.sbook .num{position:absolute;top:-8px;inset-inline-end:-6px;z-index:2;
+ min-width:18px;height:18px;padding:0 4px;border-radius:9px;display:grid;
+ place-items:center;font-size:10px;font-weight:700;background:#f3ead2;
+ color:#203c35;box-shadow:0 1px 3px rgba(0,0,0,.4);direction:ltr;
+ unicode-bidi:isolate}
+.sbook.gap .cover{background:transparent;border:1.5px dashed rgba(230,214,170,.45);
+ box-shadow:none;color:rgba(230,214,170,.75);align-items:center;
+ justify-content:center;text-align:center;font-weight:500;padding:8px}
+.stMain [class*="st-key-case_b_"]:hover .sbook{transform:translateY(-10px)}
+/* hover: the title, author and stars in a small ivory card above the book */
+.sbook .tip{position:absolute;bottom:calc(100% + 10px);left:50%;z-index:5;
+ transform:translate(-50%,4px);width:max-content;max-width:200px;
+ background:#fffdf3;color:var(--ink);border-radius:8px;padding:7px 11px;
+ font-size:12px;line-height:1.35;text-align:center;
+ box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;
+ transition:opacity .2s,transform .2s}
+.sbook .tip b{display:block;font-size:13px}
+.sbook .tip .stars{display:block;font-size:12px}
+.stMain [class*="st-key-case_b_"]:hover{z-index:5}
+.stMain [class*="st-key-case_b_"]:hover .tip{opacity:1;transform:translate(-50%,0)}
+/* the whole book is the link to its card; the link's words stay hidden */
+.stMain [class*="st-key-case_b_"] [data-testid="stElementContainer"]:has(
+ [data-testid="stPageLink"]){position:absolute;inset:0;z-index:3;width:auto}
+.stMain [class*="st-key-case_b_"] [data-testid="stPageLink"],
+.stMain [class*="st-key-case_b_"] [data-testid="stPageLink"] a{position:absolute;
+ inset:0;background:none}
+.stMain [class*="st-key-case_b_"] [data-testid="stPageLink"] a>*{opacity:0}
+/* phones: smaller books on the same shelves */
+@media (max-width:640px){
+ .stMain .st-key-case{--cover-h:105px;--cover-w:70px;padding:16px 10px 18px}
+ .stMain .st-key-case_shelves{padding:0 6px}
+ .sbook .cover{font-size:9px;padding:7px 6px 6px 8px}
+ .sbook .cover.rtl{padding:7px 8px 6px 6px}
+}
 </style>"""

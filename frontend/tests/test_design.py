@@ -6,10 +6,14 @@
 #             | labels escaped
 #   journal:  stars: the first N gold | review escaped, a hint when none
 #             | field values escaped, except HTML this module made
+#   bookcase: a shelf book escapes the user's words, shows its number and stars
+#             only when it has them | a Hebrew book has its spine on the right
+#             | the gap, series line and author plate are escaped
 import re
 
 from api import Book, Status
 from design import (
+    author_plate,
     bars,
     book_tile,
     card_head,
@@ -22,6 +26,9 @@ from design import (
     quote_line,
     rating_stars,
     review_paper,
+    series_line,
+    shelf_book,
+    shelf_gap,
     sidebar_brand,
     sidebar_quote,
 )
@@ -35,6 +42,8 @@ def book(book_id, **fields):
 def test_no_script_in_any_html():
     html = book_tile(book(1), "Finished", "★") + hero("k", "a\nb", "c", flip=False)
     html += sidebar_brand("t") + sidebar_quote("q", "s") + eyebrow("e")
+    html += shelf_book(book(2), "1", "★") + shelf_gap("3", "x")
+    html += series_line("s") + author_plate("a")
 
     assert "<script" not in html.lower()
 
@@ -162,3 +171,32 @@ def test_quotes_show_who_said_them_and_are_escaped():
 
     assert "Books &lt;are&gt; doors." in card and "— A &amp; B" in card
     assert "Read &lt;more&gt;." in line and "~ C &amp; D" in line
+
+
+def test_shelf_book_escapes_what_the_user_typed():
+    html = shelf_book(book(1, title="<b>Bold</b>", author="A & B"), "2", "★★★★☆")
+
+    assert "&lt;b&gt;Bold&lt;/b&gt;" in html and "<b>Bold</b>" not in html
+    assert "A &amp; B" in html
+    assert '<span class="num">2</span>' in html
+    assert '<span class="stars">★★★★☆</span>' in html
+
+
+def test_shelf_book_without_number_or_rating_shows_neither():
+    html = shelf_book(book(1), "", "")
+
+    assert 'class="num"' not in html and 'class="stars"' not in html
+
+
+def test_a_hebrew_book_has_its_spine_on_the_right():
+    assert 'class="cover rtl' in shelf_book(book(1, language="he"), "", "")
+    assert 'class="cover rtl' not in shelf_book(book(1), "", "")
+
+
+def test_gap_series_line_and_plate_are_escaped():
+    assert "3–4" in shelf_gap("3–4", "Not read yet")
+    assert "&lt;i&gt;" in shelf_gap("1", "<i>")
+    assert (
+        series_line("<i>Saga</i>") == '<div class="sline">&lt;i&gt;Saga&lt;/i&gt;</div>'
+    )
+    assert author_plate("A & B") == '<span class="plate">A &amp; B</span>'

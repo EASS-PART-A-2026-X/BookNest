@@ -228,6 +228,7 @@ TEXTS: dict[str, dict[Lang, str]] = {
     },
     # --- the book card ---
     "shelf.open": {"he": "לכרטיס הספר", "en": "Open the book card"},
+    "case.gap": {"he": "עוד לא נקרא", "en": "Not read yet"},
     "book.kicker": {"he": "כרטיס ספר", "en": "Book card"},
     "book.back": {"he": "חזרה למדף", "en": "Back to the shelf"},
     "book.edit_all": {"he": "עריכת הספר", "en": "Edit the book"},
