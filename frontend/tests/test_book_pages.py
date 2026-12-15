@@ -18,7 +18,7 @@
 #   delete:  the first click only asks | Cancel keeps the book | Yes deletes it
 #            and goes home | server down: the book stays
 #   covers:  pasting a link sends only that | "Edit cover" (beside the cover
-#            in the form) searches the
+#            in the form) moves the page down to the search, once, and searches the
 #            title and author, shows each cover with its book, and "Use this
 #            cover" saves it | the search can be changed | nothing found says
 #            what to try | the current cover can't be chosen again | "Remove"
@@ -411,6 +411,28 @@ def test_change_cover_on_the_card_opens_the_picker(fake_backend):
     assert len(picker_covers(at)) == 1
     click(at, "Use this cover")
     assert fake_backend.sent("PATCH") == [{"cover_url": GOOGLE}]
+
+
+def scrolls(at):
+    """The script that moves the page down to the cover search (a tiny frame)."""
+    return [e for e in at.get("iframe") if "scrollIntoView" in e.proto.srcdoc]
+
+
+def test_edit_cover_moves_the_page_down_to_the_search_once(fake_backend):
+    library_of_one(fake_backend)
+    at = edit_card()
+    assert not scrolls(at)
+
+    click(at, "Edit cover")
+    [scroll] = scrolls(at)  # down to the cover search
+    first = scroll.proto.srcdoc
+
+    at.text_input(key="cover-q-1").input("Dune").run()
+    assert not scrolls(at)  # searching again leaves the page where it is
+
+    click(at, "Edit cover")  # already open, scrolled away: down to it again
+    [again] = scrolls(at)
+    assert again.proto.srcdoc != first  # a new frame, so its script runs again
 
 
 def test_an_old_change_cover_link_opens_the_picker_once(fake_backend):

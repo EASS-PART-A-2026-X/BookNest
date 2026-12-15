@@ -718,7 +718,8 @@ SITE_STYLE = """<style>
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;
  transition:none!important}}
 /* the cover picker: each cover with the book it belongs to */
-.st-key-cover_picker{background:var(--card)}
+.st-key-cover_picker{background:var(--card);
+ scroll-margin-top:72px}  /* moved into view below the top bar, title and all */
 .pick{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;
  text-align:center}
 .pick img{width:96px;height:144px;object-fit:cover;border-radius:4px;
