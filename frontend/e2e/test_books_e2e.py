@@ -57,8 +57,9 @@ def test_add_edit_delete_survive_a_reload(page: Page, base_url: str) -> None:
     in_library(page, base_url, title, "en")
     expect(page.get_by_text(title)).to_be_visible()
 
-    # edit: the genre, chosen from the list
-    open_page(page, base_url, "edit_book", "en", id=book_id)
+    # edit, on the book's own card: the genre, chosen from the list
+    open_page(page, base_url, "book", "en", id=book_id)
+    page.get_by_role("button", name=t("book.edit_all", "en")).click()
     genre = page.get_by_role("combobox", name=t("field.genre", "en"))
     genre.click()
     genre.fill("Science")
@@ -70,7 +71,8 @@ def test_add_edit_delete_survive_a_reload(page: Page, base_url: str) -> None:
     expect(page.get_by_text("Science fiction")).to_be_visible()
 
     # delete
-    open_page(page, base_url, "edit_book", "en", id=book_id)
+    open_page(page, base_url, "book", "en", id=book_id)
+    page.get_by_role("button", name=t("book.edit_all", "en")).click()
     page.get_by_role("button", name=t("delete.button", "en"), exact=True).click()
     page.get_by_role("button", name=t("delete.yes", "en")).click()
     expect(page.get_by_text(t("delete.done", "en", title=title))).to_be_visible()

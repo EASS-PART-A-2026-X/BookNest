@@ -1,7 +1,11 @@
 """The book card (?id=): one book as a page of a reading journal.
 
-In Hebrew the first column stands on the right, so the details are on the right
-and the rating and review on the left, as in the mockup. Not in the menu: a
+"Edit book" turns the card into the whole form (book_editor.py): title,
+author, cover and the rest, and deleting. "Change cover" opens the cover
+search right here.
+
+In Hebrew the first column stands on the right, so the details are on the
+right and the rating and review on the left, as in the mockup. Not in the menu: a
 cover on the home page leads here."""
 
 from datetime import date
@@ -11,8 +15,11 @@ import streamlit as st
 import api
 from analytics import track
 from api import Status
+from book_editor import book_editor, is_editing, start_editing
 from book_form import show_save_error
 from books_data import books_changed, flash, load_books, load_or_stop, show_flash
+from cover_picker import cover_picker, open_picker
+from cover_picker import is_open as picker_is_open
 from design import (
     big_cover,
     chip,
@@ -45,21 +52,35 @@ if book is None:  # deleted or mistyped
     st.page_link("views/home.py", label=t("shelf.back", lang), icon=":material/home:")
     st.stop()
 
-# Back to the shelf on one side; on the other, the full edit form for this book
+# Back to the shelf on one side; on the other, the whole book in a form
 links = st.container(
-    horizontal=True, horizontal_alignment="distribute", key="book_links"
+    horizontal=True,
+    horizontal_alignment="distribute",
+    key="card_links",  # not book_…: that is a cover overlay (design.py)
 )
 links.page_link(
     "views/home.py",
     label=t("book.back", lang),
     icon=":material/arrow_back:",
 )
-links.page_link(
-    "views/edit_book.py",
-    label=t("book.edit_all", lang),
-    icon=":material/edit:",
-    query_params={"id": str(book.id)},
-)
+editing = is_editing(book)
+if not editing and links.button(
+    t("book.edit_all", lang), icon=":material/edit:", key="edit_all"
+):
+    start_editing(book)
+    st.rerun()
+
+# An old link (?cover=1, from before the edit page left): the cover search, once
+if st.query_params.get("cover") == "1":
+    del st.query_params["cover"]
+    open_picker(book)
+
+if editing:
+    st.html(journal_heading(t("edit.title.book", lang, title=book.title)))
+    book_editor(book, lang)
+    if picker_is_open(book):
+        cover_picker(book, lang)
+    st.stop()
 
 # From "Back to my book" on the home page: open the review window once.
 # The flag leaves the address at once, so a reload does not open it again
@@ -78,12 +99,13 @@ with st.container(key="journal"):
     with about:
         st.html(big_cover(book))
         # a cover found by itself may be wrong: choose another, or add one
-        st.page_link(
-            "views/edit_book.py",
-            label=t("book.cover.change" if book.cover_url else "book.cover.add", lang),
+        if st.button(
+            t("book.cover.change" if book.cover_url else "book.cover.add", lang),
             icon=":material/image_search:",
-            query_params={"id": str(book.id), "cover": "1"},
-        )
+            key="change_cover",
+            type="tertiary",
+        ):
+            open_picker(book)
         status_label = t("field.status", lang)
         st.html(
             journal_heading(t("book.about", lang))
@@ -147,3 +169,7 @@ with st.container(key="journal"):
                     track("book_started", lang=lang)
                     flash(t("quick.started", lang, title=started.title))
                     st.rerun()
+
+# "Change cover": the search under the card, the whole width
+if picker_is_open(book):
+    cover_picker(book, lang)

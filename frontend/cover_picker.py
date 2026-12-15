@@ -11,6 +11,7 @@ import re
 from html import escape
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 import api
 from analytics import track
@@ -19,12 +20,30 @@ from books_data import books_changed, flash
 from i18n import Lang, t
 
 OPEN = "cover_picker"  # session_state: the id of the book whose picker is open
+SCROLL = "cover_picker_scroll"  # session_state: how often it was asked to open
 COLUMNS = 4
+
+# Opening the picker moves the page down to it, once. A fixed script with no
+# data in it, in a tiny frame of the page's own address: it finds the picker in
+# the page around it, waiting a moment for it to be drawn
+SCROLL_SCRIPT = (
+    "<script>(function(){const doc=window.parent.document;let n=0;"
+    "const go=()=>{const el=doc.querySelector('.st-key-cover_picker');"
+    "if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return;}"
+    "if(n++<40){setTimeout(go,50);}};go();})();</script>"
+)
 
 
 def open_picker(book: api.Book) -> None:
     st.session_state[OPEN] = book.id
+    # a new number each time: the frame is drawn anew and runs again, even when
+    # the picker is already open (the same frame twice would not run twice)
+    st.session_state[SCROLL] = st.session_state.get(SCROLL, 0) + 1
     st.session_state[query_key(book)] = f"{book.title} {book.author}"
+
+
+def close_picker() -> None:
+    st.session_state.pop(OPEN, None)
 
 
 def is_open(book: api.Book) -> bool:
@@ -100,6 +119,10 @@ def search(query: str) -> list[api.CoverChoice]:
 
 
 def cover_picker(book: api.Book, lang: Lang) -> None:
+    shown = f"{SCROLL}-shown"
+    if st.session_state.get(SCROLL, 0) != st.session_state.get(shown, 0):
+        st.session_state[shown] = st.session_state[SCROLL]
+        components.html(f"<!-- {st.session_state[SCROLL]} -->{SCROLL_SCRIPT}", height=0)
     with st.container(key="cover_picker", border=True):
         head, close = st.columns([5, 1], vertical_alignment="center")
         head.subheader(t("picker.title", lang))

@@ -21,14 +21,14 @@ BREAKS: list[tuple[str, str, str, str, str]] = [
     ),
     (
         "E2.1 edit",
-        "views/edit_book.py",
+        "book_editor.py",
         "api.update_book(book.id, changes)",
         "api.update_book(book.id, {})",
         "tests/test_book_pages.py::test_edit_sends_only_the_changed_field",
     ),
     (
         "E2.1 delete",
-        "views/edit_book.py",
+        "book_editor.py",
         "                api.delete_book(book.id)\n",
         "                None  # BREAK\n",
         "tests/test_book_pages.py::test_delete_needs_confirmation",
@@ -109,7 +109,7 @@ BREAKS: list[tuple[str, str, str, str, str]] = [
     ),
     (
         "delete, server down",
-        "views/edit_book.py",
+        "book_editor.py",
         "            except api.ApiError as exc:",
         "            except api.NotFound as exc:",
         "tests/test_book_pages.py::test_delete_with_the_server_down_keeps_the_book",

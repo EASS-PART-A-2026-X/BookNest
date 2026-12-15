@@ -48,8 +48,16 @@ def finished_book(language="en"):
     )
 
 
+# "Edit the book" and "Change cover" stand on every card; the rest follow the status
+EVERY_CARD = ("edit_all", "change_cover")
+
+
+def actions(at):
+    return [b for b in at.button if b.key not in EVERY_CARD]
+
+
 def labels(at):
-    return [b.label for b in at.button]
+    return [b.label for b in actions(at)]
 
 
 def test_card_shows_every_field_and_the_days(fake_backend):
@@ -83,7 +91,7 @@ def test_start_reading_sends_status_and_today(fake_backend):
     fake_backend.books = [book_json(2, "Wanted", status="want_to_read")]
     at = open_card(2)
 
-    at.button[0].click().run()
+    actions(at)[0].click().run()
 
     [patch] = [r for r in fake_backend.requests if r.method == "PATCH"]
     assert patch.url.path == "/books/2"
@@ -121,7 +129,7 @@ def test_edit_window_opens_with_the_review(fake_backend):
     fake_backend.books = [finished_book()]
     at = open_card(7)
 
-    at.button[0].click().run()
+    actions(at)[0].click().run()
 
     assert at.text_area[0].value == "A heist <with> magic."
     assert "Save" in labels(at)  # editing: no celebration
@@ -158,18 +166,16 @@ def test_review_window_is_not_opened_for_a_wanted_book(fake_backend):
     assert not at.text_area
 
 
-def test_card_links_to_the_full_edit_form(fake_backend):
+def test_card_offers_the_whole_form_and_a_cover(fake_backend):
     fake_backend.books = [finished_book()]
 
     at = open_card(7)
 
-    edits = [
-        (link.proto.label, link.proto.query_string)
-        for link in at.get("page_link")
-        if link.proto.page == "edit_book"
-    ]
-    # the whole form, and under the cover: the cover picker, open at once
-    assert edits == [("Edit the book", "id=7"), ("Add a cover", "id=7&cover=1")]
+    keys = {b.key: b.label for b in at.button}
+    # the whole form, and under the cover: the cover picker, here on the card
+    assert keys["edit_all"] == "Edit the book"
+    assert keys["change_cover"] == "Add a cover"
+    assert not [link for link in at.get("page_link") if link.proto.page == "edit_book"]
 
 
 def test_a_book_with_a_cover_offers_to_change_it(fake_backend):
@@ -178,8 +184,7 @@ def test_a_book_with_a_cover_offers_to_change_it(fake_backend):
 
     at = open_card(7)
 
-    labels = [link.proto.label for link in at.get("page_link")]
-    assert "Change cover" in labels
+    assert [b.label for b in at.button if b.key == "change_cover"] == ["Change cover"]
 
 
 def test_card_in_hebrew(fake_backend):

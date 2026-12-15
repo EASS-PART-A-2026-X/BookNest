@@ -235,6 +235,20 @@ def month_chart(counts: list[int], months: list[str]) -> str:
 # --- the book card (a page from a reading journal) ---
 
 
+def cover_slot(url: str, waiting: str) -> str:
+    """The cover of a book being added: the chosen image, or an empty spot
+    waiting for one. Only http(s) links are shown, and they are escaped."""
+    if url.startswith(("https://", "http://")):
+        return (
+            f'<div class="cslot has-img"><img src="{escape(url, quote=True)}" '
+            'alt="" referrerpolicy="no-referrer"></div>'
+        )
+    return (
+        f'<div class="cslot"><span aria-hidden="true">+</span>'
+        f"<small>{escape(waiting)}</small></div>"
+    )
+
+
 def big_cover(book: Book) -> str:
     """The cover that floats at the top of the book card."""
     inner = (
@@ -718,7 +732,19 @@ SITE_STYLE = """<style>
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;
  transition:none!important}}
 /* the cover picker: each cover with the book it belongs to */
-.st-key-cover_picker{background:var(--card)}
+.st-key-cover_picker{background:var(--card);
+ scroll-margin-top:72px}  /* moved into view below the top bar, title and all */
+/* "Add a book": the spot for the cover, empty (dashed) until one is chosen */
+.cslot{width:96px;height:144px;border-radius:3px 8px 8px 3px;display:flex;
+ flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ border:2px dashed #c9d3c4;background:var(--soft);color:var(--muted);
+ text-align:center;padding:8px}
+.cslot span{font-size:26px;line-height:1;color:#9aa894}
+.cslot small{font-size:12px;line-height:1.3}
+.cslot.has-img{border:0;padding:0;background:none;
+ box-shadow:0 8px 18px rgba(23,63,50,.22)}
+.cslot img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.st-key-add_picker{background:var(--card)}
 .pick{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;
  text-align:center}
 .pick img{width:96px;height:144px;object-fit:cover;border-radius:4px;
