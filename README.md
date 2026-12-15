@@ -110,7 +110,8 @@ again after short pauses), then says what happened and offers **Refresh**; nothi
 
 **Add, edit, delete.** **Add a book** shows only the fields that fit the chosen status
 (a rating only for a finished book, for example) and saves the book with the language it was added in.
-**Edit a book**: choose a book, change it, and only the changed fields are sent (PATCH).
+**Edit the book** on a book's card turns the card into the whole form (title, author,
+cover and the rest); only the changed fields are sent (PATCH). There is no separate edit page.
 **Delete** asks first ("This can't be undone") and deletes only after **Yes, delete**.
 When a save fails, the form keeps what was typed and says why, in words:
 
@@ -325,7 +326,7 @@ Base URL `http://localhost:8000`. Interactive docs at `/docs`.
 | DELETE | `/books/{id}` | 204, no body | 404 |
 | POST | `/books/{id}/find-cover` | 200, the book (its `cover_url` unchanged when nothing was found) | 404 |
 | POST | `/books/find-covers` | 200, `{"checked": n, "found": m}`: looks for a cover for every book without one | |
-| GET | `/covers?q=` | 200, up to 12 covers from Google Books and Open Library, each with its book's title and author (the edit page's "Choose a cover"); saves nothing | 422 |
+| GET | `/covers?q=` | 200, up to 12 covers from Google Books and Open Library, each with its book's title and author (the book card's "Change cover"); saves nothing | 422 |
 | GET | `/series` | 200, every series with its progress, sorted by name (filter: `language`) | 422 |
 | GET | `/series/{name}` | 200, one series with its books in position order (any letter case; filter: `language`) | 404, 422 |
 | GET | `/authors` | 200, authors with a finished book, ranked, with `is_favorite` (filter: `language`) | 422 |
@@ -381,7 +382,7 @@ And the website, with both servers running locally (backend on 8000, site on 850
 
 | Check | What to do | Expected |
 |---|---|---|
-| Add, edit, delete persist | **Add a book**, then reload; edit it on its card or **Edit a book**, reload; delete it, reload | each change is still there after the reload; the backend log shows `POST /books 201`, `PATCH 200`, `DELETE 204` |
+| Add, edit, delete persist | **Add a book**, then reload; edit it on its card (**Edit the book**), reload; delete it, reload | each change is still there after the reload; the backend log shows `POST /books 201`, `PATCH 200`, `DELETE 204` |
 | Server stopped | stop the backend (**Ctrl+C**), then press **Refresh** on **All books** | a spinner while it tries again (about 75 s), then "Can't reach the BookNest server" with what to do; no traceback |
 | Server back | start the backend again, press **Refresh** | the books are back, no error |
 | Lost reply | (covered by `test_lost_reply_says_may_have_been_saved_and_keeps_the_form`) | "This may have been saved" and the form keeps what was typed |
@@ -408,11 +409,12 @@ backend/
 frontend/
   streamlit_app.py     page setup, the language button, the menu and navigation
   views/               the pages: home.py (the bookcase), library.py (all books, search),
-                       book.py (one book's card), add_book.py, edit_book.py, series.py,
+                       book.py (one book's card), add_book.py, series.py,
                        statistics.py
   api.py               the only module that calls the backend; checks replies, names failures
   books_data.py        the cached data every page shares, error messages, after-save messages
   book_form.py         the add/edit form, and how a failed save is shown
+  book_editor.py       editing a book on its card: save only the changes, delete after "Yes"
   quick.py             the "I started a new book" and "I finished it" windows
   cover_picker.py      choosing a book's cover
   bookcase_view.py     the home page bookcase: shelves, arrows, a link on every book

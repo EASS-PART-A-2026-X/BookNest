@@ -22,7 +22,7 @@ FAILURES = {
 
 def test_every_page_is_covered():
     # a new page must be added to this test by existing in views/
-    assert len(PAGES) >= 7
+    assert len(PAGES) >= 6  # editing moved into the book card: no edit page
 
 
 @pytest.mark.parametrize("failure", FAILURES)

@@ -27,6 +27,10 @@ def open_picker(book: api.Book) -> None:
     st.session_state[query_key(book)] = f"{book.title} {book.author}"
 
 
+def close_picker() -> None:
+    st.session_state.pop(OPEN, None)
+
+
 def is_open(book: api.Book) -> bool:
     return st.session_state.get(OPEN) == book.id
 

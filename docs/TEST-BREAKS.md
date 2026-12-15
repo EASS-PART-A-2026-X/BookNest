@@ -19,8 +19,8 @@ the line to break has moved (then the script needs updating).
 | Requirement | What is broken | File | Tests that fail |
 |---|---|---|---|
 | E2.1 add | The library isn't told about the new book (cache not cleared) | `views/add_book.py` | `test_add_book_saves_it_in_the_chosen_language_and_opens_its_card` |
-| E2.1 edit | Saving sends no changes | `views/edit_book.py` | `test_edit_sends_only_the_changed_field` |
-| E2.1 delete | "Yes, delete" doesn't send the delete | `views/edit_book.py` | `test_delete_needs_confirmation` |
+| E2.1 edit | Saving sends no changes | `book_editor.py` | `test_edit_sends_only_the_changed_field` |
+| E2.1 delete | "Yes, delete" doesn't send the delete | `book_editor.py` | `test_delete_needs_confirmation` |
 | E2.2 | The empty library shows no message | `views/library.py` | `test_empty_library_says_what_to_do_first` |
 | E2.3 | Server down is treated as an unknown error | `api.py` | `test_server_down_shows_a_next_step` |
 | E2.4 | A 422 loses the field name | `forms.py` | `test_add_book_shows_422_in_words_and_keeps_the_values`, `test_edit_shows_422_in_words` |
@@ -31,7 +31,7 @@ the line to break has moved (then the script needs updating).
 | X2 | A reply in the wrong shape is not checked | `api.py` | `test_add_book_reply_that_is_not_a_book_is_clear` |
 | X3 | The book list cache isn't cleared after a change | `books_data.py` | `test_add_book_saves_it_in_the_chosen_language_and_opens_its_card` |
 | No traceback | A 500 crashes the page instead of a message | `books_data.py` | `test_no_page_shows_a_traceback` (6 page cases) |
-| Delete fails | A delete with the server down shows no message | `views/edit_book.py` | `test_delete_with_the_server_down_keeps_the_book` |
+| Delete fails | A delete with the server down shows no message | `book_editor.py` | `test_delete_with_the_server_down_keeps_the_book` |
 | X11 | Analytics sends without a key | `analytics.py` | `test_without_a_key_nothing_is_made_or_sent` |
 
 ## e2e in a browser (task 10): 3 of 3 caught
@@ -42,8 +42,8 @@ First run in PR #30; run again on 29 Nov 2026 on `main` after the one-library ch
 
 | Requirement | What is broken | File | Test that fails |
 |---|---|---|---|
-| E2.1 edit | Saving an edit drops the genre | `views/edit_book.py` | `test_add_edit_delete_survive_a_reload` |
-| E2.1 delete | "Yes, delete" sends nothing | `views/edit_book.py` | `test_add_edit_delete_survive_a_reload` |
+| E2.1 edit | Saving an edit drops the genre | `book_editor.py` | `test_add_edit_delete_survive_a_reload` |
+| E2.1 delete | "Yes, delete" sends nothing | `book_editor.py` | `test_add_edit_delete_survive_a_reload` |
 | The finish window | "I finished it" doesn't save | `quick.py` | `test_start_and_finish_windows_save` |
 
 Earlier PRs ran their own breaks too (for example PR #19 for the waking server and

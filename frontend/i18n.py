@@ -140,7 +140,6 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "empty.add": {"he": "הוספת הספר הראשון", "en": "Add your first book"},
     # --- navigation ---
     "nav.add": {"he": "הוספת ספר", "en": "Add a book"},
-    "nav.edit": {"he": "עריכת ספר", "en": "Edit a book"},
     "nav.series": {"he": "הסדרות שלי", "en": "My series"},
     "nav.stats": {"he": "סיפור הקריאה שלי", "en": "My reading story"},
     # --- the sidebar ---
@@ -212,10 +211,6 @@ TEXTS: dict[str, dict[Lang, str]] = {
     },
     "shelf.back": {"he": "חזרה לספרייה", "en": "Back to my library"},
     "add.eyebrow": {"he": "עוד עולם נכנס למדף", "en": "Another world joins the shelf"},
-    "edit.eyebrow": {
-        "he": "לדייק, לשנות, להוסיף מחשבה",
-        "en": "Refine, change, add a thought",
-    },
     # --- the book card ---
     "shelf.open": {"he": "לכרטיס הספר", "en": "Open the book card"},
     "case.gap": {"he": "עוד לא נקרא", "en": "Not read yet"},
@@ -590,10 +585,10 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "add.to_library": {"he": "לספרייה", "en": "Go to the library"},
     "add.done": {"he": "'{title}' נוסף לספרייה", "en": "'{title}' was added"},
     # --- edit ---
-    "edit.title": {"he": "עריכת ספר", "en": "Edit a book"},
-    "edit.choose": {"he": "איזה ספר?", "en": "Which book?"},
-    "edit.choose.placeholder": {"he": "בחרו ספר", "en": "Choose a book"},
     "edit.save": {"he": "שמירת השינויים", "en": "Save changes"},
+    "edit.cancel": {"he": "ביטול השינויים", "en": "Discard changes"},
+    "edit.cover": {"he": "עריכת כריכה", "en": "Edit cover"},
+    "edit.title.book": {"he": "עריכת '{title}'", "en": "Editing '{title}'"},
     "edit.nothing": {"he": "אין שינויים לשמירה", "en": "Nothing changed"},
     "edit.done": {"he": "'{title}' נשמר", "en": "'{title}' was saved"},
     "edit.finished": {

@@ -1,4 +1,5 @@
-# Testing strategy for the Add and Edit pages (AppTest, fake backend).
+# Testing strategy for adding a book, and editing one on its card (AppTest, fake
+# backend).
 #   add:     saved in the chosen language, a message and an empty form; the
 #            library shows it at once
 #            | 422 in words with the field name, the form keeps what was typed
@@ -9,12 +10,15 @@
 #            | 500 on save: a server bug, the form is kept | a reply that is not
 #            a book: a clear message, the form is kept | 502 from the proxy on
 #            save: "may have been saved"
-#   edit:    only the changed field is sent | no change sends nothing
+#   edit:    "Edit the book" turns the card into the form, the cover on top;
+#            Discard turns it back
+#            | only the changed field is sent | no change sends nothing
 #            | finishing a book celebrates | the book is gone (404) -> friendly
 #            | 422 in words | 409 is friendly
 #   delete:  the first click only asks | Cancel keeps the book | Yes deletes it
-#            and the page asks for a book again | server down: the book stays
-#   covers:  pasting a link sends only that | "Choose a cover" searches the
+#            and goes home | server down: the book stays
+#   covers:  pasting a link sends only that | "Edit cover" (beside the cover
+#            in the form) searches the
 #            title and author, shows each cover with its book, and "Use this
 #            cover" saves it | the search can be changed | nothing found says
 #            what to try | the current cover can't be chosen again | "Remove"
@@ -70,10 +74,17 @@ def fill_add_form(at, title="Dune", author="Frank Herbert"):
     return at
 
 
-def choose(at, book_id):
-    at.selectbox(key="edit_book").select(book_id).run()
+def edit_card(book_id=1, **params):
+    """The book card of `book_id`, turned into the edit form."""
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.query_params["lang"] = "English"
+    at.query_params["id"] = str(book_id)
+    for name, value in params.items():
+        at.query_params[name] = value
+    at.run()
+    at.switch_page("views/book.py").run()
     assert not at.exception, at.exception
-    return at
+    return click(at, "Edit the book")
 
 
 # --- add ---
@@ -229,22 +240,28 @@ def library_of_one(fake_backend, **fields):
     fake_backend.books = [book_json(1, "Dune", author="Frank Herbert", **fields)]
 
 
-def test_edit_link_from_a_book_card_chooses_that_book(fake_backend):
+def test_edit_turns_the_card_into_the_form_and_cancel_back(fake_backend):
     fake_backend.books = [book_json(1, "Dune"), book_json(2, "Emma")]
-    at = AppTest.from_file(APP, default_timeout=30)
-    at.query_params["lang"] = "English"
-    at.query_params["id"] = "2"
-    at.run()
-    at.switch_page("views/edit_book.py").run()
 
-    assert at.selectbox(key="edit_book").value == 2
+    at = edit_card(2)
+
     assert at.text_input(key="edit-2-title").value == "Emma"
-    assert "id" not in at.query_params  # choosing another book is not undone
+    assert not [b for b in at.button if b.label == "Edit the book"]
+    # the cover stands at the top of the form, "Edit cover" beside it
+    assert any(e.value.startswith('<div class="cover') for e in at.html)
+    assert at.button(key="find_cover").label == "Edit cover"
+    at.text_input(key="edit-2-title").input("Emma!").run()
+    click(at, "Discard changes")
+
+    assert not at.text_input  # the card again
+    assert fake_backend.sent("PATCH") == []
+    click(at, "Edit the book")  # starts again from what the server holds
+    assert at.text_input(key="edit-2-r1-title").value == "Emma"
 
 
 def test_edit_sends_only_the_changed_field(fake_backend):
     library_of_one(fake_backend, rating=3, genre="Science fiction")
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
 
     at.feedback(key="edit-1-rating").set_value(4)  # the 5th star
     click(at, "Save changes")
@@ -255,7 +272,7 @@ def test_edit_sends_only_the_changed_field(fake_backend):
 
 def test_edit_without_changes_sends_nothing(fake_backend):
     library_of_one(fake_backend, rating=3)
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
 
     click(at, "Save changes")
 
@@ -265,7 +282,7 @@ def test_edit_without_changes_sends_nothing(fake_backend):
 
 def test_finishing_a_book_celebrates(fake_backend):
     library_of_one(fake_backend, status="reading", started_at="2026-11-01")
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
 
     at.segmented_control(key="edit-1-status").set_value(Status.FINISHED).run()
     click(at, "Save changes")
@@ -277,7 +294,7 @@ def test_finishing_a_book_celebrates(fake_backend):
 
 def test_genre_is_chosen_from_the_list(fake_backend):
     library_of_one(fake_backend)
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
 
     at.selectbox(key="edit-1-genre").select("science_fiction").run()
     click(at, "Save changes")
@@ -289,7 +306,7 @@ def test_a_free_text_genre_from_before_the_list_is_no_change(fake_backend):
     # "Fantasy" typed before the list is the list's "fantasy": saving without
     # touching anything sends nothing, and the box shows it
     library_of_one(fake_backend, genre="Fantasy")
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
 
     assert at.selectbox(key="edit-1-genre").value == "fantasy"
     click(at, "Save changes")
@@ -299,7 +316,7 @@ def test_a_free_text_genre_from_before_the_list_is_no_change(fake_backend):
 
 def test_pasting_a_cover_link_sends_only_that(fake_backend):
     library_of_one(fake_backend)
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
 
     at.text_input(key="edit-1-cover_url").input("https://example.com/dune.jpg")
     click(at, "Save changes")
@@ -317,8 +334,8 @@ def choice(url, title="Dune", author="Frank Herbert", source="Google Books"):
 
 def open_picker(fake_backend, **fields):
     library_of_one(fake_backend, **fields)
-    at = choose(open_page("views/edit_book.py"), 1)
-    return click(at, "Choose a cover")
+    at = edit_card()
+    return click(at, "Edit cover")
 
 
 def picker_covers(at):
@@ -379,18 +396,33 @@ def test_the_current_cover_cannot_be_chosen_again(fake_backend):
     assert current.label == "Current cover" and current.disabled
 
 
-def test_change_cover_link_opens_the_picker(fake_backend):
+def test_change_cover_on_the_card_opens_the_picker(fake_backend):
     library_of_one(fake_backend)
     fake_backend.cover_choices["Dune Frank Herbert"] = [choice(GOOGLE)]
     at = AppTest.from_file(APP, default_timeout=30)
     at.query_params["lang"] = "English"
+    at.query_params["id"] = "1"
     at.run()
-    at.switch_page("views/edit_book.py")
+    at.switch_page("views/book.py").run()
+
+    click(at, "Add a cover")  # no form needed
+
+    assert at.text_input(key="cover-q-1").value == "Dune Frank Herbert"
+    assert len(picker_covers(at)) == 1
+    click(at, "Use this cover")
+    assert fake_backend.sent("PATCH") == [{"cover_url": GOOGLE}]
+
+
+def test_an_old_change_cover_link_opens_the_picker_once(fake_backend):
+    library_of_one(fake_backend)
+    fake_backend.cover_choices["Dune Frank Herbert"] = [choice(GOOGLE)]
+    at = AppTest.from_file(APP, default_timeout=30)
+    at.query_params["lang"] = "English"
     at.query_params["id"] = "1"
     at.query_params["cover"] = "1"
     at.run()
+    at.switch_page("views/book.py").run()
 
-    assert at.text_input(key="cover-q-1").value == "Dune Frank Herbert"
     assert len(picker_covers(at)) == 1
     assert "cover" not in at.query_params  # once: a reload does not reopen it
 
@@ -400,7 +432,7 @@ def test_a_hebrew_search_with_nothing_offers_english(fake_backend):
     fake_backend.cover_choices["Heartless Marissa Meyer"] = [
         choice(GOOGLE, "Heartless", "Marissa Meyer")
     ]
-    at = click(choose(open_page("views/edit_book.py"), 1), "Choose a cover")
+    at = click(edit_card(), "Edit cover")
     assert not picker_covers(at)
 
     at.text_input(key="cover-en-1").input("Heartless Marissa Meyer")
@@ -442,7 +474,7 @@ def test_choose_a_cover_with_the_server_down(fake_backend):
 
 def test_edit_a_book_that_is_gone_is_friendly(fake_backend):
     library_of_one(fake_backend, rating=3)
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
     fake_backend.books.clear()  # deleted in another window
 
     at.feedback(key="edit-1-rating").set_value(4)
@@ -455,7 +487,7 @@ def test_edit_a_book_that_is_gone_is_friendly(fake_backend):
 
 def test_edit_shows_422_in_words(fake_backend):
     library_of_one(fake_backend, rating=3)
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
     fake_backend.fail = on_writes(
         answer(
             422,
@@ -482,7 +514,7 @@ def test_edit_shows_422_in_words(fake_backend):
 
 def test_edit_409_is_friendly(fake_backend):
     library_of_one(fake_backend, series_name="Dune", series_position=2)
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
     fake_backend.fail = on_writes(answer(409, {"detail": "Position 1 is taken"}))
 
     at.number_input(key="edit-1-series_position").set_value(1)
@@ -497,7 +529,7 @@ def test_edit_409_is_friendly(fake_backend):
 
 def test_delete_needs_confirmation(fake_backend):
     library_of_one(fake_backend)
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
 
     click(at, "Delete")
     assert fake_backend.sent("DELETE") == []  # the first click only asks
@@ -514,21 +546,21 @@ def test_delete_needs_confirmation(fake_backend):
     assert [toast.value for toast in at.toast] == ["'Dune' was deleted"]
 
 
-def test_after_delete_the_chooser_is_empty(fake_backend):
+def test_after_delete_the_home_page_opens(fake_backend):
     fake_backend.books = [book_json(1, "Dune"), book_json(2, "Emma")]
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
 
     click(at, "Delete")
     click(at, "Yes, delete")
 
-    assert at.selectbox(key="edit_book").value is None
-    assert at.selectbox(key="edit_book").options == ["Emma · Brandon Sanderson"]
-    assert not at.text_input  # no form until a book is chosen
+    assert [b["title"] for b in fake_backend.books] == ["Emma"]
+    assert not at.text_input  # no form: the home page
+    assert "Dune" not in str([e.value for e in at.markdown])
 
 
 def test_delete_with_the_server_down_keeps_the_book(fake_backend):
     library_of_one(fake_backend)
-    at = choose(open_page("views/edit_book.py"), 1)
+    at = edit_card()
     fake_backend.fail = on_writes(refuse)
 
     click(at, "Delete")

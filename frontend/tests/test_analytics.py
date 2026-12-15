@@ -167,11 +167,11 @@ def test_adding_a_book_sends_no_title(fake_backend, posthog):
 
 def test_editing_sends_field_names_only(fake_backend, posthog):
     fake_backend.books = [book_json(1, "Dune", rating=3)]
-    at = open_app("views/edit_book.py")
-    at.selectbox(key="edit_book").select(1).run()
+    at = open_app("views/book.py", id="1")
+    at.button(key="edit_all").click().run()
     at.text_input(key="edit-1-title").input("Dune Messiah")
 
-    at.button[0].click().run()
+    at.button(key="save").click().run()
 
     assert posthog.last("book_updated") == {"fields": ["title"], "lang": "en"}
     assert "Messiah" not in str(posthog.events)
@@ -181,7 +181,7 @@ def test_start_reading_is_counted(fake_backend, posthog):
     fake_backend.books = [book_json(2, "Wanted", status="want_to_read")]
     at = open_app("views/book.py", id="2")
 
-    at.button[0].click().run()
+    at.button(key="book_start").click().run()
 
     assert posthog.last("book_started") == {"lang": "en"}
 
