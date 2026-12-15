@@ -36,6 +36,13 @@ body > div:not(#root), body > div:not(#root) * { direction: rtl; }
 /* Streamlit hides a closed menu by moving it left, which on the right side
    leaves it over the page (phones): hide it instead */
 [data-testid="stSidebar"][data-collapsed="true"] { visibility: hidden; }
+/* ...and the button that opens it stands on the right too */
+[data-testid="stHeader"] { direction: rtl; }
+/* ...so its arrows point the way it moves: closing to the right, opening to
+   the left (Streamlit draws them for a menu on the left) */
+[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"],
+[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"] {
+  transform: scaleX(-1); }
 .stMain [data-testid="stDataFrame"] { direction: ltr; }
 /* Streamlit aligns text left by itself: in Hebrew it starts on the right,
    on the page, in the menu and in windows */
@@ -191,7 +198,7 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "en": "Every book you loved, every thought you kept, and the stories "
         "still waiting just for you.",
     },
-    "hero.button": {"he": "חוזרים לסיפור שלי", "en": "Back to my story"},
+    "hero.button": {"he": "חזרה לספר שלי", "en": "Back to my book"},
     "home.read_total": {"he": "בסך הכול: {n}", "en": "In all: {n}"},
     "home.series": {"he": "סדרה פעילה", "en": "Active series"},
     "home.series.none": {"he": "אין סדרה באמצע", "en": "No series in progress"},
@@ -203,31 +210,28 @@ TEXTS: dict[str, dict[Lang, str]] = {
         "he": "אוסף של עולמות, כולם שלך",
         "en": "A collection of worlds, all yours",
     },
-    "shelf.title": {"he": "על המדף שלך", "en": "On your shelf"},
-    "shelf.count": {"he": "{count} ספרים", "en": "{count} books"},
-    "shelf.label": {"he": "מדף", "en": "Shelf"},
-    "shelf.tab": {"he": "{name} {count}", "en": "{name} {count}"},
-    "shelf.all": {"he": "הכול", "en": "All"},
-    "shelf.finished": {"he": "קראתי", "en": "Read"},
-    "shelf.reading": {"he": "בקריאה", "en": "Reading"},
-    "shelf.want": {"he": "רוצה לקרוא", "en": "Want to read"},
-    "sort.label": {"he": "סדר המדף", "en": "Shelf order"},
-    "sort.added": {"he": "נוספו לאחרונה", "en": "Recently added"},
-    "sort.title": {"he": "לפי שם", "en": "By title"},
-    "sort.rating": {"he": "לפי דירוג", "en": "By rating"},
     "shelf.back": {"he": "חזרה לספרייה", "en": "Back to my library"},
     "add.eyebrow": {"he": "עוד עולם נכנס למדף", "en": "Another world joins the shelf"},
     "edit.eyebrow": {
         "he": "לדייק, לשנות, להוסיף מחשבה",
         "en": "Refine, change, add a thought",
     },
-    "shelf.empty.title": {"he": "אין כאן ספרים כרגע", "en": "No books here yet"},
-    "shelf.empty.body": {
-        "he": "כשתוסיפו ספר עם הסטטוס הזה, הוא יופיע במדף.",
-        "en": "Add a book with this status and it appears on this shelf.",
-    },
     # --- the book card ---
     "shelf.open": {"he": "לכרטיס הספר", "en": "Open the book card"},
+    "case.gap": {"he": "עוד לא נקרא", "en": "Not read yet"},
+    "case.eyebrow": {"he": "כל מה שכבר קראתי", "en": "Everything I've read"},
+    "case.title": {"he": "על המדפים", "en": "On the shelves"},
+    "case.all": {"he": "לכל הספרים", "en": "All books"},
+    "case.invite": {
+        "he": "המדף הזה מחכה לספרים הבאים שלך",
+        "en": "This shelf is waiting for your next books",
+    },
+    "case.next": {"he": "להמשך המדף", "en": "More on this shelf"},
+    "case.prev": {"he": "אחורה במדף", "en": "Back along this shelf"},
+    "side.reading": {"he": "בקריאה עכשיו", "en": "Reading now"},
+    "side.reading.none": {"he": "אין ספר בקריאה כרגע", "en": "Nothing being read"},
+    "side.want": {"he": "רוצה לקרוא · {count}", "en": "Want to read · {count}"},
+    "side.want.none": {"he": "הרשימה ריקה", "en": "The list is empty"},
     "book.kicker": {"he": "כרטיס ספר", "en": "Book card"},
     "book.back": {"he": "חזרה למדף", "en": "Back to the shelf"},
     "book.edit_all": {"he": "עריכת הספר", "en": "Edit the book"},

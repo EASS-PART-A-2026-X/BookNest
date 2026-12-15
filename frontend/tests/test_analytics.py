@@ -7,7 +7,7 @@
 #             own errors reach the log
 #   safety:   an unknown event name raises (a typo fails a test) | PostHog
 #             failing breaks nothing
-#   pages:    a page is counted once, not on every rerun | a shelf tab click
+#   pages:    a page is counted once, not on every rerun | a shelf arrow click
 #             | adding a book (no title sent) | editing (field names only)
 #             | "Start reading" | the server down -> error_shown "unavailable"
 import logging
@@ -143,13 +143,13 @@ def test_moving_to_another_page_counts_it(fake_backend, posthog):
     assert pages == ["home", "statistics"]
 
 
-def test_shelf_tab_is_counted(fake_backend, posthog):
-    fake_backend.books = [book_json(1, "Done")]
+def test_shelf_arrow_is_counted(fake_backend, posthog):
+    fake_backend.books = [book_json(n, f"Book {n}") for n in range(1, 11)]
     at = open_app()
 
-    at.segmented_control(key="shelf_tab").set_value("finished").run()
+    at.button(key="case_next_0").click().run()
 
-    assert posthog.last("shelf_filtered") == {"shelf": "finished"}
+    assert posthog.last("shelf_turned") == {"direction": "next"}
 
 
 def test_adding_a_book_sends_no_title(fake_backend, posthog):

@@ -51,33 +51,23 @@ def series_books(books: list[Book], name: str) -> list[Book]:
     )
 
 
-# --- the shelf on the home page: status tabs and order ---
-
-SHELVES: dict[str, tuple[Status, ...]] = {
-    "all": tuple(Status),
-    "reading": (Status.READING,),
-    "finished": (Status.FINISHED,),
-    # what is still ahead, including books that are not out yet
-    "want": (Status.WANT_TO_READ, Status.UNRELEASED),
-}
-ORDERS = ("added", "title", "rating")
+# --- the two small cards under the bookcase: books not on the shelves yet ---
 
 
-def shelf_books(books: list[Book], shelf: str) -> list[Book]:
-    """The books under one status tab (a key of SHELVES)."""
-    return [book for book in books if book.status in SHELVES[shelf]]
-
-
-def sort_books(books: list[Book], order: str) -> list[Book]:
-    """The shelf in one of ORDERS: newest first, by title, or best rated first
-    (unrated books last; ties by title)."""
-    if order == "title":
-        return sorted(books, key=lambda book: book.title.casefold())
-    if order == "rating":
-        return sorted(
-            books, key=lambda book: (-(book.rating or 0), book.title.casefold())
-        )
+def _newest_first(books: list[Book]) -> list[Book]:
     return sorted(books, key=lambda book: (book.created_at, book.id), reverse=True)
+
+
+def reading_books(books: list[Book]) -> list[Book]:
+    """The books I'm reading now, the latest added first."""
+    return _newest_first([b for b in books if b.status == Status.READING])
+
+
+def want_books(books: list[Book]) -> list[Book]:
+    """What is still ahead, books that are not out yet included; the latest
+    added first."""
+    ahead = (Status.WANT_TO_READ, Status.UNRELEASED)
+    return _newest_first([b for b in books if b.status in ahead])
 
 
 def finished_total(books: list[Book]) -> int:
@@ -99,6 +89,165 @@ def current_book(books: list[Book]) -> Book | None:
 def current_series(series: list[SeriesSummary]) -> SeriesSummary | None:
     """The first series I'm in the middle of: one book read and a next one."""
     return next((s for s in series if s.read_count > 0 and s.next_to_read), None)
+
+
+# --- the bookcase on the home page: finished books, by author and series ---
+
+
+@dataclass(frozen=True)
+class Gap:
+    """Series books not read yet, between read ones: one empty place on the
+    shelf for the run of positions first..last (first == last for one book)."""
+
+    first: int
+    last: int
+
+
+@dataclass(frozen=True)
+class SeriesRun:
+    """One series on the shelf: its read books in order, with gaps where a
+    book was not read yet. Books without a position stand at the end."""
+
+    name: str
+    slots: list[Book | Gap]
+
+
+@dataclass(frozen=True)
+class AuthorShelf:
+    """One author's corner of the bookcase: their series, then the books
+    outside any series, oldest finish first (no finish date last)."""
+
+    author: str
+    series: list[SeriesRun]
+    single: list[Book]
+
+
+def _key(text: str) -> str:
+    """Names match in any letter case and with spaces around them."""
+    return text.strip().casefold()
+
+
+def _series_run(name: str, books: list[Book]) -> SeriesRun:
+    placed = sorted(
+        (b.series_position, b.id, b) for b in books if b.series_position is not None
+    )
+    slots: list[Book | Gap] = []
+    expected = 1  # the next position the shelf is waiting for
+    for position, _, book in placed:
+        if position > expected:
+            slots.append(Gap(expected, position - 1))
+        slots.append(book)
+        expected = max(expected, position + 1)
+    unnumbered = [b for b in books if b.series_position is None]
+    unnumbered.sort(key=lambda b: b.id)
+    slots += unnumbered
+    return SeriesRun(name, slots)
+
+
+def bookcase(books: list[Book]) -> list[AuthorShelf]:
+    """The finished books, arranged for the shelves: authors in alphabetical
+    order, each with their series (alphabetical) and then their other books.
+    An author or series written in two letter cases is one, shown as first
+    seen."""
+    authors: dict[str, list[Book]] = {}
+    for book in _finished(books):
+        authors.setdefault(_key(book.author), []).append(book)
+
+    shelves = []
+    for key in sorted(authors):
+        own = authors[key]
+        series: dict[str, list[Book]] = {}
+        for book in own:
+            if book.series_name:
+                series.setdefault(_key(book.series_name), []).append(book)
+        runs = [
+            _series_run((series[name][0].series_name or "").strip(), series[name])
+            for name in sorted(series)
+        ]
+        single = sorted(
+            (b for b in own if not b.series_name),
+            key=lambda b: (b.finished_at is None, b.finished_at or date.min, b.id),
+        )
+        shelves.append(AuthorShelf(own[0].author.strip(), runs, single))
+    return shelves
+
+
+# A shelf shows this many places (books and empty places) at once; a longer
+# shelf turns with arrows. The bookcase has this many shelves at most, so a big
+# library does not make a long page
+SHELF_PLACES = 7
+CASE_SHELVES = 3
+
+
+def places(author: AuthorShelf) -> int:
+    """How many places an author takes on a shelf: books and empty places."""
+    return sum(len(run.slots) for run in author.series) + len(author.single)
+
+
+def _balanced(sizes: list[int], parts: int) -> list[int]:
+    """Where to cut `sizes` into `parts` runs in a row, so the biggest run is
+    as small as it can be: the index each run after the first starts at."""
+    n = len(sizes)
+    total = [0]
+    for size in sizes:
+        total.append(total[-1] + size)
+    # best[k][j]: the biggest run when the first j sizes make k runs
+    best = [[float("inf")] * (n + 1) for _ in range(parts + 1)]
+    cut = [[0] * (n + 1) for _ in range(parts + 1)]
+    best[0][0] = 0
+    for k in range(1, parts + 1):
+        for j in range(k, n + 1):
+            for i in range(k - 1, j):
+                biggest = max(best[k - 1][i], total[j] - total[i])
+                if biggest < best[k][j]:
+                    best[k][j], cut[k][j] = biggest, i
+    starts, j = [], n
+    for k in range(parts, 1, -1):
+        j = cut[k][j]
+        starts.append(j)
+    return starts[::-1]
+
+
+def case_shelves(case: list[AuthorShelf]) -> list[list[AuthorShelf]]:
+    """The authors on the shelves, in their order, never one author on two
+    shelves: as few shelves as can hold everyone without arrows, up to
+    CASE_SHELVES; past that the shelves are as even as they can be."""
+    sizes = [places(author) for author in case]
+    shelves: list[list[AuthorShelf]] = []
+    for parts in range(1, min(CASE_SHELVES, len(case)) + 1):
+        edges = [0, *_balanced(sizes, parts), len(case)]
+        shelves = [case[a:b] for a, b in zip(edges, edges[1:], strict=False)]
+        if max(sum(places(a) for a in shelf) for shelf in shelves) <= SHELF_PLACES:
+            break
+    return shelves
+
+
+def shelf_pages(shelf: list[AuthorShelf]) -> int:
+    """How many turns of the arrows one shelf has: 1 for a shelf that fits."""
+    return max(1, -(-sum(places(author) for author in shelf) // SHELF_PLACES))
+
+
+def shelf_page(shelf: list[AuthorShelf], page: int) -> list[AuthorShelf]:
+    """The part of one shelf seen at once: places page*SHELF_PLACES onward, at
+    most SHELF_PLACES. An author or series cut by the edge shows on both turns,
+    each with its own name plate or series line."""
+    start, end = page * SHELF_PLACES, (page + 1) * SHELF_PLACES
+    seen, before = [], 0  # before: places of the shelf before this author/run
+
+    def cut[T](items: list[T]) -> list[T]:
+        return items[max(0, start - before) : max(0, end - before)]
+
+    for author in shelf:
+        runs = []
+        for run in author.series:
+            if slots := cut(run.slots):
+                runs.append(SeriesRun(run.name, slots))
+            before += len(run.slots)
+        single = cut(author.single)
+        before += len(author.single)
+        if runs or single:
+            seen.append(AuthorShelf(author.author, runs, single))
+    return seen
 
 
 # --- the Statistics page ---
@@ -207,15 +356,6 @@ def status_counts(books: list[Book]) -> list[tuple[Status, int]]:
     """How many books have each status, in the order of the status buttons."""
     counts = Counter(book.status for book in books)
     return [(status, counts[status]) for status in Status]
-
-
-def shelf_of(status: Status) -> str:
-    """The shelf (a key of SHELVES) a book with this status stands on."""
-    return next(
-        shelf
-        for shelf, statuses in SHELVES.items()
-        if shelf != "all" and status in statuses
-    )
 
 
 # --- the book card ---

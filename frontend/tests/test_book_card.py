@@ -132,7 +132,6 @@ def test_start_window_opens_with_its_fields(fake_backend):
     fake_backend.books = [book_json(1, "Reading", status="reading")]
     at = AppTest.from_file(APP, default_timeout=30)
     at.query_params["lang"] = "English"
-    at.query_params["shelf"] = "reading"
     at.run()
 
     at.button(key="quick_start").click().run()

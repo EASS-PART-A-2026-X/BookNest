@@ -3,13 +3,19 @@
 #   average:   only rated books | None when nothing is rated
 #   active:    started with a next book counts | finished series, not started, no
 #   series:    any letter case | position order, no position last
-#   shelves:   each tab has its statuses; "want" includes unreleased; "all" all
-#   order:     newest first | by title, any case | best rated first, unrated last
+#   cards:     reading now | want to read includes unreleased | newest first
 #   current:   the first started series with a next book | None
 #   top lists: finished books only, most first, a tie keeps the first seen
 #   days:      average of reading_days, books without them skipped | None
 #   per year / ratings / statuses: counted, in a fixed order, zeros kept
-#   shelf_of:  every status has a shelf
+#   bookcase:  finished books only | authors alphabetical, any letter case is one
+#              | series in position order, then books without a position
+#              | unread positions become one gap per run, also before the first
+#              | two editions at one position stand together | other books after
+#              the series, oldest finish first, no date last | empty library
+#   shelves:   a small case is one shelf | as few shelves as fit 7 each | at
+#              most 3, as even as they can be | an author is never split
+#              | pages of 7 places | a page cuts a series and shows both parts
 #   period:    years newest first | one year or all finished | the pace year
 #              | per month | five stars newest first | rated count
 #   reading time: finished with both dates | reading (today minus start)
@@ -18,9 +24,14 @@ from datetime import date
 
 from api import Book, SeriesSummary, Status
 from stats import (
+    AuthorShelf,
+    Gap,
+    SeriesRun,
     active_series,
     average_days,
     average_rating,
+    bookcase,
+    case_shelves,
     current_series,
     finished_by_author,
     finished_by_genre,
@@ -33,14 +44,15 @@ from stats import (
     rated,
     rating_counts,
     read_this_year,
+    reading_books,
     reading_now,
     reading_time,
     series_books,
-    shelf_books,
-    shelf_of,
-    sort_books,
+    shelf_page,
+    shelf_pages,
     status_counts,
     top,
+    want_books,
 )
 from tests.conftest import book_json, series_json
 
@@ -111,7 +123,7 @@ def test_series_books_any_letter_case_in_position_order():
 # --- shelves and the home page ---
 
 
-def test_each_shelf_holds_its_statuses():
+def test_the_cards_hold_reading_and_still_ahead():
     books = [
         book(1, status="finished"),
         book(2, status="reading"),
@@ -119,37 +131,18 @@ def test_each_shelf_holds_its_statuses():
         book(4, status="unreleased"),
     ]
 
-    assert [b.id for b in shelf_books(books, "finished")] == [1]
-    assert [b.id for b in shelf_books(books, "reading")] == [2]
-    assert [b.id for b in shelf_books(books, "want")] == [3, 4]  # still ahead
-    assert [b.id for b in shelf_books(books, "all")] == [1, 2, 3, 4]
+    assert [b.id for b in reading_books(books)] == [2]
+    assert [b.id for b in want_books(books)] == [4, 3]  # not out yet: still ahead
 
 
-def test_shelf_order_newest_first():
+def test_the_cards_show_the_newest_first():
     books = [
-        book(1, created_at="2026-01-01T10:00:00Z"),
-        book(2, created_at="2026-03-01T10:00:00Z"),
-        book(3, created_at="2026-02-01T10:00:00Z"),
+        book(1, status="want_to_read", created_at="2026-01-01T10:00:00Z"),
+        book(2, status="want_to_read", created_at="2026-03-01T10:00:00Z"),
+        book(3, status="want_to_read", created_at="2026-02-01T10:00:00Z"),
     ]
 
-    assert [b.id for b in sort_books(books, "added")] == [2, 3, 1]
-
-
-def test_shelf_order_by_title_ignores_case():
-    books = [book(1, title="b"), book(2, title="C"), book(3, title="A")]
-
-    assert [b.id for b in sort_books(books, "title")] == [3, 1, 2]
-
-
-def test_shelf_order_by_rating_puts_unrated_last():
-    books = [
-        book(1, title="Unrated"),
-        book(2, title="Three", rating=3),
-        book(3, title="Five", rating=5),
-        book(4, title="Also five", rating=5),
-    ]
-
-    assert [b.id for b in sort_books(books, "rating")] == [4, 3, 2, 1]
+    assert [b.id for b in want_books(books)] == [2, 3, 1]
 
 
 def test_current_series_is_the_first_one_in_progress():
@@ -243,13 +236,6 @@ def test_status_counts_every_status_in_order():
     ]
 
 
-def test_every_status_has_a_shelf():
-    assert shelf_of(Status.FINISHED) == "finished"
-    assert shelf_of(Status.READING) == "reading"
-    assert shelf_of(Status.WANT_TO_READ) == "want"
-    assert shelf_of(Status.UNRELEASED) == "want"
-
-
 # --- the book card ---
 
 
@@ -321,3 +307,126 @@ def test_five_stars_newest_first():
 
 def test_rated_counts_finished_books_with_a_rating():
     assert rated(story_books()) == 3
+
+
+def test_bookcase_holds_only_finished_books():
+    books = [
+        book(1, title="Read"),
+        book(2, title="Reading", status="reading"),
+        book(3, title="Want", status="want_to_read"),
+        book(4, title="Not out", status="unreleased"),
+    ]
+
+    assert bookcase(books) == [AuthorShelf("Brandon Sanderson", [], [books[0]])]
+
+
+def test_bookcase_authors_in_alphabetical_order_any_letter_case_is_one():
+    rothfuss = book(1, author="Patrick Rothfuss")
+    christie = book(2, author="Agatha Christie")
+    christie_again = book(3, author=" agatha christie ")
+
+    shelves = bookcase([rothfuss, christie, christie_again])
+
+    assert [s.author for s in shelves] == ["Agatha Christie", "Patrick Rothfuss"]
+    assert shelves[0].single == [christie, christie_again]
+
+
+def test_bookcase_series_in_order_with_gaps_for_unread_books():
+    two = book(1, series_name="Mistborn", series_position=2)
+    five = book(2, series_name="Mistborn", series_position=5)
+    six = book(3, series_name="mistborn", series_position=6)
+    unnumbered = book(4, series_name="Mistborn")
+
+    [shelf] = bookcase([unnumbered, six, five, two])
+
+    assert shelf.series == [
+        SeriesRun("Mistborn", [Gap(1, 1), two, Gap(3, 4), five, six, unnumbered])
+    ]
+
+
+def test_bookcase_two_editions_at_one_position_stand_together():
+    english = book(1, series_name="Mistborn", series_position=1)
+    hebrew = book(2, series_name="Mistborn", series_position=1, language="he")
+    two = book(3, series_name="Mistborn", series_position=2)
+
+    [shelf] = bookcase([two, hebrew, english])
+
+    assert shelf.series[0].slots == [english, hebrew, two]
+
+
+def test_bookcase_series_alphabetical_then_other_books_by_finish_date():
+    stormlight = book(1, series_name="Stormlight", series_position=1)
+    mistborn = book(2, series_name="Mistborn", series_position=1)
+    no_date = book(3, title="Warbreaker")
+    later = book(4, title="Elantris", finished_at="2026-03-01")
+    earlier = book(5, title="Tress", finished_at="2025-05-01")
+
+    [shelf] = bookcase([stormlight, no_date, later, mistborn, earlier])
+
+    assert [run.name for run in shelf.series] == ["Mistborn", "Stormlight"]
+    assert shelf.single == [earlier, later, no_date]
+
+
+def test_bookcase_of_an_empty_library():
+    assert bookcase([]) == []
+    assert bookcase([book(1, status="reading")]) == []
+
+
+def author(name, count, first_id=1):
+    """An author's corner with `count` books outside any series."""
+    books = [book(first_id + n, author=name) for n in range(count)]
+    return AuthorShelf(name, [], books)
+
+
+def sizes(shelves):
+    return [[len(a.single) for a in shelf] for shelf in shelves]
+
+
+def test_a_small_case_is_one_shelf():
+    case = [author("A", 3), author("B", 4)]
+
+    assert sizes(case_shelves(case)) == [[3, 4]]
+    assert case_shelves([]) == []
+
+
+def test_as_few_shelves_as_fit_seven_books_each():
+    case = [author("A", 4), author("B", 4), author("C", 4)]
+
+    # two shelves would need 8 on one; three fit with no arrows
+    assert sizes(case_shelves(case)) == [[4], [4], [4]]
+
+
+def test_at_most_three_shelves_as_even_as_they_can_be():
+    case = [author(name, 5) for name in "ABCDEF"]
+
+    assert sizes(case_shelves(case)) == [[5, 5], [5, 5], [5, 5]]
+
+
+def test_one_big_author_stays_on_one_shelf():
+    case = [author("A", 2), author("B", 12), author("C", 2)]
+
+    shelves = case_shelves(case)
+
+    assert sizes(shelves) == [[2], [12], [2]]
+    assert [shelf_pages(shelf) for shelf in shelves] == [1, 2, 1]
+
+
+def test_a_page_shows_seven_places_and_the_next_one_the_rest():
+    shelf = [author("A", 5), author("B", 4, first_id=10)]
+
+    first, second = shelf_page(shelf, 0), shelf_page(shelf, 1)
+
+    assert [(a.author, len(a.single)) for a in first] == [("A", 5), ("B", 2)]
+    assert [(a.author, len(a.single)) for a in second] == [("B", 2)]
+    assert shelf_pages(shelf) == 2
+
+
+def test_a_page_edge_cuts_a_series_and_names_it_on_both_pages():
+    slots = [book(n, series_name="Saga", series_position=n) for n in range(1, 10)]
+    shelf = [AuthorShelf("A", [SeriesRun("Saga", [Gap(10, 10), *slots])], [])]
+
+    first, second = shelf_page(shelf, 0), shelf_page(shelf, 1)
+
+    assert first[0].series[0].name == second[0].series[0].name == "Saga"
+    assert first[0].series[0].slots == [Gap(10, 10), *slots[:6]]
+    assert second[0].series[0].slots == slots[6:]

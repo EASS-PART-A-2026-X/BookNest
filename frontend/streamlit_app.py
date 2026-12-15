@@ -91,6 +91,9 @@ with st.sidebar:
             st.session_state, lang, page.url_path or "home", random.Random()
         )
         st.html(sidebar_quote(quote.text, quote.who))
-add_slot.page_link("views/add_book.py", label=t("nav.add", lang), icon=":material/add:")
+if page.url_path:  # the home page ("") has it in its hero, beside "Back to my book"
+    add_slot.page_link(
+        "views/add_book.py", label=t("nav.add", lang), icon=":material/add:"
+    )
 page_viewed(page.url_path or "home", lang)
 page.run()

@@ -1,11 +1,16 @@
 # Testing strategy for the home page (AppTest).
 #   numbers: read this year (and in all), reading now, average, active series
-#   hero:    the illustration | "Back to my story" opens the book I'm reading
+#   hero:    the illustration | "Back to my book" opens the book I'm reading
 #            now, with its review window | reading nothing -> start a new book
-#   shelf:   "All" shows every book, as covers | each tab only its books, with
-#            counts | "want" includes unreleased | the tab lives in ?shelf= and
-#            keeps ?lang= | an unknown ?shelf= falls back to "All" | sort order
-#            | each cover links to its book card | an empty tab -> next step
+#   bookcase: only finished books, by author | each links to its book card
+#            | a series book shows its number
+#            | nothing finished -> the first shelf invites
+#            | a long shelf turns with arrows: next, then back, with "2 / 2"
+#            | always 3 shelves: the first empty one invites to add a book,
+#            a full case has no invitation
+#   side:    "Reading now" shows the books being read, and always offers to
+#            start one | "Want to read" includes unreleased, newest first, with
+#            the count | each small cover links to its card | empty -> says so
 #   states:  empty library -> next step | server down | Hebrew
 from pathlib import Path
 
@@ -16,12 +21,10 @@ from tests.conftest import book_json, refuse, series_json
 APP = str(Path(__file__).parent.parent / "streamlit_app.py")
 
 
-def open_home(language="English", shelf=None):
+def open_home(language="English"):
     at = AppTest.from_file(APP, default_timeout=30)
     if language is not None:
         at.query_params["lang"] = language
-    if shelf is not None:
-        at.query_params["shelf"] = shelf
     at.run()
     assert not at.exception, at.exception
     return at
@@ -56,12 +59,9 @@ def demo(fake_backend, language="en"):
     ]
 
 
-def covers(at):
-    return [e.value for e in at.html if 'class="tile"' in e.value]
-
-
-def tabs(at):
-    return list(at.segmented_control(key="shelf_tab").options)
+def shelf(at):
+    """The books standing on the bookcase, in order."""
+    return [e.value for e in at.html if 'class="sbook"' in e.value]
 
 
 def callouts(elements):
@@ -109,7 +109,7 @@ def test_back_to_my_story_opens_the_book_i_am_reading(fake_backend):
 
     at = open_home()
 
-    assert hero_link(at) == [("Back to my story", "book", "id=3&write=1")]
+    assert hero_link(at) == [("Back to my book", "book", "id=3&write=1")]
 
 
 def test_back_to_my_story_picks_the_latest_started_book(fake_backend):
@@ -133,99 +133,135 @@ def test_reading_nothing_offers_to_start_a_book(fake_backend):
     assert "I started a new book" in [b.label for b in at.button]
 
 
-# --- the shelf ---
+# --- the bookcase ---
 
 
-def test_all_tab_shows_every_book_as_a_cover(fake_backend):
+def test_bookcase_holds_only_finished_books(fake_backend):
     demo(fake_backend)
 
     at = open_home()
 
-    assert at.segmented_control(key="shelf_tab").value == "all"
-    assert len(covers(at)) == 5
-
-
-def test_tabs_show_their_counts(fake_backend):
-    demo(fake_backend)
-
-    at = open_home()
-
-    # unreleased counts as still ahead
-    assert tabs(at) == ["All 5", "Reading 1", "Read 2", "Want to read 2"]
-
-
-def test_a_tab_shows_only_its_books_and_keeps_the_language(fake_backend):
-    demo(fake_backend)
-    at = open_home()
-
-    at.segmented_control(key="shelf_tab").set_value("finished").run()
-
-    shown = covers(at)
+    shown = shelf(at)
     assert len(shown) == 2
-    assert "The Final Empire" in " ".join(shown) and "Elantris" in " ".join(shown)
-    assert at.query_params["shelf"] == "finished"
-    assert at.query_params["lang"] == "English"
+    assert "Elantris" in shown[0] and "The Final Empire" in shown[1]  # no series first
+    assert "Books on the shelves" not in str([c.value for c in at.caption])
 
 
-def test_want_tab_includes_unreleased_books(fake_backend):
+def test_each_book_on_the_shelf_links_to_its_card(fake_backend):
     demo(fake_backend)
 
-    at = open_home(shelf="want")
-
-    shown = " ".join(covers(at))
-    assert "The Hero of Ages" in shown and "The Doors of Stone" in shown
-    assert "tag dashed" in shown  # unreleased looks different
-
-
-def test_unknown_shelf_falls_back_to_all(fake_backend):
-    demo(fake_backend)
-
-    at = open_home(shelf="nonsense")
-
-    assert at.segmented_control(key="shelf_tab").value == "all"
-    assert len(covers(at)) == 5
-
-
-def test_shelf_can_be_sorted_by_title(fake_backend):
-    demo(fake_backend)
-    at = open_home(shelf="finished")
-
-    at.selectbox(key="order").set_value("title").run()
-
-    shown = covers(at)
-    assert "Elantris" in shown[0] and "The Final Empire" in shown[1]
-
-
-def test_newest_book_comes_first(fake_backend):
-    demo(fake_backend)
-
-    at = open_home(shelf="finished")
-
-    shown = covers(at)
-    assert "Elantris" in shown[0]  # added after The Final Empire
-
-
-def test_each_cover_links_to_its_book_card(fake_backend):
-    demo(fake_backend)
-
-    at = open_home(shelf="finished")
+    at = open_home()
 
     links = [
         (link.proto.page, link.proto.query_string)
         for link in at.get("page_link")
-        if link.proto.page == "book" and "write" not in link.proto.query_string
+        if link.label == "Open the book card"
     ]
     assert sorted(links) == [("book", "id=1"), ("book", "id=2")]
 
 
-def test_empty_tab_points_to_adding_a_book(fake_backend):
+def test_a_series_book_shows_its_number_and_series(fake_backend):
+    demo(fake_backend)
+    fake_backend.books[0] |= {"series_name": "Mistborn", "series_position": 1}
+
+    at = open_home()
+
+    html = "".join(e.value for e in at.html)
+    assert '<div class="sline">Mistborn</div>' in html
+    assert '<span class="num">1</span>' in html
+
+
+def test_nothing_finished_says_the_shelves_wait(fake_backend):
+    fake_backend.books = [book_json(1, "Warbreaker", status="reading")]
+
+    at = open_home()
+
+    assert not shelf(at)
+    assert len(invitations(at)) == 1  # the first, empty shelf invites a book
+
+
+def test_a_long_shelf_turns_with_arrows(fake_backend):
+    fake_backend.books = [book_json(n, f"Book {n:02}") for n in range(1, 11)]
+
+    at = open_home()
+
+    assert len(shelf(at)) == 7
+    assert "case_prev_0" not in [b.key for b in at.button]  # nothing back yet
+    at.button(key="case_next_0").click().run()
+
+    shown = shelf(at)
+    assert len(shown) == 3 and "Book 08" in shown[0]
+    assert '<span class="cturn">2 / 2</span>' in [e.value for e in at.html]
+    at.button(key="case_prev_0").click().run()
+    assert len(shelf(at)) == 7
+
+
+def invitations(at):
+    return [e.value for e in at.html if 'class="sinvite"' in e.value]
+
+
+def test_the_first_empty_shelf_invites_to_add_a_book(fake_backend):
+    demo(fake_backend)
+
+    at = open_home()
+
+    [invite] = invitations(at)
+    assert "This shelf is waiting for your next books" in invite
+    assert "add_book" in [link.proto.page for link in at.get("page_link")]
+
+
+def test_a_full_case_has_no_invitation(fake_backend):
+    fake_backend.books = [book_json(n, author=f"Author {n // 7}") for n in range(21)]
+
+    at = open_home()
+
+    assert not invitations(at)
+    assert len(shelf(at)) == 21
+
+
+# --- reading now and want to read ---
+
+
+def side_links(at):
+    """The small covers' links: their label is the book's title."""
+    return [
+        (link.label, link.proto.query_string)
+        for link in at.get("page_link")
+        if link.proto.page == "book"
+        and link.label not in ("Open the book card", "Back to my book")
+    ]
+
+
+def test_side_cards_show_reading_and_want_to_read(fake_backend):
+    demo(fake_backend)
+
+    at = open_home()
+
+    # unreleased counts as still ahead; newest first (same time: by id)
+    assert side_links(at) == [
+        ("The Well of Ascension", "id=3"),
+        ("The Doors of Stone", "id=5"),
+        ("The Hero of Ages", "id=4"),
+    ]
+    assert "**Want to read · 2**" in [m.value for m in at.markdown]
+
+
+def test_reading_card_always_offers_to_start_a_book(fake_backend):
+    demo(fake_backend)
+
+    at = open_home()
+
+    assert at.button(key="quick_start").label == "I started a new book"
+
+
+def test_empty_side_cards_say_so(fake_backend):
     fake_backend.books = [book_json(1, "Done")]
 
-    at = open_home(shelf="reading")
+    at = open_home()
 
-    [(title, _)] = callouts(at.info)
-    assert title == "No books here yet"
-    assert not covers(at)
+    captions = [c.value for c in at.caption]
+    assert "Nothing being read" in captions and "The list is empty" in captions
+    assert not side_links(at)
 
 
 # --- states ---
@@ -235,7 +271,7 @@ def test_empty_home_points_to_adding_a_book(fake_backend):
     at = open_home()
 
     assert at.info[0].value.startswith("The shelf is still empty")
-    assert not covers(at)
+    assert not shelf(at)
 
 
 def test_home_with_the_server_down_says_what_to_do(fake_backend):
@@ -245,7 +281,7 @@ def test_home_with_the_server_down_says_what_to_do(fake_backend):
 
     [(title, _)] = callouts(at.error)
     assert title == "Can't reach the BookNest server"
-    assert not covers(at)
+    assert not shelf(at)
 
 
 def test_home_in_hebrew(fake_backend):
@@ -254,6 +290,7 @@ def test_home_in_hebrew(fake_backend):
     at = open_home(language=None)
 
     assert at.title[0].value == "הספרייה שלי"
-    assert tabs(at)[1] == "בקריאה 1"
-    assert hero_link(at)[0][0] == "חוזרים לסיפור שלי"
+    assert len(shelf(at)) == 2
+    assert "**רוצה לקרוא · 2**" in [m.value for m in at.markdown]
+    assert hero_link(at)[0][0] == "חזרה לספר שלי"
     assert 'class="hero flip"' not in "".join(e.value for e in at.html)

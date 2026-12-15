@@ -1,32 +1,33 @@
-"""Home: the library illustration, four summary cards, and the shelf: status
-tabs over a grid of covers. Each cover leads to its book card.
-
-The tab lives in the URL (?shelf=reading), so a reload and the book card's
-"Back to the shelf" link return to the same tab."""
+"""Home: the library illustration, the bookcase with every book I finished
+(each author in a corner of their own, each series in order), the four summary
+cards, and two small cards: the books I'm reading now and the ones I want to
+read. Each cover leads to its book card."""
 
 from datetime import date
 
 import streamlit as st
 
-from analytics import track
+from api import Book
+from bookcase_view import show_bookcase
 from books_data import load_books, load_or_stop, load_series, show_flash
-from design import book_tile, eyebrow, hero, quote_line
+from design import cover, eyebrow, hero, quote_line
 from filters import stars
-from i18n import STATUS_LABELS, Lang, t
+from i18n import Lang, t
 from quick import start_new_book
 from quotes import HOME_QUOTE
 from stats import (
-    ORDERS,
-    SHELVES,
     average_rating,
+    bookcase,
     current_book,
     current_series,
     finished_total,
     read_this_year,
+    reading_books,
     reading_now,
-    shelf_books,
-    sort_books,
+    want_books,
 )
+
+WANT_SHOWN = 6  # covers on the "Want to read" card; the rest are on All books
 
 lang: Lang = st.session_state["lang"]  # set by the language button in streamlit_app.py
 show_flash()
@@ -37,14 +38,6 @@ st.title(t("home.title", lang))
 books = load_or_stop(lang, load_books)
 series = load_or_stop(lang, load_series)
 
-
-def show_shelf(shelf: str) -> None:
-    """Open a status tab: in the widget, in the URL, and in analytics."""
-    st.session_state["shelf_tab"] = shelf
-    st.query_params["shelf"] = shelf
-    track("shelf_filtered", shelf=shelf)
-
-
 with st.container(key="hero"):
     st.html(
         hero(
@@ -54,10 +47,11 @@ with st.container(key="hero"):
             flip=lang == "en",
         )
     )
-    # "Back to my story": the book I'm reading now, with its review window
-    # open (?write=1). Reading nothing: start a new book instead
+    # "Back to my book": the book I'm reading now, with its review window
+    # open (?write=1). Reading nothing: start a new book instead. Beside it,
+    # "Add a book" (on the other pages it is in the top row)
     reading = current_book(books)
-    with st.container(key="hero_button"):
+    with st.container(key="hero_button", horizontal=True):
         if reading is not None:
             st.page_link(
                 "views/book.py",
@@ -67,12 +61,37 @@ with st.container(key="hero"):
             )
         elif st.button(t("quick.start.button", lang), icon=":material/add:"):
             start_new_book(lang)
+        with st.container(key="hero_add", width="content"):
+            st.page_link(
+                "views/add_book.py",
+                label=t("nav.add", lang),
+                icon=":material/add_circle:",
+            )
 
+if not books:
+    st.info(t("home.empty", lang), icon=":material/menu_book:")
+    st.page_link("views/add_book.py", label=t("empty.add", lang), icon=":material/add:")
+    st.stop()
+
+# --- the bookcase ---
+finished = finished_total(books)
+with st.container(
+    horizontal=True, vertical_alignment="bottom", key="case_head", gap="medium"
+):
+    with st.container(gap=None):
+        st.html(eyebrow(t("case.eyebrow", lang)))
+        st.subheader(t("case.title", lang))
+    st.page_link(
+        "views/library.py", label=t("case.all", lang), icon=":material/book_2:"
+    )
+show_bookcase(bookcase(books), lang)
+
+# --- the numbers ---
 with st.container(horizontal=True, key="summary"):
     st.metric(
         t("stats.this_year", lang),
         read_this_year(books, date.today()),
-        delta=t("home.read_total", lang, n=finished_total(books)),
+        delta=t("home.read_total", lang, n=finished),
         delta_color="off",
         delta_arrow="off",
         border=True,
@@ -104,70 +123,36 @@ with st.container(horizontal=True, key="summary"):
                 ),
             )
 
-if not books:
-    st.info(t("home.empty", lang), icon=":material/menu_book:")
-    st.page_link("views/add_book.py", label=t("empty.add", lang), icon=":material/add:")
-    st.stop()
 
-# --- the shelf ---
-st.html(eyebrow(t("shelf.eyebrow", lang)))
-st.subheader(t("shelf.title", lang))
-counts = {shelf: len(shelf_books(books, shelf)) for shelf in SHELVES}
-
-
-def tab_name(shelf: str) -> str:
-    return t("shelf.tab", lang, name=t(f"shelf.{shelf}", lang), count=counts[shelf])
+# --- not on the shelves yet: reading now, and want to read ---
+def mini_covers(shown: list[Book]) -> None:
+    """Small covers in a row, each a link to its book card."""
+    with st.container(horizontal=True, gap="small"):
+        for book in shown:
+            with st.container(key=f"mini_{book.id}", width="content"):
+                st.html(cover(book, "cover mini"))
+                st.page_link(
+                    "views/book.py", label=book.title, query_params={"id": str(book.id)}
+                )
 
 
-row = st.container(
-    horizontal=True, vertical_alignment="center", key="shelf_row", gap="medium"
-)
-# Not bound to the URL by Streamlit: that would put the label with its count in
-# it (?shelf=Read+2). The URL holds the tab's own name, ?shelf=finished
-wanted = st.query_params.get("shelf", "all")
-shelf = row.segmented_control(
-    t("shelf.label", lang),
-    options=list(SHELVES),
-    format_func=tab_name,
-    default=wanted if wanted in SHELVES else "all",
-    required=True,
-    key="shelf_tab",
-    label_visibility="collapsed",
-    on_change=lambda: show_shelf(st.session_state["shelf_tab"]),
-)
-order = row.selectbox(
-    t("sort.label", lang),
-    ORDERS,
-    format_func=lambda order: t(f"sort.{order}", lang),
-    key="order",
-    label_visibility="collapsed",
-    width=190,
-)
-if shelf == "reading" and row.button(
-    t("quick.start.button", lang),
-    type="primary",
-    icon=":material/add:",
-    key="quick_start",
-):
-    start_new_book(lang)
-
-shown = sort_books(shelf_books(books, shelf), order)
-if not shown:
-    st.info(
-        t("shelf.empty.body", lang),
-        title=t("shelf.empty.title", lang),
-        icon=":material/menu_book:",
-    )
-    st.page_link("views/add_book.py", label=t("nav.add", lang), icon=":material/add:")
-    st.stop()
-
-labels = STATUS_LABELS[lang]
-grid = st.container(horizontal=True, key="grid")
-for book in shown:
-    with grid.container(key=f"book_{book.id}", width=220):
-        st.html(book_tile(book, labels[book.status], stars(book.rating)))
-        st.page_link(
-            "views/book.py",
-            label=t("shelf.open", lang),
-            query_params={"id": str(book.id)},
-        )
+ahead = want_books(books)
+now = reading_books(books)
+with st.container(horizontal=True, key="side", gap="medium"):
+    with st.container(key="card_reading"):
+        st.markdown(f"**{t('side.reading', lang)}**")
+        if now:
+            mini_covers(now)
+        else:
+            st.caption(t("side.reading.none", lang))
+        # the hero offers this only when nothing is being read; here it always is
+        if st.button(
+            t("quick.start.button", lang), icon=":material/add:", key="quick_start"
+        ):
+            start_new_book(lang)
+    with st.container(key="card_want"):
+        st.markdown(f"**{t('side.want', lang, count=len(ahead))}**")
+        if ahead:
+            mini_covers(ahead[:WANT_SHOWN])
+        else:
+            st.caption(t("side.want.none", lang))
