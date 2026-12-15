@@ -1,4 +1,5 @@
-"""Add a book: the form; once saved, the new book's card opens.
+"""Add a book: the cover spot on top (add_cover.py), the form; once saved,
+the new book's card opens.
 
 (?lang= comes along with st.switch_page by itself: the language button binds it.
 The next visit to this page starts with an empty form.)"""
@@ -6,6 +7,7 @@ The next visit to this page starts with an empty form.)"""
 import streamlit as st
 
 import api
+from add_cover import add_cover
 from analytics import track
 from book_form import book_form, show_save_error
 from books_data import books_changed, flash, show_flash
@@ -21,6 +23,7 @@ ROUND = "add_round"  # session_state: a new number gives a new, empty form
 st.html(eyebrow(t("add.eyebrow", lang)))
 st.title(t("add.title", lang))
 round_ = st.session_state.setdefault(ROUND, 0)
+add_cover(f"add-{round_}", lang)  # before the form: it may fill the cover link
 values = book_form(lang, None, prefix=f"add-{round_}")
 
 if st.button(t("add.save", lang), type="primary", icon=":material/add:"):

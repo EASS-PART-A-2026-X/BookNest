@@ -157,7 +157,8 @@ def test_adding_a_book_sends_no_title(fake_backend, posthog):
     at.text_input(key="add-0-title").input("My secret diary")
     at.text_input(key="add-0-author").input("Me")
 
-    at.button[0].click().run()
+    [save] = [b for b in at.button if b.label == "Add to library"]
+    save.click().run()
 
     sent = posthog.last("book_added")
     assert set(sent) == {"source", "status", "lang"}  # the status the server saved

@@ -110,6 +110,10 @@ again after short pauses), then says what happened and offers **Refresh**; nothi
 
 **Add, edit, delete.** **Add a book** shows only the fields that fit the chosen status
 (a rating only for a finished book, for example) and saves the book with the language it was added in.
+At its top an empty spot waits for the cover: **Find a cover** searches the title and author
+typed so far and shows the cover that looks right, with **Use this cover** and **Other covers**;
+the chosen cover fills the spot at once and is saved with the book. With none chosen, the
+backend looks for one by itself.
 **Edit the book** on a book's card turns the card into the whole form (title, author,
 cover and the rest); only the changed fields are sent (PATCH). There is no separate edit page.
 **Delete** asks first ("This can't be undone") and deletes only after **Yes, delete**.
@@ -415,6 +419,7 @@ frontend/
   books_data.py        the cached data every page shares, error messages, after-save messages
   book_form.py         the add/edit form, and how a failed save is shown
   book_editor.py       editing a book on its card: save only the changes, delete after "Yes"
+  add_cover.py         the cover spot of "Add a book": the best cover found, or another
   quick.py             the "I started a new book" and "I finished it" windows
   cover_picker.py      choosing a book's cover
   bookcase_view.py     the home page bookcase: shelves, arrows, a link on every book

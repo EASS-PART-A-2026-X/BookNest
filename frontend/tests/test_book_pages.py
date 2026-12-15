@@ -23,6 +23,11 @@
 #            cover" saves it | the search can be changed | nothing found says
 #            what to try | the current cover can't be chosen again | "Remove"
 #            clears it | server down: a message, nothing saved
+#   add cover: an empty spot waits | "Find a cover" searches the title and
+#            author typed, and shows the best one with "Use this cover" | the
+#            chosen cover fills the spot and is saved with the book | "Other
+#            covers" shows the rest | nothing typed: asks for the title first
+#            | nothing chosen: no cover is sent (the server looks for one)
 #   empty:   an empty library links to the Add page
 #   Hebrew:  errors and messages in Hebrew
 # Most tests run in English (?lang=English); the last ones in Hebrew.
@@ -231,6 +236,74 @@ def test_fields_follow_the_status(fake_backend):
     assert not at.get("feedback")
     assert not at.date_input
     assert not at.text_area
+
+
+# --- the cover of a new book ---
+
+
+def slot(at):
+    [spot] = [e.value for e in at.html if 'class="cslot' in e.value]
+    return spot
+
+
+def test_add_shows_an_empty_spot_for_the_cover(fake_backend):
+    at = open_page("views/add_book.py")
+
+    assert "Waiting for a cover" in slot(at)
+    assert "<img" not in slot(at)
+
+
+def test_find_a_cover_shows_the_best_and_saves_the_chosen_one(fake_backend):
+    fake_backend.cover_choices["Dune Frank Herbert"] = [
+        choice(GOOGLE),
+        choice(OPEN_LIBRARY, source="Open Library"),
+    ]
+    at = fill_add_form(open_page("views/add_book.py"))
+
+    click(at, "Find a cover")
+    assert at.text_input(key="add-0-cover-q").value == "Dune Frank Herbert"
+    assert len(picker_covers(at)) == 1  # only the best one, until asked
+    click(at, "Use this cover")
+
+    assert f'src="{GOOGLE.replace("&", "&amp;")}"' in slot(at)  # the spot, at once
+    assert at.text_input(key=add("cover_url")).value == GOOGLE
+    assert not picker_covers(at)  # the search closes
+    click(at, "Add to library")
+    [sent] = fake_backend.sent("POST")
+    assert sent["cover_url"] == GOOGLE
+
+
+def test_other_covers_can_be_chosen(fake_backend):
+    fake_backend.cover_choices["Dune Frank Herbert"] = [
+        choice(GOOGLE),
+        choice(OPEN_LIBRARY, source="Open Library"),
+    ]
+    at = click(fill_add_form(open_page("views/add_book.py")), "Find a cover")
+
+    click(at, "Other covers (1)")
+    assert len(picker_covers(at)) == 2
+    at.button(key="add_use_1").click().run()
+
+    assert at.text_input(key=add("cover_url")).value == OPEN_LIBRARY
+    click(at, "Remove the cover")
+    assert "Waiting for a cover" in slot(at)
+
+
+def test_find_a_cover_with_nothing_typed_asks_for_the_title(fake_backend):
+    at = click(open_page("views/add_book.py"), "Find a cover")
+
+    assert [i.value for i in at.info] == [
+        "Type the title and author first, then search."
+    ]
+
+
+def test_no_cover_chosen_sends_none(fake_backend):
+    at = fill_add_form(open_page("views/add_book.py"))
+
+    click(at, "Add to library")
+
+    [sent] = fake_backend.sent("POST")
+    assert "cover_url" not in sent  # the server looks for one by itself
 
 
 # --- edit ---

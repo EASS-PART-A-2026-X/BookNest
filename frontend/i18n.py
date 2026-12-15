@@ -584,6 +584,22 @@ TEXTS: dict[str, dict[Lang, str]] = {
     "add.save": {"he": "הוספה לספרייה", "en": "Add to library"},
     "add.to_library": {"he": "לספרייה", "en": "Go to the library"},
     "add.done": {"he": "'{title}' נוסף לספרייה", "en": "'{title}' was added"},
+    "add.cover.waiting": {"he": "מחכה לכריכה", "en": "Waiting for a cover"},
+    "add.cover.find": {"he": "חיפוש כריכה", "en": "Find a cover"},
+    "add.cover.change": {"he": "החלפת כריכה", "en": "Change cover"},
+    "add.cover.remove": {"he": "הסרת הכריכה", "en": "Remove the cover"},
+    "add.cover.best": {
+        "he": "נראה שזו הכריכה של הספר:",
+        "en": "This looks like the book's cover:",
+    },
+    "add.cover.more": {
+        "he": "כריכות אחרות ({count})",
+        "en": "Other covers ({count})",
+    },
+    "add.cover.need_title": {
+        "he": "כתבו קודם את שם הספר והסופר, ואז חפשו.",
+        "en": "Type the title and author first, then search.",
+    },
     # --- edit ---
     "edit.save": {"he": "שמירת השינויים", "en": "Save changes"},
     "edit.cancel": {"he": "ביטול השינויים", "en": "Discard changes"},
